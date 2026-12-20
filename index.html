@@ -647,6 +647,15 @@
   .ailment.side { background: #4a0d14; color: #ff8f8f; box-shadow: inset 0 0 0 1px #ff5a5a; } /* 副作用が出ている間 */
   .side-text { color: #ff8f8f; }
   .ailment.meal { background: #8a5a1c; color: #fff; }
+  .ailment.delivery { background: #a8541a; color: #fff; }
+  /* 🦫 ビーバーイーツの配達。左から走ってきて、真ん中で止まり、右へ走り去る */
+  #delivery { position: fixed; z-index: 10; top: 50%; left: 50%; width: 210px; margin: -150px 0 0 -105px; text-align: center; pointer-events: none; animation: deliver 2.2s ease-in-out both; }
+  #delivery svg { display: block; width: 100%; filter: drop-shadow(0 8px 8px #000a); animation: waddle .24s infinite alternate ease-in-out; }
+  #delivery p { margin: 0 -30px 6px; padding: 8px 10px; border: 3px solid #a8541a; border-radius: 16px; background: #fffaf0; color: #4a2410; font-size: 18px; font-weight: 900; line-height: 1.35; animation: say-hello 2.2s both; }
+  #delivery small { display: block; font-size: 13px; color: #a8541a; }
+  @keyframes deliver { 0% { transform: translateX(-100vw); } 28%, 74% { transform: none; } 100% { transform: translateX(100vw); } }
+  @keyframes waddle { from { transform: rotate(-5deg); } to { transform: rotate(5deg) translateY(-7px); } }
+  @keyframes say-hello { 0%, 24% { opacity: 0; transform: scale(.4); } 34%, 100% { opacity: 1; transform: none; } }
   .ailment.boomerang { background: var(--dark); color: #fff; }
   .ailment .art { display: inline-block; width: 18px; height: 18px; border-radius: 4px; vertical-align: -4px; }
   .entry .flavor { color: var(--gold); }
@@ -1020,6 +1029,7 @@
 
 <!-- 状態異常になったときに、画面中央へ一瞬出るメッセージ -->
 <div id="cutin" aria-hidden="true" hidden></div>
+<div id="delivery" aria-hidden="true" hidden></div>
 <!-- 先攻・後攻を決めるコイン -->
 <div id="gamble" role="status" hidden><div class="thing" aria-hidden="true"></div><p></p></div>
 <div id="toss" role="status" hidden>
@@ -1123,6 +1133,7 @@ const CONFIG = {
   gambleResultDelay: 1500,  // 運試しの結果を見せておく時間（ミリ秒）
   cutInDelay: 1300,         // カットインを見せる時間（ミリ秒）
   grandCutInDelay: 2400,    // 「提訴成立！」「白刃取り成功！」「快晴！」の派手なカットインを見せる時間（ミリ秒）
+  deliveryDelay: 2200,      // ビーバーイーツの配達のアニメーションの時間（ミリ秒）
   comboDelay: 450,          // 連続攻撃の、1発ごとの間（ミリ秒）
   phone: { playDelay: 1000, comboDelay: 650 }, // スマホでは、上の2つの代わりにこの数字を使う（ゆっくり見せる）
   lab: { hp: [1, 100], mp: [0, 50], material: [0, 20], hand: 8 }, // シミュレーションで選べる数の範囲と、手札の枚数
@@ -1300,11 +1311,23 @@ const GAMBLES = {
 // 🎆 爆粉に火をつけたときの大爆発。爆粉と火のカードの攻撃力の代わりに、power ダメージになる
 const BLAST = { power: 12, inflict: { status: "heat", chance: 1, needsDamage: true } };
 
+/* 🦫 ビーバーイーツのメニュー。「カードの名前: 値段（金の数）」を1行足すと、注文できるものが増える
+     turns      … 自分の何ターンあとに届くか
+     raiseAfter … バトルがこのターン数を過ぎると値上がりする（お互いの番を合わせて数える）
+     raise      … 値上がりする数 */
+const DELIVERY = {
+  turns: 1, raiseAfter: 10, raise: 1,
+  menu: { 不思議な白米: 2, あったかい緑茶: 1 },
+  comments: ["値上げしてごめんねぇ。丸太が高くって…", "最近、ダムの家賃が上がっちゃってさぁ…", "物価高だよねぇ。ぼくの前歯もすり減ってるよ…"], // 値上がりしたあとの注文で、ビーバーが言うこと
+};
+// 🍵 一緒に食べると、別の料理になる2枚。power は回復するHP
+const RICE_SET = { cards: ["不思議な白米", "あったかい緑茶"], name: "不思議であったかいお茶漬け", power: 15 };
+
 /* カード一覧。1行足せば新しいカードが増えます。
    type   … attack:攻撃 guard:防具 plus:＋カード heal:回復 cure:状態異常を治す mp:MP回復 miracle:奇跡
             dud:不発弾（自分で使うか、倒れたときに自動で発動） revive:復活（倒れたときに自動で発動）
             buff:何ターンも続く効果（buff に BUFFS の名前を書く） gamble:運試し（中身は GAMBLES）
-            craft:合成・進化（進化の一覧は RECIPES）
+            craft:合成・進化（進化の一覧は RECIPES） order:出前の注文（メニューは DELIVERY）
    element … 属性。＋カードに書くと、武器に重ねたときに攻撃全体がその属性に変わる
    rarity … レア度（1〜4）。それぞれの出る確率は、下の RARITIES で決める
    weight … 同じレア度の中での出やすさ。大きいほどよく出る（書かなければ1。0なら引けない ＝ 合成でだけ手に入る）
@@ -1495,6 +1518,10 @@ const CARDS = [
   { type: "buff", name: "証拠2",            element: "none", rarity: 3, buff: "suit", comboOf: "ガベル", comboPower: 2, comboBuff: "proof", flavor: "決定的な証拠" },
   { type: "gamble", name: "運試し",         element: "none", rarity: 3 },
   { type: "craft", name: "合成・進化",      element: "none", rarity: 1, weight: 4, uses: 2 },
+  { type: "order", name: "ビーバーイーツ",  element: "none", rarity: 2, uses: 2, flavor: "ご注文ありがとうございます！ 川をせき止めてでもお届けします" },
+  // --- ビーバーイーツの配達でだけ手に入るカード（weight: 0 なので引けない）。mpHeal … 自分のMPを divide で割って（切り捨て）、add を足した数だけ回復する ---
+  { type: "heal", name: "不思議な白米",     rarity: 3, weight: 0, mpHeal: { divide: 2, add: 1 }, flavor: "ふしぎと魔力がしみている、炊きたてごはん" },
+  { type: "heal", name: "あったかい緑茶",   power: 2, rarity: 1, weight: 0, flavor: "ほっとひと息" },
   // --- 合成でだけ手に入るカード（weight: 0 なので引けない） ---
   { type: "attack", name: "鉄バット",     element: "none", power: 6, rarity: 2, weight: 0, sound: "bat" },
   { type: "attack", name: "金バット",     element: "none", power: 8, rarity: 3, weight: 0, sound: "bat" },
@@ -1601,6 +1628,7 @@ const CROWD_LINES = {
   shut:      ["{n}、いま寝てない？", "心の目で見るんだ…！"],
   torch:     ["まぶしっ！", "{n}、準備がいいねぇ！"],
   craft:     ["トンテンカン！ いい音だ！", "{n}、職人の顔してる！", "それ、うちのも直してくれない？"],
+  beaver:    ["戦いながら出前たのむ人、はじめて見た！", "{n}、わたしの分も頼んで！", "ビーバーさん、足はやっ！"],
   side:      ["ほら、言わんこっちゃない！", "{n}、顔色やばいよ！？", "怪しいって書いてあったのに…"],
   luckyWin:  ["持ってるねぇ、{n}！！", "うそ、当てた！？ 宝くじ買ってきて！", "鳥肌立った！"],
   luckyLose: ["知ってた。", "{n}、ギャンブルはほどほどにね…", "もう1回！ もう1回！"],
@@ -1626,6 +1654,14 @@ const isCombo = ([main, card], cards = [main, card]) => Boolean(main && card?.co
 const comboBuffOf = (cards) => cards.slice(1).find((card) => isCombo([cards[0], card]))?.comboBuff;
 // 今選んでいるカード（selected）に重ねられるか？ 大噴火は、爆粉があるときだけ重ねられる
 const canAdd = (card, selected) => isStackable(card) || isCombo([selected[0], card], selected) || (card.type === "miracle" && card.spark && selected.some((c) => c.blastPowder));
+
+// 白米と緑茶の2枚か？（順番はどちらでもよい）
+const isRiceSet = (cards) => cards.length === 2 && RICE_SET.cards.every((name) => cards.some((card) => card?.name === name));
+
+// 🦫 配達の今の値段（金の数）。時間がたつと値上がりする
+const isRaised = () => Boolean(state) && state.turnCount > DELIVERY.raiseAfter;
+const deliveryCost = (name) => DELIVERY.menu[name] + (isRaised() ? DELIVERY.raise : 0);
+const affordableOrders = (fighter) => Object.keys(DELIVERY.menu).filter((name) => fighter.materials.gold >= deliveryCost(name)); // 今の金で頼めるもの
 
 // 爆粉と、それに火をつけるカードの2枚を探す。そろっていなければ null
 function findBlast(cards) {
@@ -1921,6 +1957,7 @@ function canUseAsMain(fighter, card) {
   if (card.bannedBy?.some((key) => key in fighter.status)) return false; // 高圧洗浄機は、風邪や霧のとき使えない
   if (card.blastPowder) return !fighter.isCpu && fighter.hand.some((c) => c.spark && (c.mpCost || 0) <= fighter.mp); // 火をつけるカードが必要。CPUは cpuBlast で使う
   if (card.type === "craft") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand"); // 暗闇では手札が見えないので使えない。CPUは cpuCraft で使う
+  if (card.type === "order") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand") && affordableOrders(fighter).length > 0; // 合成と同じ。CPUは cpuOrder で使う
   if (isHealCard(card) && isHealBanned(fighter)) return false; // 副作用の間は、回復のカードを使えない
   if (card.effect === "hourglass" && hpGap(fighter, card) === null) return false; // 砂時計は、10ターンたつまで使えない
   if (card.sky && fighter.isCpu && hasRain()) return false; // CPUは、大雨の間はもう雨乞いをしない
@@ -1951,6 +1988,7 @@ function hpGap(fighter, { turns }) {
 // exact … 強化やチャージを足さず、差とぴったり同じダメージにする印。ほかのカードは、そのまま返す
 function settleCard(fighter, card) {
   if (card.type === "plus") return { ...card, type: "attack", noKill: true, original: card }; // ＋カードだけで使うと、その攻撃力の武器になる（闇でも即死にはならない）
+  if (card.mpHeal && !card.exact) return { ...card, power: Math.floor(fighter.mp / card.mpHeal.divide) + card.mpHeal.add, exact: true }; // 不思議な白米は、使う人のMPで回復量が決まる
   if (card.perWeapon && !card.exact) { // 裁判は、相手の手札の武器の枚数で攻撃力が決まる。0枚なら攻撃にはならず、弁護だけがつく
     const weapons = countWeapons(fighter === state.player ? state.cpu : state.player);
     return { ...card, effect: weapons > 0 ? "attack" : "trial", power: weapons * card.perWeapon, weapons, exact: true };
@@ -1963,7 +2001,12 @@ function settleCard(fighter, card) {
 const countWeapons = (fighter) => fighter.hand.filter((card) => card.type === "attack").length;
 const trialText = ({ weapons, power }) => `相手の手札の物理武器：${weapons}枚 → 予想ダメージ：${power}`;
 // カードの組のうち、先頭（メイン）だけを settleCard に通す。重ねた＋カードは、＋カードのままにする
-const settleCards = (fighter, [main, ...extras]) => [settleCard(fighter, main), ...extras];
+// 白米と緑茶なら、お茶漬け1つにまとめる（parts は、もとの2枚）
+const settleCards = (fighter, cards) => {
+  const [main, ...extras] = cards;
+  if (isRiceSet(cards)) return [{ ...main, name: RICE_SET.name, power: RICE_SET.power, exact: true, parts: cards }];
+  return [settleCard(fighter, main), ...extras];
+};
 // 例：10ターン前のHP：30 ／ 今の差：18
 const hourglassText = (fighter, card) => hpGap(fighter, card) === null
   ? `${card.turns}ターン前のHP：まだない（あと${card.turns - state.turnCount}ターン）`
@@ -2006,7 +2049,7 @@ const calcTurnDamage = (fighter, card = {}) => {
 // ・カードを使うと状態異常で倒れるが、パスすれば生き残れるとき
 function shouldAllowRest(fighter) {
   const usable = fighter.hand.filter((c) => canUseAsMain(fighter, c));
-  const isUseless = (c) => ["dud", "gamble", "craft"].includes(c.type) || c.effect === "mine" || (c.effect === "hourglass" && !hpGap(fighter, c)) || (c.type === "plus" && !fighter.isCpu) || (c.type === "cure" && !isSick(fighter, c)) || (c.type === "buff" && !canBuff(fighter, c)); // 相手にしか使えないものも含む
+  const isUseless = (c) => ["dud", "gamble", "craft", "order"].includes(c.type) || c.effect === "mine" || (c.effect === "hourglass" && !hpGap(fighter, c)) || (c.type === "plus" && !fighter.isCpu) || (c.type === "cure" && !isSick(fighter, c)) || (c.type === "buff" && !canBuff(fighter, c)); // 相手にしか使えないものも含む
   if (usable.length > 0 && usable.every(isUseless)) return true;
   const turnEnd = calcStatusDamage(fighter, "turnEndDamage");
   return fighter.hp > turnEnd && fighter.hp <= turnEnd + calcStatusDamage(fighter, "useDamage");
@@ -2030,7 +2073,7 @@ function drawRandomCard(hand = [], { isStart = false, healUses = 0 } = {}) {
   return { ...pickWeighted(pool, weightOf), uid: nextUid++ }; // uid は1枚ごとの番号
 }
 // 手札を並べる順番。左に書いた種類ほど前に来る（武器 → ＋カード → 防具 → 魔法 → 特殊 → 回復）
-const HAND_ORDER = ["attack", "plus", "guard", "miracle", "dud", "revive", "craft", "gamble", "buff", "heal", "cure", "mp"];
+const HAND_ORDER = ["attack", "plus", "guard", "miracle", "dud", "revive", "craft", "order", "gamble", "buff", "heal", "cure", "mp"];
 
 // 手札を種類ごとに並べかえる。同じ種類の中では、数字の大きい順 → 属性順（無・火・水・木・全）
 function sortHand(hand) {
@@ -2071,6 +2114,7 @@ function createFighter(name, isCpu, level) {
     maybeGuard: Object.fromEntries(Object.keys(ELEMENTS).map((element) => [element, CONFIG.startHand])),
     boomerangs: [],     // 投げて、まだ戻っていないブーメラン。例：[{ card, turns: 2, target, lethal }]
     meals: [],          // できあがり待ちのカップ麺など。例：[{ card, turns: 3 }]
+    deliveries: [],     // ビーバーイーツで届くもの。例：[{ name: "不思議な白米", turns: 1 }]
     materials: Object.fromEntries(Object.keys(MATERIALS).map((key) => [key, CONFIG.startMaterial])), // 素材ストック。例：{ iron: 6, gold: 6, powder: 6 }
     charge: 0,          // 攻撃力チャージ。次の攻撃に全部足して、0に戻る
     buffs: {},          // 持続効果。例：{ vaccine: { turns: 8 } }
@@ -2381,9 +2425,24 @@ const ART = {
   // --- カード以外で使う絵 ---
   大爆発: burst(50, 50, 2.4, "red", 12) + burst(50, 50, 1.7, "fire", 10) + burst(50, 50, .95, "#fff6b8", 8),
   属性の変更: path("M50 8C22 8 6 28 8 52C10 78 34 94 50 90C60 86 48 74 56 68C64 62 92 74 92 48C92 24 74 8 50 8Z", "#e2b27a") + [[30, 34, "fire"], [52, 24, "water"], [73, 38, "leaf"], [24, 58, "gold"], [38, 76, "violet"]].map(([x, y, color]) => ball(x, y, 8, color)).join(""),
-  // --- 💡 カードアイデア（IDEAS）の絵 ---
+  // --- 🦫 ビーバーイーツ ---
+  ビーバーイーツ: at(22, 84, 1, -28, oval(0, 0, 19, 9, "#7a4a28"), line("M-13 -5L-5 6M-5 -8L4 8M4 -8L12 5M-12 5L-4 -7M-4 8L5 -8M5 7L13 -4", "#3d2110", 1.6)) +
+    oval(48, 92, 10, 5, "#7a4a28") + oval(71, 92, 10, 5, "#7a4a28") + oval(58, 69, 22, 23, "#a96c3c") + oval(63, 73, 14, 17, "#f0d2a6", FLAT) +
+    rect(7, 28, 37, 40, "fire", 5) + path("M7 36L12 25H47L44 36Z", "gold") + oval(25.5, 50, 12.5, 12.5, "#fffaf0", 'stroke-width="1.8"') + path("M17 51H34C34 58 30 60 25.5 60C21 60 17 58 17 51Z", "red", 'stroke-width="1.6"') + path("M18 50C19 42 32 42 33 50Z", "#fff", 'stroke-width="1.6"') +
+    cord("M45 40C53 45 55 56 46 65", "#ffd34d", 4) +
+    ball(47, 20, 6.5, "#a96c3c") + ball(47, 20, 3, "#e8a98a", FLAT) + ball(80, 20, 6.5, "#a96c3c") + ball(80, 20, 3, "#e8a98a", FLAT) + oval(64, 34, 22, 19, "#b87945") +
+    path("M44 25C45 8 82 6 85 24C74 19 56 20 44 25Z", "red") + path("M72 20C82 17 93 20 95 26C88 27 78 27 72 25Z", "red") + star(62, 15, .42) +
+    ball(58, 32, 3.8, "#1a1522", FLAT) + ball(59.3, 30.6, 1.3, "#fff", FLAT) + ball(77, 32, 3.8, "#1a1522", FLAT) + ball(78.3, 30.6, 1.3, "#fff", FLAT) +
+    oval(51, 40, 4, 2.6, "#ff9a9a", FLAT) + oval(83, 40, 3, 2.6, "#ff9a9a", FLAT) +
+    rect(64.5, 45, 4.6, 11, "#fff", 1, 'stroke-width="1.5"') + rect(69.1, 45, 4.6, 11, "#fff", 1, 'stroke-width="1.5"') + oval(69, 42.5, 11, 6, "#f0d2a6") + oval(69, 38.5, 4.8, 3.2, "#3d2110", FLAT) +
+    cord("M73 62C81 63 86 57 87 50", "#a96c3c", 7) + line("M3 78H11M1 70H6", "#ffffffcc", 3),
+  あったかい緑茶: steam(38, 30, .8) + steam(58, 28, .85) + path("M22 38H78C79 60 75 80 68 90H32C25 80 21 60 22 38Z", "leaf") + oval(50, 38, 28, 9, "#e9f2d0") + oval(50, 39.5, 22, 5.8, "#8fbf3a", FLAT) + line("M36 38.500H47", "#e4f7a8", 2.4) +
+    line("M30 52C31 66 34 76 38 83", "#ffffff88", 3.4) + at(56, 78, .62, 22, path("M0 0C-15 -8 -14 -26 0 -40C14 -26 15 -8 0 0Z", "#f4fbdc"), line("M0 -2V-31", "#2d6b2f", 2.4)) + rect(33, 88, 34, 6, "#2d6b2f", 2) + sparkle(86, 26, .9, "#f6ffd0"),
+  不思議であったかいお茶漬け: steam(34, 26, .75) + steam(52, 22, .85) + steam(69, 26, .75) + oval(50, 48, 39, 14, "#fffaf0") + oval(50, 49, 33, 10, "#a9cc4e") + path("M28 49C30 38 38 35 45 34C55 31 68 36 72 49C64 56 36 56 28 49Z", "#ffffff") +
+    line("M36 46L41 44M58 50L63 48M42 51L47 50M62 43L66 45", "#b9c2d6", 2.4) + ball(51, 41, 6, "red") + line("M48 39L51 37", "#ffffffcc", 2) + at(39, 41, 1, -24, rect(-2.5, -7, 5, 13, "#1f3a2a", 1)) + at(64, 40, 1, 22, rect(-2.5, -7, 5, 13, "#1f3a2a", 1)) +
+    path("M11 50C20 64 80 64 89 50C89 70 76 82 64 87H36C24 82 11 70 11 50Z", "violet") + path("M36 86H64L66 94H34Z", "violet") + line("M19 64C23 73 29 78 35 81", "#ffffff99", 3) + star(50, 73, .85) + sparkle(13, 30, .9, "#f3dfff") + sparkle(88, 28, 1.1, "#fff4b8"),
   不思議な白米: steam(36, 28, .75) + steam(52, 24, .8) + steam(67, 28, .75) + path("M20 54C16 42 26 38 30 36C34 27 44 28 48 27C56 24 64 30 68 34C78 36 84 44 80 54Z", "#ffffff") +
-    line("M33 44L38 42M46 36L51 37M60 41L65 43M44 47L49 46M57 49L62 48M70 47L73 48", "#b9c2d6", 2.6) + path("M12 52H88C88 70 76 82 64 86H36C24 82 12 70 12 52Z", "violet") +
+    line("M33 44L38 42M46 36L51 37M60 41L65 43M44 47L49 46M57 49L62 48M70 47L73 48", "#b9c2d6", 2.6) + path("M22 52C22 46 26 42 31 40C29 45 30 49 33 52Z", "#dfe6f5", FLAT) + line("M64 33C70 36 74 40 76 45", "#ffe9b0", 3) + sparkle(40, 35, .5, "#ffe9b0") + path("M12 52H88C88 70 76 82 64 86H36C24 82 12 70 12 52Z", "violet") +
     path("M36 86H64L66 94H34Z", "violet") + line("M19 60C22 70 28 76 35 79", "#ffffff99", 3) + star(50, 69, .85) + sparkle(14, 30, .9, "#f3dfff") + sparkle(87, 26, 1.1, "#fff4b8") + sparkle(82, 12, .6),
   // --- ガベル・証拠・裁判 ---
   ガベル: at(54, 40, 1, 45, rect(-4.5, 10, 9, 52, "brown", 4), line("M-1 18V54", "#ffffff66", 2), rect(-25, -15, 50, 28, "brown", 3), line("M-12 -9H12M-12 -3H8", "#ffffff55", 2), rect(-19, -17, 6, 32, "gold", 2), rect(13, -17, 6, 32, "gold", 2),
@@ -2469,6 +2528,8 @@ function backName(card) {
   if (card.element && card.type !== "miracle") return card.element; // 奇跡は、どの属性でも紫の背景
   return { heal: "heal", cure: "heal", mp: "mp", revive: "revive", miracle: "miracle" }[card.type] ?? "special";
 }
+// 背景なしの絵だけ
+const artSvg = (name) => `<svg viewBox="0 0 100 100"><use href="#art-${ART_IDS[name]}"/></svg>`;
 // イラスト（背景＋絵）を、額ぶち付きで作る
 function pictureHtml(name, back, isMagic = false) {
   return `<span class="art"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#back-${back}"/>${isMagic ? '<use href="#magic-circle"/>' : ""}<use href="#art-${ART_IDS[name] ?? ART_IDS["？"]}"/></svg></span>`;
@@ -2612,6 +2673,7 @@ async function takeTurn(side) {
 
   state.turnCount++;
   giveMaterials();
+  if (state.turnCount === DELIVERY.raiseAfter + 1) addLog(`🦫「${DELIVERY.raiseAfter}ターンたったので、値上げしま〜す！ ごめんねぇ」（ビーバーイーツの注文が、どれも${materialLabel("gold")}＋${DELIVERY.raise}）`, "crowd");
   await changeWeather(me);
   openEyes(me);
   await judgeSuit(me, foe); // カップ麺などで回復する前のHPで判定する
@@ -2621,6 +2683,7 @@ async function takeTurn(side) {
   drawForTurn(me);
   tidyHand(me);
   render();
+  await receiveDeliveries(me); // カードを引いたあとなので、手札が満タンでも届く
   await sufferReaction(me);
   await returnBoomerangs(me);
   if (!state.result) {
@@ -2628,7 +2691,10 @@ async function takeTurn(side) {
 
     const isBound = hasStatusEffect(me, "skipsTurn"); // 拘束されていると、合成も行動もできない
     if (isBound) await skipTurn(me);
-    else if (me.isCpu) await cpuCraft(me, foe); // 合成しても、そのまま行動できる
+    else if (me.isCpu) {
+      await cpuCraft(me, foe); // 合成や注文をしても、そのまま行動できる
+      if (!state.result) await cpuOrder(me);
+    }
     // 合成の爆発で決着したら、行動はしない（null）
     const action = state.result ? null : isBound ? { kind: "skip" } : me.isCpu ? cpuChooseAction(me, foe) : await askPlayerAction(me);
     // 攻撃を跳ね返されて、このターンにかかった状態異常は、次のターンから数える
@@ -2858,6 +2924,44 @@ async function explodeHeat(me) {
   addLog(`💥 熱で${me.name}の${materialLabel("powder")}${bombs.length ? `と${cardLabels(bombs)}` : ""}が爆発！ ${amount}ダメージを受けた`, "damage");
   damage(me, amount, "explode");
   await checkWinner();
+}
+
+// 🦫 ビーバーイーツに注文する。番は終わらない。card は注文に使うカード、name は届くカードの名前
+async function performOrder(me, card, name) {
+  const cost = deliveryCost(name);
+  if (card.uses > 1) card.uses--; // 決まった回数を使い切るまで手札に残る
+  else useCards(me, [card]);
+  addMaterial(me, "gold", -cost);
+  me.deliveries.push({ name, turns: DELIVERY.turns });
+
+  playSound("coins");
+  noteCrowd("beaver", me);
+  addLog(`🦫 ${me.name}はビーバーイーツで${name}を注文した！（${materialLabel("gold")} −${cost}） ビーバーが配達中…`, "miracle");
+  if (isRaised()) addLog(`🦫「${pickRandom(DELIVERY.comments)}」`, "crowd");
+  showPopup(me, "🦫配達中…", "mp");
+  showPlay(me, [card], "注文！", name);
+  render();
+  await sleep(playWait("playDelay") + CONFIG.cpuDelay);
+  clearStage();
+}
+
+// 自分のターンの最初に、頼んだものが届く。手札の上限は関係ない
+async function receiveDeliveries(me) {
+  for (const order of me.deliveries) order.turns--;
+  const arrived = me.deliveries.filter((order) => order.turns <= 0).map((order) => order.name);
+  if (arrived.length === 0) return;
+  me.deliveries = me.deliveries.filter((order) => order.turns > 0);
+
+  playSound("delivery");
+  playDelivery(me, arrived);
+  addLog(`🦫「ビーバーイーツです！」 ${me.name}に${arrived.join("と")}が届いた！`, "heal");
+  render();
+  await sleep(CONFIG.deliveryDelay);
+  const cards = arrived.map((name) => ({ ...findCard(name), uid: nextUid++ }));
+  me.hand.push(...cards);
+  markAsDrawn(cards);
+  tidyHand(me);
+  render();
 }
 
 // 手札のお湯などが冷めていく。時間がたつと、別のカードに変わる
@@ -3778,6 +3882,19 @@ async function cpuCraft(me, foe) {
   }
 }
 
+// CPUの注文。まだ持っていないものを、高いほう（白米）から頼む。よわいCPUは、ときどき1つだけ
+async function cpuOrder(me) {
+  while (!hasStatusEffect(me, "hidesHand")) {
+    const card = me.hand.find((c) => c.type === "order");
+    const names = affordableOrders(me);
+    if (!card || names.length === 0) return;
+    if (me.level === "easy" && chance(0.5)) return;
+    const isOwned = (name) => [...me.hand, ...me.deliveries].some((item) => item.name === name);
+    await performOrder(me, card, names.find((name) => !isOwned(name)) ?? names[0]);
+    if (me.level === "easy") return;
+  }
+}
+
 // その合成で、どれだけ得をするか（できるカードの価値 − 使うカードの価値）
 function craftScore(me, foe, option) {
   const { card, partner, recipe } = option;
@@ -4009,7 +4126,7 @@ function easyGuards(me, attack) {
 function normalAction(me, foe) {
   // 霧のときは相手のHPが見えないので、「倒せるか」の判断ができない
   const foeHp = hasStatusEffect(me, "hidesFoeHp") ? Infinity : foe.hp;
-  const use = (...cards) => ({ kind: "use", cards: addCombo(me, cards) });
+  const use = (...cards) => ({ kind: "use", cards: addCombo(me, cards.flatMap((c) => c.parts ?? c)) });
   const ofType = (type) => me.hand.filter((c) => c.type === type);
   const usableMiracles = ofType("miracle").filter((c) => canUseAsMain(me, c)).map((c) => settleCard(me, c))
     .filter((c) => !c.exact || c.power >= Math.min(c.perWeapon ? CPU.trialMin : CPU.hourglassMin, foeHp));
@@ -4054,7 +4171,9 @@ function normalAction(me, foe) {
 
   // (2) HPが少ないときは回復する。状態異常で倒れそうなときや毒のときは治療が先
   const usableHeals = ofType("heal").filter((c) => canUseAsMain(me, c)); // 副作用の間は使えない
-  const heals = usableHeals.filter((c) => !c.delay); // すぐに回復できるカード
+  const heals = usableHeals.filter((c) => !c.delay).map((c) => settleCard(me, c)); // すぐに回復できるカード
+  const riceSet = RICE_SET.cards.map((name) => usableHeals.find((c) => c.name === name));
+  if (isRiceSet(riceSet)) heals.push(...settleCards(me, riceSet)); // お茶漬けにもできる
   const meal = usableHeals.find((c) => c.delay);     // あとで回復するカード
   const vaccine = ofType("buff").find((c) => c.buff === "vaccine");
   const dope = ofType("buff").find((c) => c.buff === "dope" && canUseAsMain(me, c));
@@ -4383,6 +4502,9 @@ function hardAction(me, foe) {
     return plusSets.flatMap((set) => magic.length > 0 ? [[...main, ...set], [...main, ...set, ...magic]] : [[...main, ...set]]);
   });
 
+  const riceSet = RICE_SET.cards.map((name) => me.hand.find((c) => c.name === name && canUseAsMain(me, c)));
+  if (isRiceSet(riceSet)) choices.push(riceSet); // 白米と緑茶は、お茶漬けにもできる
+
   let best = null;
   let bestScore = shouldAllowRest(me) || choices.length === 0 ? 0 : -Infinity; // パスは0点
   for (const cards of choices) {
@@ -4482,6 +4604,10 @@ async function askPlayerAction(me) {
     if (answer.craft) { // 合成しても番は終わらないので、もう一度カードを選ぶ
       await performCraft(me, answer.hammer, answer.craft);
       if (state.result) return null; // 爆発で決着した
+      continue;
+    }
+    if (answer.order) { // 注文も、番は終わらない
+      await performOrder(me, answer.card, answer.order);
       continue;
     }
     if (answer !== "rest") return { kind: "use", ...answer };
@@ -4607,6 +4733,7 @@ function fitsSelection(card, phase = state.phase) {
   if (card.blastPowder && main.type === "miracle" && main.spark) return true; // 火の奇跡のあとに、爆粉を選べる
   if ((main.blastPowder || main.type === "plus") && acceptsPlus(card)) return true; // 爆粉や＋カードのあとに、武器を選べる
   if (isCombo([card, main])) return true;                          // 証拠のあとに、ガベルを選べる
+  if (isRiceSet([...selected, card])) return true;                 // 白米と緑茶は、一緒に選べる
   return acceptsPlus(main) && canAdd(card, selected);              // 武器に重ねられるカード
 }
 
@@ -4656,6 +4783,10 @@ function onCardClick(card) {
 
   if (phase === "guard" && !isSelected && (card.counter || selected.some((c) => c.counter) || guardLimit(state.player) === 1)) {
     state.selected = [card]; // 反射や弾きの武器は1枚だけで使うので、ほかのカードと入れかえる（閃光のときは、どのカードも）
+  } else if (phase === "action" && isRiceSet([...selected, card])) {
+    state.selected = [...selected, card]; // 白米と緑茶で、お茶漬けにする
+  } else if (phase === "action" && isSelected && isRiceSet(selected)) {
+    state.selected = selected.filter((c) => c !== card);
   } else if (phase === "action" && card.blastPowder && selected[0]?.spark && selected[0].type === "miracle") {
     state.selected = [card, selected[0]]; // 先に奇跡を選んでいたら、爆粉をメインにする
   } else if (phase === "guard" || phase === "action" && canAdd(card, selected) && acceptsPlus(selected[0]) && card !== selected[0]) {
@@ -4778,6 +4909,16 @@ function showCutIn(fighter, statusKey) {
   playSound(statusKey); // 状態異常と同じ名前の効果音
   playCutIn(`${fighter.name}は`, `${name in ART ? pictureHtml(name, "dark") : icon} ${name}${statusKey === "bound" ? "された" : "になった"}！`, statusKey);
 }
+// 🦫 ビーバーが画面を横切って、カードを届けるアニメーション
+let deliveryTimer = 0;
+function playDelivery(fighter, names) {
+  const box = $("delivery");
+  box.innerHTML = `<p>🦫 ビーバーイーツです！<small>${fighter.name}に ${names.join("と")}</small></p>${artSvg("ビーバーイーツ")}`;
+  box.hidden = false;
+  clearTimeout(deliveryTimer);
+  deliveryTimer = setTimeout(() => { box.hidden = true; }, CONFIG.deliveryDelay);
+}
+
 // 画面中央に、文字を大きく出す。small は上の小さい文字、className は見た目の種類（grand なら派手で、長めに出る）
 function playCutIn(small, text, className = "") {
   const box = $("cutin");
@@ -4829,6 +4970,7 @@ function renderStatus(side) {
     Object.entries(state[side].buffs).map(([key, { turns, hp: startHp }]) => `<span class="ailment ${key}${hasSide(key, turns) ? " side" : ""}">${buffText(key, turns, hideStartHp ? "？？" : startHp, state[side].name)}</span>`).join("") +
     (state[side].charge > 0 ? `<span class="ailment charge">🔥攻撃力チャージ：＋${state[side].charge}</span>` : "") +
     state[side].meals.map(({ card, turns }) => `<span class="ailment meal">${cardLabel(card)} あと${turns}</span>`).join("") +
+    (state[side].deliveries.length > 0 ? `<span class="ailment delivery">🦫 ビーバーが${state[side].deliveries.map((order) => order.name).join("と")}を配達中…（次のターンに到着！）</span>` : "") +
     // ブーメランの予告は、ねらわれている人の欄に、属性の色で出す
     [...state.player.boomerangs, ...state.cpu.boomerangs].filter(({ target }) => target === state[side]).map(({ card, turns }) =>
       `<span class="ailment boomerang" style="background: var(--${card.element})">${artHtml(card)} ${card.comeback.blast ? "爆風" : "ブーメラン飛来"}まであと${turns}ターン</span>`).join("");
@@ -4910,7 +5052,7 @@ function previewChange() {
       cpu: dealt > 0 ? { hp: -dealt, lethal: incoming.lethal } : {},
     };
   }
-  if (selected.length === 0 || selected[0].type === "craft") return {};
+  if (selected.length === 0 || ["craft", "order"].includes(selected[0].type)) return {};
   // 相手を選ぶ画面では、それぞれの欄に「その人に使ったときの変化」を出す
   if (phase === "target") return { player: previewUse(selected, "self").player, cpu: previewUse(selected, "foe").cpu };
   return phase === "action" ? previewUse(selected, usualTarget(selected[0])) : {};
@@ -4985,7 +5127,7 @@ function bonusTexts({ damage, hp, mp }) {
 // カードの種類や属性を表す短い文字
 function bandText(card) {
   if (card.type === "cure") return "💗 治療";
-  if (["buff", "gamble", "craft"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
+  if (["buff", "gamble", "craft", "order"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
   if (card.type === "dud") return "⭐ 特殊";
   if (card.type === "revive") return "🌅 復活";
   if (card.type === "miracle") return GUARDED_BY[card.element] ? `✨ 奇跡・${elementLabel(card.element)}` : "✨ 奇跡";
@@ -5002,6 +5144,8 @@ function powerText(card) {
   if (card.effect === "closeEyes") return `${BUFFS.shut.turns}ターン後に回復`;
   if (card.type === "gamble") return "3つの賭け";
   if (card.type === "craft") return "カードを強化";
+  if (card.type === "order") return `${DELIVERY.turns}ターン後に配達`;
+  if (card.mpHeal && card.power === undefined) return `HP＋（MP÷${card.mpHeal.divide}＋${card.mpHeal.add}）`;
   if (card.type === "buff") return `${BUFFS[card.buff].name} ${BUFFS[card.buff].turns}ターン`;
   if (card.type === "dud") return `${card.power}ダメージ`;
   if (card.type === "revive") return `HP${card.revive.hp}${card.revive.mp ? `/MP${card.revive.mp}` : ""}`;
@@ -5027,7 +5171,7 @@ function powerText(card) {
 const cardColorClass = (card) => `${colorName(card)} r${card.rarity}`;
 
 function colorName(card) {
-  if (["attack", "plus", "buff", "gamble", "craft"].includes(card.type)) return card.element;
+  if (["attack", "plus", "buff", "gamble", "craft", "order"].includes(card.type)) return card.element;
   if (card.type === "miracle") return "miracle";
   if (card.type === "guard") return `guard ${card.element || "special"}`;
   if (card.type === "dud") return "special";
@@ -5071,7 +5215,7 @@ function createCardElement(card) {
   const inspected = state.inspected === card && !selected;
   // 今作れるレシピがあるときは、合成カードを光らせて知らせる
   const glows = card.type === "craft" && craftOptions(state.player).some((option) => option.recipe);
-  const canCombo = state.phase === "action" && !selected && isCombo([state.selected[0], card], state.selected); // ガベルを選んだときの証拠
+  const canCombo = state.phase === "action" && !selected && (isCombo([state.selected[0], card], state.selected) || isRiceSet([...state.selected, card])); // ガベルを選んだときの証拠、白米と緑茶
   button.className = `card ${cardColorClass(card)}${glows ? " can-craft" : ""}${canCombo ? " can-combo" : ""}${selected ? " selected" : ""}${dim ? " dim" : ""}${inspected ? " inspected" : ""}`;
   button.setAttribute("aria-label", `${card.name} ${powerText(card)}${dim ? "（今は使えない）" : ""}`);
   addDrawnAnimation(button, card);
@@ -5100,6 +5244,8 @@ function shortPower(card) {
   if (card.effect === "closeEyes") return "瞑る";
   if (card.type === "gamble") return "運";
   if (card.type === "craft") return `合成${card.uses > 1 ? `×${card.uses}` : ""}`;
+  if (card.type === "order") return `注文${card.uses > 1 ? `×${card.uses}` : ""}`;
+  if (card.mpHeal) return state || card.exact ? `回${settleCard(state?.player, card).power}` : "回？";
   if (card.blastPowder) return `+${card.power}`;
   if (card.type === "buff") return BUFFS[card.buff].suit ? "提訴" : BUFFS[card.buff].name;
   if (card.type === "revive") return `復${card.revive.hp}`;
@@ -5145,6 +5291,7 @@ function whyUnusable(card) {
   const banned = card.bannedBy?.filter((key) => key in state.player.status) ?? [];
   if (banned.length > 0) return `${banned.map(statusLabel).join("と")}のため使えない`;
   if (card.blastPowder) return "武器か火のカードと使う";
+  if (card.type === "order" && affordableOrders(state.player).length === 0) return `${materialLabel("gold")}が足りない（要${Math.min(...Object.keys(DELIVERY.menu).map(deliveryCost))}）`;
   if (card.cures) return `${card.cures.map(statusLabel).join("・")}のときだけ`;
   if (card.effect === "closeEyes" && !("flash" in state.player.status)) return `${statusLabel("flash")}のときだけ`;
   if (card.effect === "closeEyes" && "shut" in state.player.buffs) return "もう目を瞑っている";
@@ -5216,6 +5363,9 @@ function keyPoints(card) {
 
   // そのほかの特徴
   if (card.type === "craft") points.push("カードを進化・合体", "魔石で属性を変更", "使ったあとも行動できる");
+  if (card.type === "order") points.push("金で出前を頼む", "手札が満タンでも届く", "使ったあとも行動できる");
+  if (card.mpHeal) points.push(`今のMP ${state.player.mp}÷${card.mpHeal.divide}＋${card.mpHeal.add}`, "MPは減らない");
+  if (RICE_SET.cards.includes(card.name)) points.push(`${RICE_SET.cards.find((name) => name !== card.name)}と一緒に使うとお茶漬け（HP＋${RICE_SET.power}）`);
   const goals = [...new Set(RECIPES.filter((recipe) => recipe.from === card.name || isPartner(recipe, card)).map(recipeGoal))]; // 同じものができるレシピは、1種類と数える
   if (goals.length > 0) points.push(goals.length > 1 ? `🔨${goals.length}種類の合成に使える` : `🔨合成で${goals[0]}`);
   if (card.type === "plus") points.push("武器に重ねて使う", `1枚だけでも${card.power}ダメージ`, `攻撃が${elementLabel(card.element)}属性になる`, ...(card.element === "dark" ? ["即死にはならない"] : []));
@@ -5274,7 +5424,7 @@ function renderDetail() {
     <p class="head">
       <span class="detail-icon">${artHtml(card)}</span>
       <span class="cname">${card.name}</span>
-      <span class="power">${powerText(card.perWeapon ? settleCard(state.player, card) : card)}</span>
+      <span class="power">${powerText(card.perWeapon || card.mpHeal ? settleCard(state.player, card) : card)}</span>
       <span class="band">${bandText(card)}${card.mpCost ? ` ／ 消費MP ${card.mpCost}` : ""}</span>
     </p>
     <ul class="points">
@@ -5468,6 +5618,11 @@ function renderPanel() {
     if (needsSpark) {
       message = "🔥 火のカードも一緒に選んでください";
       forecast = [];
+    } else if (main.type === "order") {
+      message = isRaised() ? "🦫「ちょっと値上げしたよ。なに食べる？」" : "🦫「ビーバーイーツです！ なに食べる？」";
+      forecast = [];
+    } else if (isRiceSet(selected)) {
+      message = `🍵 ${RICE_SET.name}！`;
     } else if (findBlast(selected)) {
       message = `🎆 ${cardLabels(selected)}：大爆発！ 当たると${statusLabel(BLAST.inflict.status)}`;
     } else if (selected.length > 1) {
@@ -5478,7 +5633,9 @@ function renderPanel() {
     } else if (forecast.length === 0) {
       message = `${cardLabel(main)}：${powerText(main)}`;
     }
-    buttons = [[main.type === "craft" ? "🔨クラフト画面を開く" : ["attack", "plus"].includes(main.type) ? "⚔️攻撃する！" : "✨使う！", confirmCards, true, needsSpark], ["やめる", cancel]];
+    if (main.type === "order") {
+      buttons = [...Object.keys(DELIVERY.menu).map((name) => [`${name}（${materialLabel("gold")}${deliveryCost(name)}）`, () => answerPlayer({ card: main, order: name }), true, !affordableOrders(state.player).includes(name)]), ["やめる", cancel]];
+    } else buttons = [[main.type === "craft" ? "🔨クラフト画面を開く" : ["attack", "plus"].includes(main.type) ? "⚔️攻撃する！" : "✨使う！", confirmCards, true, needsSpark], ["やめる", cancel]];
   }
 
   $("forecast").innerHTML = forecast.map(([tone, caption, number]) =>
@@ -5585,14 +5742,14 @@ const BOOK_TABS = [
   { name: "すべて",     types: null },
   { name: "武器",       types: ["attack", "plus"] },
   { name: "防具",       types: ["guard"], also: (card) => card.guard || card.counter }, // 防御に使える武器も載せる
-  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "gamble", "buff"] },
+  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "order", "gamble", "buff"] },
   { name: "奇跡",       types: ["miracle"] },
   { name: "🔨 合成レシピ一覧", types: [], isRecipes: true }, // カードではなく、レシピを並べる
 ];
 const TYPE_NAMES = {
   attack: "武器", plus: "武器（＋カード）", guard: "防具",
   heal: "回復", cure: "雑貨（治療）", mp: "雑貨（MP回復）",
-  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
+  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", order: "雑貨（出前）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
 };
 const elementLabel = (element) => ELEMENTS[element].icon + ELEMENTS[element].name;
 
@@ -5684,7 +5841,9 @@ function bookStats(card) {
   if (card.revive && card.type !== "revive") stats.push(["復活時のHP", card.revive.hp], ["復活時のMP回復", card.revive.mp]);
   if (card.mp) stats.push(["MP回復", card.mp]);
   if (card.uses) stats.push(["使える回数", `${card.uses}回`]);
-  if (card.weight === 0) stats.push(["入手", "合成だけ"]);
+  if (card.mpHeal) stats.push(["HP回復", `自分のMP÷${card.mpHeal.divide}＋${card.mpHeal.add}`]);
+  if (card.type === "order") for (const [name, gold] of Object.entries(DELIVERY.menu)) stats.push([name, `${materialLabel("gold")}${gold}`]);
+  if (card.weight === 0) stats.push(["入手", card.name in DELIVERY.menu ? "ビーバーイーツの配達だけ" : "合成だけ"]);
   if (card.hits) stats.push(["攻撃回数", `${card.hits}回`]);
   if (card.guard) stats.push(["防御力", card.guard]);
   if (card.sureHit) stats.push(["命中率", "必中"]);
@@ -5753,6 +5912,8 @@ function bookEffect(card) {
       "<b>【進化・合体】</b>手札のカードに素材を使って進化させるか、手札のカード2枚を合体させる（くわしくは「🔨 合成レシピ一覧」のタブ）。<br>",
       "<b>【属性の変更】</b>手札の無属性の武器・防具に魔石を合成すると、その魔石の属性に変わる（魔石はなくなる）。");
   }
+  if (card.type === "order") texts.push(deliveryText());
+  if (RICE_SET.cards.includes(card.name)) texts.push(`<b>【お茶漬け】</b>${RICE_SET.cards.join("と")}を一緒に使うと、「${RICE_SET.name}」になって、HPが${RICE_SET.power}回復する（それぞれの回復の代わり）。`);
   const related = RECIPES.filter((recipe) => [recipe.from, recipe.to].includes(card.name) || isPartner(recipe, card));
   if (related.length > 0) texts.push(`<br>🔨合成：${related.map((recipe) => `${recipeText(recipe)} → ${recipeGoal(recipe)}`).join("、")}。`);
   if (card.stone) texts.push(`🔨合成で、無属性の武器・防具を${elementLabel(card.element)}属性に変えられる${card.element === "dark" ? "（武器は、1枚だけで使えば即死の攻撃になる。＋カードとして重ねたときは、即死にはならない）" : ""}。`);
@@ -5775,6 +5936,8 @@ function bookEffect(card) {
   if (card.explosive) texts.push(`${statusLabel("heat")}が切れたときに持っていると、爆発して消え、${STATUSES.heat.perExplosive}ダメージを受ける。`);
   if (card.delay) {
     texts.push(`使ってもすぐには回復しない。${card.delay}ターン後（自分のターンが${card.delay}回あとに来たとき）の最初に、HPが${card.power}回復する。それまでに倒れたら、効果はない。`);
+  } else if (card.mpHeal) {
+    texts.push(`今の自分のMPを${card.mpHeal.divide}で割って（小数点以下は切り捨て）、${card.mpHeal.add}を足した数だけ、HPを回復する（例：MPが14なら${Math.floor(14 / card.mpHeal.divide) + card.mpHeal.add}回復）。MPは減らない。上限はない。相手に使うこともできる（そのときも、使った人のMPで決まる）。`);
   } else if (card.type === "heal") texts.push(`自分のHPを${card.power}${card.mp ? `、MPを${card.mp}` : ""}回復する。上限はない。相手に使うこともできる。`);
   if (card.type === "mp") texts.push(`自分のMPを${card.power}回復する。上限はない。相手に使うこともできる。`);
   if (card.cures) texts.push(`自分の${card.cures.map(statusLabel).join("・")}を治す。ほかの状態異常は治らない。相手に使うこともできる。${card.cures.map(statusLabel).join("・")}の人にだけ使える。`);
@@ -5822,6 +5985,8 @@ function bookEffect(card) {
   if (isMagic) texts.push(card.once ? "※このカードは、奇跡だが1回使うとなくなる" : MIRACLE_NOTE);
   return texts.join("");
 }
+// ビーバーイーツの説明（図鑑とルール説明で使う）
+const deliveryText = () => `${materialLabel("gold")}を払って、${Object.entries(DELIVERY.menu).map(([name, gold]) => `${name}（${gold}個）`).join("か")}を注文できる。注文しても番は終わらず、続けて攻撃などができる。${DELIVERY.turns}ターン後の自分のターンの最初に、ビーバーが届けてくれる（手札が満タンでも届く）。バトルが始まって${DELIVERY.raiseAfter}ターンたつと、どれも${materialLabel("gold")}${DELIVERY.raise}個ぶん値上がりする（ターンは、お互いの番を合わせて数える）。暗闇の間は注文できない。`;
 // 天候の決まり（図鑑とルール説明で使う）
 const SKY_NOTE = () => `天候は${BUFFS.sunny.icon}${BUFFS.sunny.name}と${BUFFS.rain.icon}${BUFFS.rain.name}のどちらか1つだけ。新しい天候になると、前の天候は終わる（${BUFFS.shoe.icon}${BUFFS.shoe.name}は消えない）。`;
 // 好調とチャージの説明（図鑑とルール説明で使う）
@@ -5892,11 +6057,10 @@ function renderBook() {
    絵は ART に「カードの名前: 絵」を足す（なければ ？ の絵）
    ========================================================= */
 const IDEAS = [
-  { type: "heal", name: "不思議な白米", kind: "回復", text: "自分のMPの数だけ、HPを回復できる。" },
 ];
 
 function renderIdeas() {
-  $("ideasBody").innerHTML = `<p>考え中のカードです。まだバトルには出ません。カードを押すと、詳細が出ます。</p>` + IDEAS.map((idea) => `
+  $("ideasBody").innerHTML = `<p>${IDEAS.length > 0 ? "考え中のカードです。まだバトルには出ません。カードを押すと、詳細が出ます。" : "今は、考え中のカードはありません。"}</p>` + IDEAS.map((idea) => `
     <details class="idea ${colorName(idea)}">
       <summary><span class="idea-icon">${artHtml(idea)}</span><span>${idea.name}<small>${idea.kind}</small></span></summary>
       ${idea.stats ? `<p class="idea-stats">${idea.stats.map((stat) => `<b>${stat}</b>`).join("")}</p>` : ""}
@@ -6037,6 +6201,12 @@ function renderRules() {
       `${elementLabel("dark")}属性に変えた武器は、1枚だけで使えば、当たると即死の攻撃になる`,
       `${CARDS.filter((card) => card.noKill).map(cardLabel).join("・")}だけは、${elementLabel("dark")}属性でも即死にはならない`,
       "使った合成カードや、合成でなくなったカードは、次に引く枚数に数える",
+    ])}
+    <h3>🦫 ビーバーイーツ</h3>
+    ${list([
+      deliveryText(),
+      ...CARDS.filter((card) => card.mpHeal).map((card) => `${cardLabel(card)}は、自分のMP÷${card.mpHeal.divide}（切り捨て）＋${card.mpHeal.add}だけHPを回復する。MPは減らない`),
+      `${RICE_SET.cards.join("と")}を両方選んで使うと、「${RICE_SET.name}」になってHPが${RICE_SET.power}回復する`,
     ])}
     <h3>状態異常</h3>
     ${list([
@@ -6226,6 +6396,12 @@ const SOUNDS = {
   // ワクチンや注射器などの持続効果：「テレレッ！」
   buff(ctx, output, at) {
     [440, 554, 659, 880].forEach((from, i) => playTone(ctx, output, { type: "square", from, at: at + i * 0.07, length: i === 3 ? 0.35 : 0.08, volume: 0.13 }));
+  },
+  // 配達が来た：「ピンポーン！ タッタッタッ」
+  delivery(ctx, output, at) {
+    playTone(ctx, output, { from: 1319, at, length: 0.45, volume: 0.4 });
+    playTone(ctx, output, { from: 1047, at: at + 0.28, length: 0.8, volume: 0.4 });
+    [0.8, 0.95, 1.1, 1.25].forEach((start) => playNoise(ctx, output, { at: at + start, length: 0.05, cutoff: 900, volume: 0.6 }));
   },
   // カップ麺ができた：「チーン！」
   meal(ctx, output, at) {
@@ -6443,6 +6619,10 @@ const LAB_PRESETS = [
   {
     name: "⚡ 閃光＆シュート合成実験", text: "まぶしくして、合成シュートをたたき込め",
     player: { mp: 20, hand: ["合成・進化", "ローキック", "ハイキック", "小石投げ", "火炎弾", "閃光のレイピア", "フラッシュ", "ライト"] },
+  },
+  {
+    name: "🦫 配達＆お茶漬け実験", text: "出前を頼んで、お茶漬けを作ろう",
+    player: { mp: 14, hand: ["ビーバーイーツ", "ビーバーイーツ", "木の棒", "小石投げ", "鉄の鎧", "浴衣"] },
   },
 ];
 
