@@ -684,6 +684,35 @@
   @keyframes deliver { 0% { transform: translateX(-100vw); } 28%, 74% { transform: none; } 100% { transform: translateX(100vw); } }
   @keyframes waddle { from { transform: rotate(-5deg); } to { transform: rotate(5deg) translateY(-7px); } }
   @keyframes say-hello { 0%, 24% { opacity: 0; transform: scale(.4); } 34%, 100% { opacity: 1; transform: none; } }
+  /* 🎉 お祝いの配達。ビーバーが来たところへクラッカーを鳴らし、ビーバーが跳びはねて喜ぶ（長さは CONFIG.partyDelay と合わせる） */
+  #party { position: fixed; z-index: 10; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 50% 50%, #ffe27a55, #1a102266 70%); animation: party-fade 4.6s both; }
+  #party[hidden] { display: none; }
+  #party svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 8px 8px #000a); }
+  .party-beaver { position: absolute; top: 50%; left: 50%; width: 210px; margin: -105px 0 0 -135px; animation: party-run 4.6s ease-in-out both; }
+  .party-body { display: grid; animation: party-jump 4.6s both; }
+  .party-body > * { grid-area: 1 / 1; }
+  .party-beaver p { position: absolute; bottom: 100%; left: -10px; width: 250px; margin: 0 0 50px; padding: 8px 6px; border: 3px solid #a8541a; border-radius: 16px; background: #fffaf0; color: #4a2410; text-align: center; font-size: 18px; font-weight: 900; line-height: 1.35; }
+  .party-beaver small { display: block; font-size: 13px; color: #a8541a; }
+  .party-before { animation: party-before 4.6s step-end both; }
+  .party-after { animation: party-after 4.6s step-end both; }
+  .party-cracker { position: absolute; top: 50%; left: 50%; width: 130px; margin: 0 0 0 44px; animation: party-cracker 4.6s both; }
+  .party-cracker svg { transform: scaleX(-1); } /* 口を、左にいるビーバーへ向ける */
+  .party-bang { position: absolute; top: 50%; left: 50%; width: 200px; margin: 10px 0 0 -10px; text-align: center; font-size: 44px; font-weight: 900; color: #ffe95c; -webkit-text-stroke: 7px #d8342e; paint-order: stroke fill; animation: party-bang 4.6s both; }
+  #party i { position: absolute; top: calc(50% + 60px); left: calc(50% + 70px); width: 9px; height: 14px; background: var(--c); animation: confetti 3.2s var(--wait) cubic-bezier(.2, .7, .5, 1) both; }
+  #party i:nth-of-type(3n) { width: 10px; height: 10px; border-radius: 50%; }
+  #party i:nth-of-type(4n) { width: 6px; height: 30px; border-radius: 4px; } /* リボン */
+  @keyframes party-fade { 0%, 100% { opacity: 0; } 8%, 94% { opacity: 1; } }
+  @keyframes party-run { 0% { transform: translateX(-100vw); } 20%, 82% { transform: none; } 100% { transform: translateX(110vw); } }
+  @keyframes party-jump {
+    0%, 8%, 16%, 24% { transform: rotate(-5deg); } 4%, 12%, 20% { transform: rotate(5deg) translateY(-7px); }
+    29% { transform: none; } 34% { transform: translateY(-70px) rotate(-12deg) scale(1.08); } 41% { transform: none; }
+    48%, 60%, 72% { transform: translateY(-26px) rotate(7deg); } 54%, 66%, 78% { transform: rotate(-7deg); } 88% { transform: translateY(-12px) rotate(5deg); } 100% { transform: none; }
+  }
+  @keyframes party-before { 0% { visibility: visible; } 30%, 100% { visibility: hidden; } }
+  @keyframes party-after { 0% { visibility: hidden; } 30%, 100% { visibility: visible; } }
+  @keyframes party-cracker { 0%, 14% { opacity: 0; transform: translate(60px, 60px); } 22%, 27% { opacity: 1; transform: none; } 30% { transform: translate(16px, 14px) scale(1.15); } 36%, 78% { opacity: 1; transform: none; } 86%, 100% { opacity: 0; transform: translateY(60px); } }
+  @keyframes party-bang { 0%, 29% { opacity: 0; transform: scale(.2) rotate(-12deg); } 33% { opacity: 1; transform: scale(1.25) rotate(-8deg); } 37%, 48% { opacity: 1; transform: rotate(-8deg); } 55%, 100% { opacity: 0; transform: scale(1.1) rotate(-8deg); } }
+  @keyframes confetti { 0% { opacity: 0; transform: none; } 2% { opacity: 1; } 28% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), calc(var(--y) + 75vh)) rotate(calc(var(--r) * 4)); } }
   .ailment.boomerang { background: var(--dark); color: #fff; }
   .ailment .art { display: inline-block; width: 18px; height: 18px; border-radius: 4px; vertical-align: -4px; }
   .entry .flavor { color: var(--gold); }
@@ -1065,6 +1094,7 @@
 <!-- 状態異常になったときに、画面中央へ一瞬出るメッセージ -->
 <div id="cutin" aria-hidden="true" hidden></div>
 <div id="delivery" aria-hidden="true" hidden></div>
+<div id="party" aria-hidden="true" hidden></div>
 <!-- 先攻・後攻を決めるコイン -->
 <div id="gamble" role="status" hidden><div class="thing" aria-hidden="true"></div><p></p></div>
 <div id="toss" role="status" hidden>
@@ -1152,7 +1182,7 @@ const CONFIG = {
   healDecay: 0.85,          // 回復系を1回使うたびに、その人の回復系の出やすさを何倍にするか（1で変わらない）
   startGuardBoost: 1.14,    // 最初に配るときだけ、防具の出やすさをさらに変える（1で変えない。guardBoost と掛け算になる）
   startCraftBoost: 1.5,     // 最初に配るときだけ、合成・進化の出やすさをさらに変える（1で変えない）
-  guardBoost: 1.49,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
+  guardBoost: 1.5,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
   guardRarityBoost: { 1: 1.03, 2: 1.06, 3: 1.19, 4: 1.25 }, // 防具だけ、レア度ごとにさらに掛ける倍率（出にくいものほど多めに上げる）
   miscBoost: 1.12,          // 雑貨の出やすさの倍率
   pinchHp: 10,              // HPがこれ以下になると、観客が「ピンチ」のセリフを言う
@@ -1171,6 +1201,7 @@ const CONFIG = {
   cutInDelay: 1300,         // カットインを見せる時間（ミリ秒）
   grandCutInDelay: 2400,    // 「提訴成立！」「白刃取り成功！」「快晴！」の派手なカットインを見せる時間（ミリ秒）
   deliveryDelay: 2200,      // ビーバーイーツの配達のアニメーションの時間（ミリ秒）
+  partyDelay: 4600,         // クラッカーで迎える、お祝いの配達のアニメーションの時間（ミリ秒。CSS の 4.6s と合わせる）
   comboDelay: 450,          // 連続攻撃の、1発ごとの間（ミリ秒）
   phone: { playDelay: 1000, comboDelay: 650 }, // スマホでは、上の2つの代わりにこの数字を使う（ゆっくり見せる）
   lab: { hp: [1, 100], mp: [0, 50], material: [0, 20], hand: 8 }, // シミュレーションで選べる数の範囲と、手札の枚数
@@ -1445,10 +1476,12 @@ const ALLIES = {
 /* 🦫 ビーバーイーツのメニュー。「カードの名前: 値段（金の数）」を1行足すと、注文できるものが増える
      turns      … 自分の何ターンあとに届くか
      raiseAfter … バトルがこのターン数を過ぎると値上がりする（お互いの番を合わせて数える）
-     raise      … 値上がりする数 */
+     raise      … 値上がりする数
+     party      … card と一緒に注文すると、name が discount 個ぶん安くなり、天候が sky になる（card は1回でなくなる） */
 const DELIVERY = {
   turns: 1, raiseAfter: 10, raise: 1,
   menu: { 不思議な白米: 2, あったかい緑茶: 1 },
+  party: { card: "クラッカー", name: "不思議な白米", discount: 1, sky: "sunny" },
   comments: ["値上げしてごめんねぇ。丸太が高くって…", "最近、ダムの家賃が上がっちゃってさぁ…", "物価高だよねぇ。ぼくの前歯もすり減ってるよ…"], // 値上がりしたあとの注文で、ビーバーが言うこと
 };
 // 🍵 一緒に食べると、別の料理になる2枚。power は回復するHP
@@ -1510,6 +1543,7 @@ const RICE_SET = { cards: ["不思議な白米", "あったかい緑茶"], name:
    blessing … 攻撃に書くと、自分に使ったときはダメージの代わりに、chance の確率でHPが hp 回復し、状態異常が全部治る
    uses    … 防具に書くと、その回数だけ防御に使える（書かなければ1回）。攻撃に書くと、その回数だけ攻撃に使える
    weather … 攻撃に書くと、使うたびに chance の確率で、自分に天候の予約（buff に書いた BUFFS の名前）がつく
+   setsSky … 攻撃に書くと、使ったあと必ず、天候がこれ（BUFFS の名前）に変わる
    stone   … true と書いた＋カードは「魔石」になり、合成で無属性の武器や防具の属性を変えられる
    comboOf … 「この名前の武器と一緒に使える」という印。一緒に使うと、攻撃力が comboPower 増える（1枚まで）
    comboBuff … comboOf の武器と一緒に使ったとき、自分にこの持続効果（BUFFS の名前）がつく
@@ -1545,6 +1579,7 @@ const CARDS = [
   { type: "attack", name: "火の松明", element: "fire", power: 2, rarity: 1, weight: 1.8, spark: true },
   { type: "attack", name: "水鉄砲",   element: "water", power: 2, rarity: 1, weight: 1.8 },
   { type: "attack", name: "靴飛ばし", element: "none", power: 2, rarity: 2, uses: 2, noPlus: true, weather: { buff: "shoe", chance: 0.67 } }, // 約3分の2
+  { type: "attack", name: "クラッカー", element: "fire", power: 5, rarity: 2, setsSky: "sunny", sound: "cracker", flavor: "人に向けるのは、バトルとビーバーのお祝いのときだけ" },
   { type: "attack", name: "ガベル",   element: "none", power: 3, rarity: 2, weight: 3, sound: "craft" },
   // --- 状態異常を与える攻撃 ---
   { type: "attack", name: "咳",         element: "none", power: 8, rarity: 2, inflict: { status: "cold",   chance: 1, needsDamage: true } },
@@ -1796,6 +1831,7 @@ const CROWD_LINES = {
   torch:     ["まぶしっ！", "{n}、準備がいいねぇ！"],
   craft:     ["トンテンカン！ いい音だ！", "{n}、職人の顔してる！", "それ、うちのも直してくれない？"],
   beaver:    ["戦いながら出前たのむ人、はじめて見た！", "{n}、わたしの分も頼んで！", "ビーバーさん、足はやっ！"],
+  party:     ["パーン！ おめでとう〜！！", "ビーバーさん、うれしそう！", "{n}、すてきなサプライズ！"],
   summon:    ["かわいい〜！ さわっていい？", "{n}に相棒ができた！", "仲間っていいなぁ〜！"],
   allyDown:  ["ああっ、{n}の相棒がー！", "よくがんばったよ…！"],
   side:      ["ほら、言わんこっちゃない！", "{n}、顔色やばいよ！？", "怪しいって書いてあったのに…"],
@@ -1833,6 +1869,12 @@ const isRiceSet = (cards) => cards.length === 2 && RICE_SET.cards.every((name) =
 const isRaised = () => Boolean(state) && state.turnCount > DELIVERY.raiseAfter;
 const deliveryCost = (name) => DELIVERY.menu[name] + (isRaised() ? DELIVERY.raise : 0);
 const affordableOrders = (fighter) => Object.keys(DELIVERY.menu).filter((name) => fighter.materials.gold >= deliveryCost(name)); // 今の金で頼めるもの
+
+// 🎉 クラッカーとビーバーイーツの2枚か？（順番はどちらでもよい）
+const isPartyOrder = (cards) => cards.length === 2 && cards.some((card) => card?.type === "order") && cards.some((card) => card?.name === DELIVERY.party.card);
+const partyCost = () => Math.max(0, deliveryCost(DELIVERY.party.name) - DELIVERY.party.discount); // 割引した値段
+// プレイヤーが今、その2枚でお祝いの注文ができるか？（暗闇では、ふつうの注文と同じでできない）
+const canPartyOrder = (cards) => isPartyOrder(cards) && !isBlind() && state.player.materials.gold >= partyCost();
 
 // 爆粉と、それに火をつけるカードの2枚を探す。そろっていなければ null
 function findBlast(cards) {
@@ -2427,6 +2469,8 @@ const bottle = (color, ...more) => path("M42 12H58V32C74 38 80 50 80 64C80 80 68
 const COMET = path("M50 16C34 28 24 42 2 54C14 56 18 62 4 80C20 76 26 80 20 98C36 84 58 80 86 52Z", "fire") + path("M52 30C40 40 32 50 18 60C28 60 30 66 24 78C36 70 50 68 70 56Z", "#fff3a3", FLAT); // 左下へのびる炎のしっぽ
 
 // 🖼️ カード1枚ごとの絵
+// クラッカーの筒。口が右上を向く
+const crackerCone = (...more) => move(-22, 16, .74, 42, cord("M50 94C44 100 56 104 50 112", "#ffd34d", 3), path("M50 96L27 42H73Z", "red"), path("M32 54H68L64.500 62H35.500ZM39 70H61L57.500 78H42.500Z", "gold", FLAT), path("M50 96L27 42H36Z", "#ffffff44", FLAT), path("M50 96L27 42H73Z", "none"), ...more);
 const ART = {
   // --- こぶし・キック ---
   無グローブ: glove("#cfa77c", "cloth", line("M40 82H66", "#8a5d36", 2.4)),
@@ -2691,7 +2735,24 @@ const ART = {
     ball(41, 44, 7.5, "#ffe95c") + ball(59, 44, 7.5, "#ffe95c") + ball(43, 45, 3.6, "#1a1522", FLAT) + ball(57, 45, 3.6, "#1a1522", FLAT) + ball(44.200, 43.500, 1.3, "#fff", FLAT) + ball(58.200, 43.500, 1.3, "#fff", FLAT) +
     oval(33, 54, 4, 2.6, "#ff92ba", FLAT) + oval(67, 54, 4, 2.6, "#ff92ba", FLAT) + path("M40 55C45 59 55 59 60 55C59 64 41 64 40 55Z", "#a3203a", 'stroke-width="2.2"') + path("M43 57L45 64L48 58ZM52 58L55 64L57 57Z", "#fff", 'stroke-width="1.4"') +
     line("M43 86V92M39 92H47M57 86V92M53 92H61", "#1a1522", 3.2) + sparkle(14, 16, .7, "#d9c2ff") + sparkle(87, 78, .9, "#d9c2ff"),
-  // --- 🦫 ビーバーイーツ ---
+  // --- 🎉 クラッカー（「開ける前」「開けた後」は、お祝いの配達のアニメーションで使う） ---
+  クラッカー: cord("M46 48C34 36 46 28 36 18C30 12 34 6 40 4", "#4db4ff", 3.4) + cord("M56 58C70 64 74 52 84 60C92 66 96 60 97 54", "#ff6fb5", 3.4) + cord("M54 50C58 36 72 40 72 26C72 16 82 18 84 8", "#ffd34d", 3.4) +
+    crackerCone(oval(50, 42, 23, 7, "#6b1620"), burst(50, 40, .62, "#fff3a8", 12)) +
+    at(54, 16, 1, 24, rect(-4, -6, 8, 12, "#4ddc7a", 1, 'stroke-width="2"')) + at(90, 38, 1, -30, rect(-4, -6, 8, 12, "#ff5a5a", 1, 'stroke-width="2"')) + at(70, 72, 1, 50, rect(-4, -5, 8, 10, "#4db4ff", 1, 'stroke-width="2"')) + at(22, 34, 1, -20, rect(-4, -5, 8, 10, "#c98aff", 1, 'stroke-width="2"')) + at(62, 8, .8, 60, rect(-4, -5, 8, 10, "#ff8fd0", 1, 'stroke-width="2"')) +
+    ball(62, 28, 3.4, "#ff6fb5", 'stroke-width="2"') + ball(82, 46, 3.4, "#4ddc7a", 'stroke-width="2"') + ball(28, 46, 3, "#ffd34d", 'stroke-width="2"') + ball(86, 76, 3.2, "#ffd34d", 'stroke-width="2"') + star(74, 14, .42) + star(93, 22, .36, "pink") + sparkle(48, 30, .7) + sparkle(76, 36, .8) + sparkle(14, 16, .7),
+  "クラッカー（開ける前）": crackerCone(oval(50, 42, 23, 7, "#ffe9a8"), star(50, 42, .4, "red")),
+  "クラッカー（開けた後）": cord("M50 52C44 42 54 36 48 26", "#4db4ff", 3) + cord("M56 58C66 60 68 52 78 56", "#ff6fb5", 3) + crackerCone(oval(50, 42, 23, 7, "#6b1620")) + steam(62, 44, .9),
+  // --- 🦫 ビーバーイーツ（「びっくり」は、クラッカーで迎えたとき） ---
+  ビーバーびっくり: at(22, 84, 1, -46, oval(0, 0, 19, 9, "#7a4a28"), line("M-13 -5L-5 6M-5 -8L4 8M4 -8L12 5M-12 5L-4 -7M-4 8L5 -8M5 7L13 -4", "#3d2110", 1.6)) +
+    oval(46, 92, 10, 5, "#7a4a28") + oval(73, 92, 10, 5, "#7a4a28") + oval(58, 69, 22, 23, "#a96c3c") + oval(63, 73, 14, 17, "#f0d2a6", FLAT) +
+    rect(7, 28, 37, 40, "fire", 5) + path("M7 36L12 25H47L44 36Z", "gold") + oval(25.5, 50, 12.5, 12.5, "#fffaf0", 'stroke-width="1.8"') + path("M17 51H34C34 58 30 60 25.5 60C21 60 17 58 17 51Z", "red", 'stroke-width="1.6"') + path("M18 50C19 42 32 42 33 50Z", "#fff", 'stroke-width="1.6"') +
+    cord("M45 40C53 45 55 56 46 65", "#ffd34d", 4) +
+    ball(47, 20, 6.5, "#a96c3c") + ball(47, 20, 3, "#e8a98a", FLAT) + ball(80, 20, 6.5, "#a96c3c") + ball(80, 20, 3, "#e8a98a", FLAT) + oval(64, 34, 22, 19, "#b87945") +
+    move(2, -13, 1, -10, path("M44 25C45 8 82 6 85 24C74 19 56 20 44 25Z", "red") + path("M72 20C82 17 93 20 95 26C88 27 78 27 72 25Z", "red") + star(62, 15, .42)) +
+    ball(56, 28, 6, "#fff", 'stroke-width="2"') + ball(57, 28, 3.2, "#1a1522", FLAT) + ball(58, 26.6, 1.2, "#fff", FLAT) + ball(76, 28, 6, "#fff", 'stroke-width="2"') + ball(76, 28, 3.2, "#1a1522", FLAT) + ball(77, 26.6, 1.2, "#fff", FLAT) +
+    oval(49, 40, 4.6, 3, "#ff7f8f", FLAT) + oval(84, 39, 3.6, 3, "#ff7f8f", FLAT) +
+    path("M57 42C62 46 75 46 80 42C81 56 75 61 68.500 61C62 61 56 56 57 42Z", "#a3203a", 'stroke-width="2"') + oval(68.5, 57, 6, 3, "#ff8fa0", FLAT) + rect(64, 44.5, 4.6, 7, "#fff", 1, 'stroke-width="1.5"') + rect(68.6, 44.5, 4.6, 7, "#fff", 1, 'stroke-width="1.5"') + oval(68.5, 41, 10, 4.6, "#f0d2a6") + oval(68.5, 37.5, 4.8, 3.2, "#3d2110", FLAT) +
+    cord("M76 64C86 60 90 52 92 42", "#a96c3c", 7) + cord("M46 66C38 64 34 74 28 70", "#a96c3c", 7) + line("M94 10L99 4M98 20H105M88 4L89 -4", "#ffe95c", 3.4),
   ビーバーイーツ: at(22, 84, 1, -28, oval(0, 0, 19, 9, "#7a4a28"), line("M-13 -5L-5 6M-5 -8L4 8M4 -8L12 5M-12 5L-4 -7M-4 8L5 -8M5 7L13 -4", "#3d2110", 1.6)) +
     oval(48, 92, 10, 5, "#7a4a28") + oval(71, 92, 10, 5, "#7a4a28") + oval(58, 69, 22, 23, "#a96c3c") + oval(63, 73, 14, 17, "#f0d2a6", FLAT) +
     rect(7, 28, 37, 40, "fire", 5) + path("M7 36L12 25H47L44 36Z", "gold") + oval(25.5, 50, 12.5, 12.5, "#fffaf0", 'stroke-width="1.8"') + path("M17 51H34C34 58 30 60 25.5 60C21 60 17 58 17 51Z", "red", 'stroke-width="1.6"') + path("M18 50C19 42 32 42 33 50Z", "#fff", 'stroke-width="1.6"') +
@@ -3410,36 +3471,51 @@ function shootHeal(me, { name, aim }) {
 }
 
 // 🦫 ビーバーイーツに注文する。番は終わらない。card は注文に使うカード、name は届くカードの名前
-async function performOrder(me, card, name) {
-  const cost = deliveryCost(name);
+// cracker（一緒に使ったクラッカー）があれば、お祝いの割引になる
+async function performOrder(me, card, name, cracker = null) {
+  const cost = cracker ? partyCost() : deliveryCost(name);
+  if (cracker) {
+    useCards(me, [cracker]);
+    addLog(`🎉 クラッカーのお祝い割引！ ${name}が${materialLabel("gold")}${deliveryCost(name)}個 → ${cost}個に！`, "miracle");
+  }
   if (card.uses > 1) card.uses--; // 決まった回数を使い切るまで手札に残る
   else useCards(me, [card]);
   addMaterial(me, "gold", -cost);
-  me.deliveries.push({ name, turns: DELIVERY.turns });
+  me.deliveries.push({ name, turns: DELIVERY.turns, isParty: Boolean(cracker) });
 
   playSound("coins");
   noteCrowd("beaver", me);
   addLog(`🦫 ${me.name}はビーバーイーツで${name}を注文した！（${materialLabel("gold")} −${cost}） ビーバーが配達中…`, "miracle");
   if (isRaised()) addLog(`🦫「${pickRandom(DELIVERY.comments)}」`, "crowd");
   showPopup(me, "🦫配達中…", "mp");
-  showPlay(me, [card], "注文！", name);
+  showPlay(me, cracker ? [cracker, card] : [card], cracker ? "🎉お祝い割引で注文！" : "注文！", name);
   render();
   await sleep(playWait("playDelay") + CONFIG.cpuDelay);
   clearStage();
+  if (cracker) {
+    await startWeather(me, DELIVERY.party.sky);
+    render();
+  }
 }
 
 // 自分のターンの最初に、頼んだものが届く。手札の上限は関係ない
 async function receiveDeliveries(me) {
   for (const order of me.deliveries) order.turns--;
-  const arrived = me.deliveries.filter((order) => order.turns <= 0).map((order) => order.name);
+  const orders = me.deliveries.filter((order) => order.turns <= 0);
+  const arrived = orders.map((order) => order.name);
   if (arrived.length === 0) return;
+  const isParty = orders.some((order) => order.isParty); // クラッカーで迎える
   me.deliveries = me.deliveries.filter((order) => order.turns > 0);
 
-  playSound("delivery");
-  playDelivery(me, arrived);
+  playSound(isParty ? "party" : "delivery");
+  (isParty ? playParty : playDelivery)(me, arrived);
   addLog(`🦫「ビーバーイーツです！」 ${me.name}に${arrived.join("と")}が届いた！`, "heal");
+  if (isParty) {
+    addLog("🎉 パーン！ 🦫「うわぁっ！？ お祝いしてくれるの！？ やった〜！」", "miracle");
+    noteCrowd("party", me);
+  }
   render();
-  await sleep(CONFIG.deliveryDelay);
+  await sleep(isParty ? CONFIG.partyDelay : CONFIG.deliveryDelay);
   const cards = arrived.map((name) => ({ ...findCard(name), uid: nextUid++ }));
   me.hand.push(...cards);
   markAsDrawn(cards);
@@ -3770,6 +3846,13 @@ async function performAction(me, foe, action) {
       if (state.result) return;
       addLog(`${cardLabel(card)}の反動で、${me.name}も${card.recoil}ダメージを受けた`, "damage");
       damage(me, card.recoil, "hurt");
+    }
+    const { setsSky } = action.cards.find((c) => c.setsSky) ?? {};
+    if (setsSky) { // クラッカーは、外れても、防がれても快晴にする
+      await checkWinner();
+      if (state.result) return;
+      await sleep(playWait("playDelay"));
+      await startWeather(me, setsSky);
     }
     if (card.weather) {
       await checkWinner();
@@ -4434,6 +4517,11 @@ async function cpuOrder(me) {
     const names = affordableOrders(me);
     if (!card || names.length === 0) return;
     if (me.level === "easy" && chance(0.5)) return;
+    const cracker = me.hand.find((c) => c.name === DELIVERY.party.card);
+    if (cracker && me.level !== "easy" && me.materials.gold >= partyCost()) { // クラッカーがあれば、お祝いの割引で頼む
+      await performOrder(me, card, DELIVERY.party.name, cracker);
+      continue;
+    }
     const isOwned = (name) => [...me.hand, ...me.deliveries].some((item) => item.name === name);
     await performOrder(me, card, names.find((name) => !isOwned(name)) ?? names[0]);
     if (me.level === "easy") return;
@@ -4467,6 +4555,7 @@ function cardValue(card) {
   if (card.inflict) value += HARD.status[card.inflict.status] * card.inflict.chance * 0.5;
   if (card.counter) value += HARD.keep[card.counter];
   if (card.blessing) value += card.blessing.hp * card.blessing.chance;
+  if (card.setsSky) value += HARD.weather * 0.5;
   if (card.comeback) value += card.comeback.power;
   if (card.rush) value += card.power * 0.7;
   if (card.chase) value += card.chase.power * card.chase.times * HARD.chase;
@@ -5001,6 +5090,7 @@ function scoreAction(me, foe, cards) {
     kill = forecast.kill;
     if (card.comeback) score += HARD.comeback;
     for (const { chase } of cards.filter((c) => c.chase)) score += chase.power * chase.times * HARD.chase;
+  if (card.setsSky && !(card.setsSky in me.buffs)) score += HARD.weather;
   if (card.weather && !hasWeather()) score += HARD.weather * luckyRate(me, card.weather.chance);
     if (card.recoil) {
       hpChange = -card.recoil;
@@ -5190,7 +5280,7 @@ async function askPlayerAction(me) {
       continue;
     }
     if (answer.order) { // 注文も、番は終わらない
-      await performOrder(me, answer.card, answer.order);
+      await performOrder(me, answer.card, answer.order, answer.cracker);
       continue;
     }
     if (answer.trash) { // 捨てるのも、番は終わらない
@@ -5355,6 +5445,7 @@ function fitsSelection(card, phase = state.phase) {
   if ((main.blastPowder || main.type === "plus") && acceptsPlus(card)) return true; // 爆粉や＋カードのあとに、武器を選べる
   if (isCombo([card, main])) return true;                          // 証拠のあとに、ガベルを選べる
   if (isRiceSet([...selected, card])) return true;                 // 白米と緑茶は、一緒に選べる
+  if (canPartyOrder([...selected, card])) return true;             // クラッカーとビーバーイーツも
   return acceptsPlus(main) && canAdd(card, selected);              // 武器に重ねられるカード
 }
 
@@ -5372,6 +5463,7 @@ function fitsPhase(card, phase = state.phase) {
   }
   if (phase === "action") {
     if (isCombo([selected[0], card], selected)) return true; // 提訴準備中でも、証拠2はガベルと一緒なら使える
+    if (canPartyOrder([...selected, card])) return true;
     const hasWeapon = acceptsPlus(selected[0]);
     if (card.blastPowder && hasWeapon) return true;
     if (card.mpCost && canAdd(card, selected) && hasWeapon && !selected.includes(card)) {
@@ -5412,7 +5504,9 @@ function onCardClick(card) {
     state.selected = [card]; // 反射や弾きの武器は1枚だけで使うので、ほかのカードと入れかえる（閃光のときは、どのカードも）
   } else if (phase === "action" && isRiceSet([...selected, card])) {
     state.selected = [...selected, card]; // 白米と緑茶で、お茶漬けにする
-  } else if (phase === "action" && isSelected && isRiceSet(selected)) {
+  } else if (phase === "action" && !isSelected && canPartyOrder([...selected, card])) {
+    state.selected = [...selected, card].sort((a) => (a.type === "order" ? -1 : 1)); // ビーバーイーツを先頭（メイン）にする
+  } else if (phase === "action" && isSelected && (isRiceSet(selected) || isPartyOrder(selected))) {
     state.selected = selected.filter((c) => c !== card);
   } else if (phase === "action" && card.blastPowder && selected[0]?.spark && selected[0].type === "miracle") {
     state.selected = [card, selected[0]]; // 先に奇跡を選んでいたら、爆粉をメインにする
@@ -5546,6 +5640,29 @@ function playDelivery(fighter, names) {
   deliveryTimer = setTimeout(() => { box.hidden = true; }, CONFIG.deliveryDelay);
 }
 
+// 🎉 クラッカーで迎える、お祝いの配達。ビーバーが来る → パーン！ → びっくりして大喜び → 走り去る
+function playParty(fighter, names) {
+  const box = $("party");
+  const colors = ["#ff5a5a", "#ffd34d", "#4ddc7a", "#4db4ff", "#c98aff", "#ff8fd0", "#ffffff"];
+  const confetti = Array.from({ length: 70 }, (_, i) => {
+    const x = Math.round(80 - Math.random() * 420); // ビーバーのいる左上へ向かって、広く飛び散る
+    const y = Math.round(-60 - Math.random() * 360);
+    return `<i style="--c: ${colors[i % colors.length]}; --x: ${x}px; --y: ${y}px; --r: ${Math.round(Math.random() * 720 - 360)}deg; --wait: ${(1.38 + Math.random() * 0.18).toFixed(2)}s"></i>`;
+  }).join("");
+  box.innerHTML = `
+    <div class="party-beaver">
+      <p class="party-before">🦫 ビーバーイーツです！<small>${fighter.name}に ${names.join("と")}</small></p>
+      <p class="party-after">うわぁっ！？ やった〜！<small>お祝いしてくれて、ありがとう！</small></p>
+      <div class="party-body"><div class="party-before">${artSvg("ビーバーイーツ")}</div><div class="party-after">${artSvg("ビーバーびっくり")}</div></div>
+    </div>
+    <div class="party-cracker"><div class="party-before">${artSvg("クラッカー（開ける前）")}</div><div class="party-after">${artSvg("クラッカー（開けた後）")}</div></div>
+    ${confetti}<b class="party-bang">パーン！</b>`;
+  box.hidden = false;
+  clearTimeout(partyTimer);
+  partyTimer = setTimeout(() => { box.hidden = true; }, CONFIG.partyDelay);
+}
+let partyTimer = 0;
+
 // 画面中央に、文字を大きく出す。small は上の小さい文字、className は見た目の種類（grand なら派手で、長めに出る）
 function playCutIn(small, text, className = "") {
   const box = $("cutin");
@@ -5617,7 +5734,7 @@ function renderStatus(side) {
     Object.entries(state[side].buffs).map(([key, { turns, hp: startHp }]) => `<span class="ailment ${key}${hasSide(key, turns) ? " side" : ""}">${buffText(key, turns, hideStartHp ? "？？" : startHp, state[side].name)}</span>`).join("") +
     (state[side].charge > 0 ? `<span class="ailment charge">🔥攻撃力チャージ：＋${state[side].charge}</span>` : "") +
     state[side].meals.map(({ card, turns }) => `<span class="ailment meal">${cardLabel(card)} あと${turns}</span>`).join("") +
-    (state[side].deliveries.length > 0 ? `<span class="ailment delivery">🦫 ビーバーが${state[side].deliveries.map((order) => order.name).join("と")}を配達中…（次のターンに到着！）</span>` : "") +
+    (state[side].deliveries.length > 0 ? `<span class="ailment delivery">🦫 ビーバーが${state[side].deliveries.map((order) => (order.isParty ? "🎉" : "") + order.name).join("と")}を配達中…（次のターンに到着！）</span>` : "") +
     state[side].chasers.filter(({ left }) => left > 0).map(({ card, left }) => `<span class="ailment chase">${card.chase.icon} ${card.chase.label}（残り${left}回）</span>`).join("") +
     // ロケットとブーメランの予告は、ねらわれている人の欄に出す
     state[side === "player" ? "cpu" : "player"].rockets.map(({ left }) => `<span class="ailment rocket">🚀 ロケットあと${left}発（毎ターン1発）</span>`).join("") +
@@ -5885,7 +6002,7 @@ function createCardElement(card) {
   const inspected = state.inspected === card && !selected;
   // 今作れるレシピがあるときは、合成カードを光らせて知らせる
   const glows = card.type === "craft" && craftOptions(state.player).some((option) => option.recipe);
-  const canCombo = state.phase === "action" && !selected && (isCombo([state.selected[0], card], state.selected) || isRiceSet([...state.selected, card])); // ガベルを選んだときの証拠、白米と緑茶
+  const canCombo = state.phase === "action" && !selected && (isCombo([state.selected[0], card], state.selected) || isRiceSet([...state.selected, card]) || canPartyOrder([...state.selected, card])); // ガベルを選んだときの証拠、白米と緑茶、クラッカーとビーバーイーツ
   button.className = `card ${cardColorClass(card)}${glows ? " can-craft" : ""}${canCombo ? " can-combo" : ""}${selected ? " selected" : ""}${dim ? " dim" : ""}${inspected ? " inspected" : ""}`;
   button.setAttribute("aria-label", `${card.name} ${powerText(card)}${dim ? "（今は使えない）" : ""}`);
   addDrawnAnimation(button, card);
@@ -6034,6 +6151,8 @@ function keyPoints(card) {
   if (isGuardMagic(card)) points.push("使っても残る");
   if (card.bonus) points.push(`防ぐと${bonusTexts(card.bonus).join("・")}`);
 
+  if (card.setsSky) points.push(`${BUFFS[card.setsSky].icon}${BUFFS[card.setsSky].turns}ターン${BUFFS[card.setsSky].name}にする`);
+  if (card.name === DELIVERY.party.card) points.push(`🦫と使うと白米が金${partyCost()}`);
   if (card.weather) points.push(`残り${card.uses}回（${card.uses > 1 ? "両足" : "片足"}）`, `${luckyText(state.player, card.weather.chance)}で${BUFFS.shoe.turns}ターン後に${BUFFS.sunny.icon}快晴（攻＋${BUFFS.sunny.attack}）`);
   else if (card.uses) points.push(`あと${card.uses}回使える`);
 
@@ -6043,7 +6162,7 @@ function keyPoints(card) {
     const { every, skills, armor } = ALLIES[card.ally];
     points.push(`${every}ターンごとに技を1つ使う`, ...(armor ? [`🛡️固有防御${armor}`] : []), skills.map((skill) => skill.name).join("・"), state.player.ally ? `今の${allyLabel(state.player.ally)}と入れかわる` : "相手から受けるダメージは仲間も受ける");
   }
-  if (card.type === "order") points.push("金で出前を頼む", "手札が満タンでも届く", "使ったあとも行動できる");
+  if (card.type === "order") points.push("金で出前を頼む", "🎉クラッカーと使うと割引", "手札が満タンでも届く", "使ったあとも行動できる");
   if (card.mpHeal) points.push(`今のMP ${state.player.mp}÷${card.mpHeal.divide}＋${card.mpHeal.add}`, "MPは減らない");
   if (RICE_SET.cards.includes(card.name)) points.push(`${RICE_SET.cards.find((name) => name !== card.name)}と一緒に使うとお茶漬け（HP＋${RICE_SET.power}）`);
   const goals = [...new Set(RECIPES.filter((recipe) => recipe.from === card.name || isPartner(recipe, card)).map(recipeGoal))]; // 同じものができるレシピは、1種類と数える
@@ -6159,6 +6278,8 @@ function forecastAction(cards) {
   for (const { chase } of cards.filter((card) => card.chase)) list.push(["attack", `${chase.icon}1ターン後から追撃`, chase.times > 1 ? `${chase.power}×${chase.times}` : chase.power]);
   if (mealHealOf(state.player, main)) list.push(["heal", "🍜自分に使うとHP", `+${healAmount(state.player, main.mealHeal)}`]);
   if (main.luckyMiss) list.push(["heal", "👈自分に使って外れると", `${BUFFS.lucky.icon}${BUFFS.lucky.name}`]);
+  const sky = cards.find((card) => card.setsSky)?.setsSky;
+  if (sky) list.push(["heal", `使うと${BUFFS[sky].icon}${BUFFS[sky].name}`, `${BUFFS[sky].turns}ターン`]);
   if (main.weather && !hasWeather()) list.push(["heal", "👟表なら快晴を予約", luckyText(state.player, main.weather.chance)]);
   if (main.effect === "closeEyes") list.push(["heal", `${BUFFS.shut.turns}ターン後に治る`, statusLabel("flash")]);
   if (main.effect === "weather") list.push(["heal", `${BUFFS[main.sky].icon}天候`, powerText(main)]);
@@ -6314,6 +6435,10 @@ function renderPanel() {
     if (needsSpark) {
       message = "🔥 火のカードも一緒に選んでください";
       forecast = [];
+    } else if (isPartyOrder(selected)) {
+      const { name, icon, turns } = BUFFS[DELIVERY.party.sky];
+      message = "🎉 クラッカーのお祝い割引！";
+      forecast = [["heal", `${DELIVERY.party.name}（${materialLabel("gold")}）`, `${deliveryCost(DELIVERY.party.name)} → ${partyCost()}`], ["heal", `${icon}${name}`, `${turns}ターン`]];
     } else if (main.type === "order") {
       message = isRaised() ? "🦫「ちょっと値上げしたよ。なに食べる？」" : "🦫「ビーバーイーツです！ なに食べる？」";
       forecast = [];
@@ -6329,7 +6454,9 @@ function renderPanel() {
     } else if (forecast.length === 0) {
       message = `${cardLabel(main)}：${powerText(main)}`;
     }
-    if (main.type === "order") {
+    if (isPartyOrder(selected)) {
+      buttons = [[`🎉 ${DELIVERY.party.name}を注文（${materialLabel("gold")}${partyCost()}）`, () => answerPlayer({ card: main, order: DELIVERY.party.name, cracker: selected[1] }), true, !canPartyOrder(selected)], ["やめる", cancel]];
+    } else if (main.type === "order") {
       buttons = [...Object.keys(DELIVERY.menu).map((name) => [`${name}（${materialLabel("gold")}${deliveryCost(name)}）`, () => answerPlayer({ card: main, order: name }), true, !affordableOrders(state.player).includes(name)]), ["やめる", cancel]];
     } else buttons = [[main.type === "craft" ? "🔨クラフト画面を開く" : ["attack", "plus"].includes(main.type) ? "⚔️攻撃する！" : "✨使う！", confirmCards, true, needsSpark], ["やめる", cancel]];
   }
@@ -6620,7 +6747,9 @@ function bookEffect(card) {
       "<b>【進化・合体】</b>手札のカードに素材を使って進化させるか、手札のカード2枚を合体させる（くわしくは「🔨 合成レシピ一覧」のタブ）。<br>",
       "<b>【属性の変更】</b>手札の無属性の武器・防具に魔石を合成すると、その魔石の属性に変わる（魔石はなくなる）。");
   }
-  if (card.type === "order") texts.push(deliveryText());
+  if (card.type === "order") texts.push(deliveryText(), partyText());
+  if (card.setsSky) texts.push(`<br><b>【お祝い】</b>使うと必ず、すぐに${weatherText()}外れても、防がれても快晴になる。もう自分の快晴なら、残りが${BUFFS[card.setsSky].turns}ターンに戻る。`);
+  if (card.name === DELIVERY.party.card) texts.push(partyText());
   if (card.type === "summon") {
     const { hp, every, skills, icon, armor } = ALLIES[card.ally];
     texts.push(`${icon}${card.name}（HP${hp}）を仲間に呼ぶ。呼んだ次の自分のターンから数えて、${every}ターンごとのターンの終わりに、次の技のどれか1つを自動で使う。<br>`,
@@ -6744,6 +6873,8 @@ function skillText(skill, element) {
 const ALLY_NOTE = () => "仲間は1人1体まで。もういるときに呼ぶと、入れかわる。召喚主が相手からダメージを受けると、仲間も同じダメージを受け、HPが0になると倒れて場から消える。毒や風邪、反動、自分への攻撃のダメージは、仲間には伝わらない。";
 // ビーバーイーツの説明（図鑑とルール説明で使う）
 const deliveryText = () => `${materialLabel("gold")}を払って、${Object.entries(DELIVERY.menu).map(([name, gold]) => `${name}（${gold}個）`).join("か")}を注文できる。注文しても番は終わらず、続けて攻撃などができる。${DELIVERY.turns}ターン後の自分のターンの最初に、ビーバーが届けてくれる（手札が満タンでも届く）。バトルが始まって${DELIVERY.raiseAfter}ターンたつと、どれも${materialLabel("gold")}${DELIVERY.raise}個ぶん値上がりする（ターンは、お互いの番を合わせて数える）。暗闇の間は注文できない。`;
+// クラッカーとビーバーイーツの連携の説明（図鑑とルール説明で使う）
+const partyText = () => `<br><b>【🎉お祝い割引】</b>${DELIVERY.party.card}とビーバーイーツを一緒に使うと、攻撃の代わりに、${DELIVERY.party.name}を${materialLabel("gold")}${DELIVERY.party.discount}個引き（ふつうは${DELIVERY.menu[DELIVERY.party.name]}個 → ${DELIVERY.menu[DELIVERY.party.name] - DELIVERY.party.discount}個）で注文できて、すぐに${BUFFS[DELIVERY.party.sky].icon}${BUFFS[DELIVERY.party.sky].name}になる。番は終わらない。${DELIVERY.party.card}は1枚につき1回でなくなり、ビーバーイーツは1回分だけ使う。`;
 // 天候の決まり（図鑑とルール説明で使う）
 const SKY_NOTE = () => `天候は${BUFFS.sunny.icon}${BUFFS.sunny.name}と${BUFFS.rain.icon}${BUFFS.rain.name}のどちらか1つだけ。新しい天候になると、前の天候は終わる（${BUFFS.shoe.icon}${BUFFS.shoe.name}は消えない）。`;
 // 好調とチャージの説明（図鑑とルール説明で使う）
@@ -6974,6 +7105,7 @@ function renderRules() {
     <h3>🦫 ビーバーイーツ</h3>
     ${list([
       deliveryText(),
+      partyText().replace("<br>", ""),
       ...CARDS.filter((card) => card.mpHeal).map((card) => `${cardLabel(card)}は、自分のMP÷${card.mpHeal.divide}（切り捨て）＋${card.mpHeal.add}だけHPを回復する。MPは減らない`),
       `${RICE_SET.cards.join("と")}を両方選んで使うと、「${RICE_SET.name}」になってHPが${RICE_SET.power}回復する`,
     ])}
@@ -6992,6 +7124,7 @@ function renderRules() {
     <h3>${BUFFS.sunny.icon}${BUFFS.rain.icon} 天候</h3>
     ${list([
       `${CARDS.filter((card) => card.weather).map(cardLabel).join("・")}が表向きに着地すると、${BUFFS.shoe.turns}ターン後に${weatherText()}`,
+      `${CARDS.filter((card) => card.setsSky).map(cardLabel).join("・")}を使うと、すぐに${BUFFS.sunny.icon}${BUFFS.sunny.name}になる`,
       `${CARDS.filter((card) => card.sky).map(cardLabel).join("・")}を使うと、${rainText()}`,
       SKY_NOTE(),
       "快晴の間や、もう予約されているときは、どちらの人も新しく予約できない",
@@ -7202,6 +7335,26 @@ const SOUNDS = {
     playTone(ctx, output, { from: 1319, at, length: 0.45, volume: 0.4 });
     playTone(ctx, output, { from: 1047, at: at + 0.28, length: 0.8, volume: 0.4 });
     [0.8, 0.95, 1.1, 1.25].forEach((start) => playNoise(ctx, output, { at: at + start, length: 0.05, cutoff: 900, volume: 0.6 }));
+  },
+  // クラッカー：「パーン！」と、紙吹雪の「サラサラ…」
+  cracker(ctx, output, at) {
+    playNoise(ctx, output, { at, length: 0.16, cutoff: 7000, to: 900, volume: 1.1 });
+    playTone(ctx, output, { from: 520, to: 90, at, length: 0.12, volume: 0.7 });
+    playNoise(ctx, output, { at: at + 0.1, length: 0.8, cutoff: 7500, to: 4500, band: true, volume: 0.22 });
+  },
+  // お祝いの配達：「ピンポーン！」→「パーン！」→ ファンファーレ「パパパパーン、パーン、パパーン！」（アニメーションに合わせる）
+  party(ctx, output, at) {
+    playTone(ctx, output, { from: 1319, at, length: 0.45, volume: 0.4 });
+    playTone(ctx, output, { from: 1047, at: at + 0.28, length: 0.7, volume: 0.4 });
+    SOUNDS.cracker(ctx, output, at + 1.38);
+    const notes = [[0, 0.1, [523, 659, 784]], [0.14, 0.1, [523, 659, 784]], [0.28, 0.1, [523, 659, 784]], [0.42, 0.42, [659, 784, 1047]], [0.88, 0.2, [587, 784, 988]], [1.1, 0.2, [659, 784, 1047]], [1.34, 1.1, [784, 1047, 1319]]];
+    for (const [start, length, chord] of notes) {
+      for (const from of chord) {
+        playTone(ctx, output, { type: "sawtooth", from, at: at + 1.6 + start, length, volume: 0.1 });
+        playTone(ctx, output, { type: "triangle", from, at: at + 1.6 + start, length, volume: 0.16 });
+      }
+    }
+    [2093, 2637, 3136, 4186].forEach((from, i) => playTone(ctx, output, { type: "triangle", from, at: at + 3 + i * 0.08, length: 0.5, volume: 0.12 }));
   },
   // カップ麺ができた：「チーン！」
   meal(ctx, output, at) {
@@ -7436,8 +7589,8 @@ const LAB_PRESETS = [
     cpu: { mp: 8 },
   },
   {
-    name: "🦫 配達＆お茶漬け実験", text: "出前を頼んで、お茶漬けを作ろう",
-    player: { mp: 14, hand: ["ビーバーイーツ", "ビーバーイーツ", "木の棒", "小石投げ", "鉄の鎧", "浴衣"] },
+    name: "🦫 配達＆お茶漬け実験", text: "出前やお祝い割引、お茶漬けを試そう",
+    player: { mp: 14, hand: ["クラッカー", "クラッカー", "ビーバーイーツ", "ビーバーイーツ", "木の棒", "小石投げ", "鉄の鎧", "浴衣"] },
   },
 ];
 
