@@ -755,6 +755,12 @@
   @media (max-width: 600px) {
     #hand { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 5px; }
     #logArea { flex-basis: 70px; min-height: 70px; }
+    /* カードが動いている間は、演出を画面の一番上まで広げる（HPの欄はかくさない） */
+    .acting #stage { top: calc(4px - var(--above, 0px)); background: #10131dfa; gap: 10px; --card-h: clamp(48px, calc(100cqh - 40px), 210px); }
+    .acting .play:not(:only-child) { --h: clamp(44px, calc(50cqh - 30px), 150px); }
+    .acting .play-label { font-size: 14px; }
+    .acting .play-label b { font-size: 34px; }
+    .acting .play-card small { font-size: 13px; }
     #forecast { gap: 4px 6px; }
     #forecast .element .caption { display: none; } /* 属性は、絵と文字だけで分かる */
     #forecast .box { gap: 5px; padding: 0 7px; }
@@ -954,6 +960,7 @@ const CONFIG = {
   gambleDelay: 1900,        // 運試しのコインやサイコロを振っている時間（ミリ秒）
   gambleResultDelay: 1500,  // 運試しの結果を見せておく時間（ミリ秒）
   comboDelay: 450,          // 連続攻撃の、1発ごとの間（ミリ秒）
+  phone: { playDelay: 1000, comboDelay: 650 }, // スマホでは、上の2つの代わりにこの数字を使う（ゆっくり見せる）
   bigDamage: 10,            // このダメージ以上で画面が揺れる
   volume: 0.5,              // 効果音の大きさ（0〜1）
 };
@@ -2131,6 +2138,11 @@ const artHtml = (card) => pictureHtml(`${card.name}:${card.element}` in ART ? `$
 /* =========================================================
    5. ゲームの進行
    ========================================================= */
+// スマホの大きさの画面か？（CSS の @media と同じ 600px で分ける）
+const phoneScreen = matchMedia("(max-width: 600px)");
+// 演出の待ち時間。スマホでは、少しゆっくりにする
+const playWait = (name) => (phoneScreen.matches ? CONFIG.phone[name] : CONFIG[name]);
+
 // 少し待つ。図鑑などを開いている間は、閉じるまでゲームを止めておく
 async function sleep(ms) {
   await new Promise((resolve) => setTimeout(resolve, ms));
@@ -2584,7 +2596,7 @@ async function performAction(me, foe, action) {
   } else {
     showPlay(me, action.cards, (card.type === "miracle" ? "奇跡" : "カード") + note, mealHeal ? `HP＋${mealHeal}` : powerText(card));
     render();
-    await sleep(CONFIG.playDelay); // 攻撃のときは resolveAttack の中で待つ
+    await sleep(playWait("playDelay")); // 攻撃のときは resolveAttack の中で待つ
   }
   const sound = mealHeal || card.effect === "heal" ? "heal"
     : card.delay ? "water" // カップ麺にお湯を注ぐ音
@@ -2592,7 +2604,7 @@ async function performAction(me, foe, action) {
   if (sound) playSound(sound); // 攻撃の音は resolveAttack で鳴らす
 
   if (card.blessing && target === me) {
-    await sleep(CONFIG.playDelay);
+    await sleep(playWait("playDelay"));
     blessSelf(me, card);
   } else if (mealHeal) {
     addLog(`🍜 カップ麺を待ちながら、お湯でほっこり…`, "heal");
@@ -2682,7 +2694,7 @@ async function performCraft(me, hammer, option) {
   showPlay(me, [result], stone ? "属性変更" : partner ? "合体！" : "進化！", powerText(result));
   tidyHand(me);
   render();
-  await sleep(CONFIG.playDelay + CONFIG.cpuDelay);
+  await sleep(playWait("playDelay") + CONFIG.cpuDelay);
   clearStage();
 }
 
@@ -2694,7 +2706,7 @@ async function explodeCraft(me, card, partner, amount) {
   addLog(`🔨 ${me.name}は${cardLabel(card)}と${cardLabel(partner)}を合成… 💥 大爆発！ お互いに${amount}ダメージ！`, "damage");
   noteCrowd("craft", me);
   render();
-  await sleep(CONFIG.playDelay);
+  await sleep(playWait("playDelay"));
   damage(state.player, amount, "explode");
   damage(state.cpu, amount, null);
   await checkWinner();
@@ -2812,7 +2824,7 @@ async function performMiracle(me, foe, card, target, material) {
     tryInflict(target, card, 0, me);
   } else if (card.effect === "catastrophe") {
     addLog(`${me.name}の${cardLabel(card)}！ お互いに${card.power}ダメージ`, "damage");
-    await sleep(CONFIG.playDelay);
+    await sleep(playWait("playDelay"));
     // 2人とも防御できる。先に2人の防具を決めてから、同時にダメージを受ける
     const attack = { ...calcAttack([card]), step: 1, steps: 1 };
     const foeGuards = await chooseGuards(foe, attack);
@@ -2870,7 +2882,7 @@ async function resolveAttack(me, foe, attack) {
   for (let i = 0; i < attack.hits && me.hp > 0 && foe.hp > 0; i++) {
     if (i > 0) {
       render();
-      await sleep(CONFIG.comboDelay);
+      await sleep(playWait("comboDelay"));
     }
     if (attack.hits > 1) addLog(`▶ ${i + 1}発目！`);
     if (!landed[i]) {
@@ -2931,7 +2943,7 @@ async function chooseGuards(foe, attack) {
     ? `${foe.name}は${cardLabel(guards[0])}で迎え撃った！`
     : `${foe.name}は${cardLabels(guards)}で防御！（防御力${totalGuard(foe, attack, guards)}）`);
   render();
-  await sleep(CONFIG.playDelay); // 出した防具を見せてから、ダメージを計算する
+  await sleep(playWait("playDelay")); // 出した防具を見せてから、ダメージを計算する
   return guards;
 }
 
@@ -3082,7 +3094,7 @@ async function triggerDeathCards() {
     await sleep(CONFIG.cpuDelay);
     useCards(fighter, [card]);
     showPlay(fighter, [card], "カード発動");
-    await sleep(CONFIG.playDelay);
+    await sleep(playWait("playDelay"));
 
     if (card.revive) {
       fighter.hp = card.revive.hp;
@@ -3769,6 +3781,7 @@ function askPlayer(phase) {
   state.notice = "";
   state.selected = [];
   render();
+  scrollPhone("hand"); // 手札とボタンが見える所へ
   return new Promise((resolve) => { state.answer = resolve; });
 }
 
@@ -4029,6 +4042,18 @@ function showPopup(fighter, text, className) {
   }, 1600);
 }
 
+// スマホの演出。カードが動いている間（acting）は、#stage を画面の一番上まで広げて大きく見せる（大きさは CSS）
+function updateStage() {
+  $("stage").style.setProperty("--above", `${$("logArea").offsetTop}px`); // ログの枠から画面の一番上までの長さ
+  $("app").classList.toggle("acting", ["busy", "over"].includes(state.phase));
+}
+// 画面が低くて全部は入りきらないスマホで、見てほしい所まで自動でスクロールする
+function scrollPhone(place) {
+  if (!phoneScreen.matches || document.querySelector("dialog[open]")) return;
+  const top = place === "top" ? 0 : document.documentElement.scrollHeight;
+  scrollTo({ top, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
 // 出したカードを、真ん中に大きく見せる。caption は「攻撃」など、number は大きく出す文字
 function showPlay(fighter, cards, caption, number = "", isGuard = false) {
   const side = fighter === state.player ? "player" : "cpu";
@@ -4044,6 +4069,8 @@ function showPlay(fighter, cards, caption, number = "", isGuard = false) {
         <small>${card.name}</small>
       </div>`).join("")}</div>`;
   $("stage").append(row);
+  updateStage();
+  scrollPhone("top"); // 演出とHPが見える所へ
 }
 
 // 出したカードの表示を片付ける。kind に ".guarding" を渡すと、防御のカードだけにする
@@ -4084,6 +4111,7 @@ function render() {
   renderHand();
   renderDetail();
   renderPanel();
+  updateStage();
 }
 
 function renderStatus(side) {
