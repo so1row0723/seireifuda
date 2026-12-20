@@ -661,6 +661,7 @@
   .ally.none { --c: #d99a3a; }
   .ally.light { --c: #ffd84a; }
   .ally.wood { --c: #5fc04c; }
+  .ally.fire { --c: #f0642c; }
   .ally .art { grid-row: span 3; display: block; width: 46px; height: 46px; border-radius: 6px; }
   .ally .bar { height: 5px; margin: 2px 0; }
   .ally small { font-size: 11px; color: var(--gold); }
@@ -1187,7 +1188,7 @@ const GUARDED_BY = {
   water: ["wood", "light", "all"],
   wood:  ["fire", "light", "all"],
   light: ["none", "wood", "dark"],
-  dark:  ["none", "light"],
+  dark:  ["none", "fire", "water", "wood", "light", "dark", "all"], // どの防具でも防げる
 };
 
 /* 状態異常。
@@ -1352,6 +1353,8 @@ const BLAST = { power: 12, inflict: { status: "heat", chance: 1, needsDamage: tr
        element … 召喚カードとちがう属性にするとき effect: "pierce" … 防具を貫通する healOnHit … 当たると召喚主が回復するHP
        volley … 全部で何発撃つか。1発目はすぐ、残りは召喚主の次のターンから、ターンの最初に1発ずつ
        gift … 召喚主の手札に渡すカードの名前（手札の上限を超えてもよい）
+       inflict の worsen … 熱のとき、最初から熱病になる確率
+       （仲間そのものに armor を書くと、仲間が受けるダメージを毎回その数だけ減らす）
        rest … 召喚主のHPが hp、MPが mp 回復する代わりに、次の自分のターンが休みになる
        aim … 確率 chance で召喚主のHPが heal 回復し、外すと召喚主に damage ダメージ
        noKill … 闇属性でも即死にしない onlyGuard … その属性の防具で防げる（全部書くと、どの防具でも防げる） */
@@ -1407,6 +1410,23 @@ const ALLIES = {
       { name: "枝飛ばし", power: 2, hits: 2 },
       { name: "葉と木", ownerBuff: "leaf", sound: "wood" },
       { name: "休ませる", rest: { hp: 6, mp: 9 }, sound: "nap" },
+    ],
+  },
+  knight: {
+    card: "火炎の騎士", icon: "🔥", hp: 8, every: 4, armor: 1,
+    skills: [
+      { name: "火炎の剣", power: 3, inflict: { status: "heat", chance: 1, needsDamage: true, turns: 9, worsen: 0.15 } },
+      { name: "譲渡", gift: "騎士の熱大盾", sound: "guard" },
+      { name: "炎の斬撃", power: 5 },
+    ],
+  },
+  // 闇属性だが、書いてある数字のダメージだけ（noKill）。noKill を消すと、1ダメージでも当たれば即死になる
+  demon: {
+    card: "闇の悪魔", icon: "😈", hp: 10, every: 11,
+    skills: [
+      { name: "闇の大鎌", power: 3, noKill: true },
+      { name: "ブラックホール", power: 12, mpUse: 8, noKill: true, sound: "blackhole" },
+      { name: "睨みつけ", power: 1, hitRate: 0.25, noKill: true },
     ],
   },
 };
@@ -1624,6 +1644,8 @@ const CARDS = [
   { type: "heal", name: "あったかい緑茶",   power: 2, rarity: 1, weight: 0, flavor: "ほっとひと息" },
   // --- 仲間がくれるカード。guardsAll … 貫通のほかは、どの攻撃でも防げる。source … 図鑑に出す手に入れ方 ---
   { type: "guard", name: "メカシールド", element: "all", power: 8, rarity: 4, weight: 0, guardsAll: true, source: "普通なロボットの技「守る」だけ", flavor: "「ドウゾ。予備デス」" },
+  // 防御奇跡（guard に mpCost を書く）。防御のときにMPを使って出し、使っても手札に残る
+  { type: "guard", name: "騎士の熱大盾", element: "fire", power: 9, mpCost: 3, rarity: 4, weight: 0, source: "火炎の騎士の技「譲渡」だけ", flavor: "持つとほんのり熱い" },
   // --- 合成でだけ手に入るカード（weight: 0 なので引けない） ---
   { type: "attack", name: "鉄バット",     element: "none", power: 6, rarity: 2, weight: 0, sound: "bat" },
   { type: "attack", name: "金バット",     element: "none", power: 8, rarity: 3, weight: 0, sound: "bat" },
@@ -1660,6 +1682,8 @@ const CARDS = [
   { type: "summon", name: "普通なロボット", element: "none", rarity: 4, ally: "robot", flavor: "本人は「普通デス」と言いはっている" },
   { type: "summon", name: "普通の天使", element: "light", rarity: 4, ally: "angel", flavor: "天界では、ごく普通の成績らしい" },
   { type: "summon", name: "動く大樹", element: "wood", rarity: 4, ally: "tree", flavor: "樹齢1000年。歩けるようになったのは最近" },
+  { type: "summon", name: "火炎の騎士", element: "fire", rarity: 4, ally: "knight", flavor: "よろいの中は、いつも真夏" },
+  { type: "summon", name: "闇の悪魔", element: "dark", rarity: 4, ally: "demon", flavor: "仕事はおそいが、目が合ったら終わり" },
   { type: "summon", name: "デカコウモリ", element: "dark",  rarity: 3, ally: "bat", flavor: "洞くつで一番の大きさ。じつは甘えんぼう" },
   // --- 奇跡。使っても手札から消えない ---
   { type: "miracle", name: "マジックアロー", effect: "attack", element: "none", power: 2, mpCost: 3, canStack: true, rarity: 3, weight: 0.65 },
@@ -1757,6 +1781,8 @@ const CROWD_LINES = {
    3. 計算だけをする関数（画面には触らない）
    ========================================================= */
 const sumPower = (cards) => cards.reduce((sum, card) => sum + (card.power ?? card.comboPower), 0); // 証拠は、ガベルに足される分（comboPower）を数える
+// 防御奇跡か？（防御のときにMPを使って出し、使っても手札に残る）
+const isGuardMagic = (card) => card.type === "guard" && card.mpCost > 0;
 const sumMpCost = (cards) => cards.reduce((sum, card) => sum + (card.mpCost || 0) + (card.fuel?.mp || 0), 0);
 
 // 武器に重ねて攻撃力を上げられるカードか？（＋カードと、軽い奇跡）
@@ -1971,7 +1997,7 @@ function calcDefense(attackTotal, guardCards, parried = false, base = 0) {
   return { taken: Math.max(0, attackTotal - sumGuard(guardCards) - base), dealt: sumBonus(guardCards).damage };
 }
 
-// 反射や弾きの武器は、火・水・木・無ならどれでも使える。光と闇の攻撃だけは、武器の属性も合わないと使えない
+// 反射や弾きの武器は、光のほかならどの属性にも使える。光の攻撃だけは、武器の属性も合わないと使えない（闇も、GUARDED_BY にある属性だけ）
 const canCounterElement = (card, element) =>
   !["light", "dark"].includes(element) || canGuard(element, card.element);
 
@@ -2076,7 +2102,8 @@ function canCatch(fighter, attack) {
 
 // 手札の中から、この攻撃の防御に使えるカードだけを取り出す
 function usableGuards(fighter, attack) {
-  return fighter.hand.filter((c) => canDefendWith(c, attack));
+  let mp = fighter.mp; // 防御奇跡は、今のMPで出せる枚数まで
+  return fighter.hand.filter((c) => canDefendWith(c, attack) && (!c.mpCost || (mp -= c.mpCost) >= 0));
 }
 
 // 自分のターンに「メイン」として出せるカードか？
@@ -2560,6 +2587,17 @@ const ART = {
     path("M58 60C68 63 84 61 94 55C92 68 80 75 70 73C63 71 59 66 58 60Z", "#a3203a") + path("M61 61L65 67L69 62L73 67.500L77 61.500L81 66L85 59.500L88 63L92 57C84 61 68 63 61 61Z", "#fff", 'stroke-width="1.6"') +
     path("M44 66C40 78 32 86 22 88C24 78 30 68 36 64Z", "water") + ball(75, 43, 6.5, "#fff") + ball(77, 43.5, 3.6, "#1a1522", FLAT) + ball(78.400, 42, 1.3, "#fff", FLAT) + line("M68 34L80 35", "#1a1522", 3) +
     line("M44 44C41 49 41 54 43 58M51 42C48 48 48 54 50 59", "#1a1522aa", 2.4) + line("M34 38C44 31 56 30 64 31", "#ffffffaa", 3) + ball(88, 18, 4.5, "#e6f8ff99") + ball(80, 9, 2.8, "#e6f8ff99") + ball(94, 30, 2.6, "#e6f8ff99"),
+  火炎の騎士: '<g transform="translate(9 9) scale(.88)">' + path("M30 62C18 72 14 86 18 97H82C86 84 80 70 68 62Z", "fire") + turn(-28, path("M10 62C2 48 12 40 8 26C18 30 16 20 15 8C27 20 30 36 24 62Z", "fire"), path("M14 60V24L17.500 14L21 24V60Z", "steel"), rect(8, 59, 19, 5, "gold", 2), rect(15, 63, 5, 13, "brown", 2)) +
+    path("M33 62C38 57 62 57 67 62L70 88C60 95 40 95 30 88Z", "red") + path("M42 62H58L55 82L50 86L45 82Z", "gold") + flame(50, 81, .42) + ball(30, 68, 8, "steel") + ball(70, 68, 8, "steel") +
+    path("M50 13C40 8 44 -2 38 -5C52 -6 56 0 56 4C60 1 62 -1 62 -4C72 6 66 14 58 18Z", "fire") + path("M27 40C27 20 38 12 50 12C62 12 73 20 73 40V54C66 63 58 65 50 65C42 65 34 63 27 54Z", "steel") +
+    path("M30 35H70V45L54 48L50 56L46 48L30 45Z", "#1a1522") + ball(41, 41, 3.400, "#ffcf3d", FLAT) + ball(59, 41, 3.400, "#ffcf3d", FLAT) + line("M50 14V33", "#d9a52c", 3.4) + line("M40 57V61M46 59V63M54 59V63M60 57V61", "#1a1522", 2.2) + line("M33 28C35 22 39 19 43 18", "#ffffffcc", 2.6) +
+    at(82, 76, .82, 8, path("M0 -21L17 -15V2C17 13 8 19 0 23C-8 19 -17 13 -17 2V-15Z", "red"), path("M0 -15L12 -11V2C12 9 6 14 0 17C-6 14 -12 9 -12 2V-11Z", "gold"), flame(0, 12, .62)) + '</g>',
+  闇の悪魔: batWing(58, 56, 1, 1, "red") + batWing(42, 56, 1, -1, "red") + cord("M64 86C80 92 90 84 86 72", "#5b3a90", 4) + path("M86 60L94 74L80 75Z", "red") + path("M34 62C28 74 28 88 34 97H66C72 88 72 74 66 62Z", "dark") + oval(50, 82, 11, 12, "#6a4fa0", FLAT) +
+    path("M30 30C18 24 14 12 20 2C24 12 32 16 42 20ZM70 30C82 24 86 12 80 2C76 12 68 16 58 20Z", "#f1e3c8") + path("M26 42L12 36L22 52ZM74 42L88 36L78 52Z", "#5b3a90") + path("M50 16C66 16 77 28 76 43C75 59 64 68 50 68C36 68 25 59 24 43C23 28 34 16 50 16Z", "#5b3a90") +
+    path("M30 37L46 44C44 51 34 51 31 45ZM70 37L54 44C56 51 66 51 69 45Z", "#ffe95c") + ball(40, 44.500, 2.600, "#b3122e", FLAT) + ball(60, 44.500, 2.600, "#b3122e", FLAT) + path("M34 54C42 58 58 58 66 54C63 66 37 66 34 54Z", "#1a1522") + path("M38 56L41 62L44 57.200ZM47 57.500L50 62L53 57.500ZM56 57.200L59 62L62 56Z", "#fff", FLAT) + line("M36 25C40 21 45 20 49 20", "#ffffff66", 2.8) +
+    ball(50, 85, 8, "#0c0714") + ball(50, 85, 3.500, "#c79bff", FLAT) + line("M39 88C44 95 58 94 62 84M61 81C56 74 43 75 39 84", "#c79bff", 2),
+  騎士の熱大盾: '<g transform="translate(6 8) scale(.89)">' + path("M20 20C12 12 18 6 14 -2C26 2 28 8 28 14ZM80 20C88 12 82 6 86 -2C74 2 72 8 72 14ZM42 12C38 4 46 2 46 -6C58 0 60 6 56 12Z", "fire") + path("M50 8C62 14 74 16 86 15C90 52 76 80 50 97C24 80 10 52 14 15C26 16 38 14 50 8Z", "red") + path("M50 18C60 23 69 25 78 25C80 52 69 73 50 86C31 73 20 52 22 25C31 25 40 23 50 18Z", "gold") +
+    path("M50 26C58 30 65 31 71 31C72 53 64 68 50 78C36 68 28 53 29 31C35 31 42 30 50 26Z", "#7a1420") + flame(50, 71, 1) + line("M27 34C27 46 30 56 35 63", "#ffffffaa", 3) + ball(50, 13.500, 2.600, "#fff6bd", FLAT) + ball(19, 22, 2.600, "#fff6bd", FLAT) + ball(81, 22, 2.600, "#fff6bd", FLAT) + '</g>',
   動く大樹: path("M36 88C28 88 20 92 14 97H44L50 92L56 97H86C80 92 72 88 64 88C61 76 62 66 66 56H34C38 66 39 76 36 88Z", "brown") + cord("M36 66C26 66 20 60 16 66M16 66L9 62M16 66L11 73", "#9c6433", 4.5) + cord("M64 66C74 66 80 60 84 66M84 66L91 62M84 66L89 73", "#9c6433", 4.5) +
     path("M22 54C8 54 2 42 9 32C4 20 16 9 28 13C34 1 54 -1 61 8C74 2 90 11 88 24C100 32 96 50 82 53C76 60 66 60 60 55C54 61 44 61 39 56C34 60 26 59 22 54Z", "leaf") +
     line("M18 34C22 28 28 28 32 32M38 18C44 12 50 13 54 18M66 24C72 18 78 20 82 26M30 46C35 42 40 43 43 47M62 44C68 40 73 41 77 45M48 32C53 28 58 30 60 34", "#12502a88", 2.4) + line("M22 22C27 17 32 17 35 19", "#ffffffaa", 3) +
@@ -2700,7 +2738,7 @@ const artSvg = (name) => `<svg viewBox="0 0 100 100"><use href="#art-${ART_IDS[n
 function pictureHtml(name, back, isMagic = false) {
   return `<span class="art"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#back-${back}"/>${isMagic ? '<use href="#magic-circle"/>' : ""}<use href="#art-${ART_IDS[name] ?? ART_IDS["？"]}"/></svg></span>`;
 }
-const artHtml = (card) => pictureHtml(card.art ?? (`${card.name}:${card.element}` in ART ? `${card.name}:${card.element}` : card.name), backName(card), card.type === "miracle");
+const artHtml = (card) => pictureHtml(card.art ?? (`${card.name}:${card.element}` in ART ? `${card.name}:${card.element}` : card.name), backName(card), card.type === "miracle" || isGuardMagic(card));
 
 /* =========================================================
    5. ゲームの進行
@@ -3132,6 +3170,12 @@ const allyLabel = ({ key }) => ALLIES[key].icon + ALLIES[key].card; // 例：�
 function hurtAlly(fighter, amount) {
   const { ally } = fighter;
   if (!ally || amount <= 0) return;
+  const { armor = 0 } = ALLIES[ally.key]; // 固有防御力
+  if (armor > 0) {
+    amount = Math.max(0, amount - armor);
+    addLog(`🛡️ ${allyLabel(ally)}の固有防御力で、仲間が受けるダメージ−${armor}！`);
+    if (amount === 0) return;
+  }
   ally.hp -= amount;
   addLog(`${allyLabel(ally)}も${amount}ダメージを受けた（残りHP${Math.max(0, ally.hp)}）`, "damage");
   const side = fighter === state.player ? "player" : "cpu";
@@ -3981,9 +4025,14 @@ async function chooseGuards(foe, attack) {
     addLog(`${foe.name}は防御しなかった`);
     return guards;
   }
-  const kept = guards.filter((c) => c.uses > 1); // まだ使える防具は、手札に残す
+  const cost = sumMpCost(guards); // 防御奇跡の消費MP
+  if (cost > 0) {
+    foe.mp -= cost;
+    addLog(`✨ ${foe.name}は防御奇跡を起こした！（MP −${cost}）`, "miracle");
+  }
+  const kept = guards.filter((c) => c.uses > 1 || isGuardMagic(c)); // まだ使える防具は、手札に残す
   useCards(foe, guards.filter((c) => !kept.includes(c)));
-  for (const c of kept) {
+  for (const c of kept.filter((c) => c.uses > 1)) {
     c.uses--;
     addLog(`${cardLabel(c)}は壊れない！（あと${c.uses}回使える）`);
   }
@@ -4412,7 +4461,7 @@ const unlocksMiracle = (me, mpCard) =>
   me.hand.some((c) => c.type === "miracle" && me.mp < c.mpCost && me.mp + mpCard.power >= c.mpCost);
 
 // 捨ててもよいカード。倒れたときに発動するカードは、なるべく残す
-const findTrash = (me) => me.hand.find((c) => !c.revive && c.type !== "dud") || me.hand[0];
+const findTrash = (me) => me.hand.find((c) => !c.revive && c.type !== "dud" && !isGuardMagic(c)) || me.hand[0];
 
 // メインがガベルで、手札に証拠があれば、一緒に使う組にする
 function addCombo(me, cards) {
@@ -4915,6 +4964,7 @@ function hardGuards(me, attack) {
 function bestGuardSet(me, attack, guards) {
   // 使うのがもったいない度合い。強い防具、全属性の防具、武器にもなるカードほど高い
   const cost = (c) => {
+    if (isGuardMagic(c)) return c.mpCost * HARD.mpCost; // 手札に残るので、MPの分だけ
     const bonus = sumBonus([c]);
     let value = 0.8 + guardPower(c) * 0.05 - (bonus.damage + bonus.hp + bonus.mp) * 0.1;
     if (c.element === "none") value -= 0.2; // 使える場面が少ないので、先に使う
@@ -5108,7 +5158,11 @@ const isSelectable = (card, phase = state.phase) => (isBlind() || fitsSelection(
 function fitsPhase(card, phase = state.phase) {
   const { selected, player } = state;
   if (phase === "discard") return true;
-  if (phase === "guard") return canDefendWith(card, state.incoming);
+  if (phase === "guard") {
+    if (!canDefendWith(card, state.incoming)) return false;
+    const others = guardLimit(player) === 1 ? [] : selected; // 閃光のときは入れかわるので、足さない
+    return !card.mpCost || selected.includes(card) || sumMpCost([...others, card]) <= player.mp;
+  }
   if (phase === "action") {
     if (isCombo([selected[0], card], selected)) return true; // 提訴準備中でも、証拠2はガベルと一緒なら使える
     const hasWeapon = acceptsPlus(selected[0]);
@@ -5316,10 +5370,10 @@ function renderAlly(side) {
   const { ally } = state[side];
   let html = "";
   if (ally) {
-    const { card, hp } = ALLIES[ally.key];
+    const { card, hp, armor } = ALLIES[ally.key];
     html = `${artHtml(findCard(card))}<span>${allyLabel(ally)}<b>（HP：${ally.hp}/${hp}）</b></span>
       <div class="bar" aria-hidden="true"><i class="fill${ally.hp <= hp * 0.3 ? " low" : ""}" style="width: ${ally.hp / hp * 100}%"></i></div>
-      <small>次の行動まであと${ally.turns}ターン${ally.shield ? " <em>🛡️飛び回り中</em>" : ""}${ally.resting ? " <em>💫次はお休み</em>" : ""}</small>`;
+      <small>次の行動まであと${ally.turns}ターン${armor ? ` <em>🛡️固有防御${armor}</em>` : ""}${ally.shield ? " <em>🛡️飛び回り中</em>" : ""}${ally.resting ? " <em>💫次はお休み</em>" : ""}</small>`;
     box.className = `ally ${findCard(card).element}${box.classList.contains("hit") ? " hit" : ""}`;
   }
   if (box.dataset.html === html) return;
@@ -5426,6 +5480,7 @@ function previewChange() {
     const result = defendWith(player, incoming, selected);
     const bonus = sumBonus(selected);
     bonus.hp = healAmount(player, bonus.hp);
+    bonus.mp -= sumMpCost(selected); // 防御奇跡の消費MP
     const taken = finalDamage(incoming, result.taken, player.hp + bonus.hp);
     if (incoming.selfHit) { // 自分で自分を攻撃したとき。跳ね返しても、自分に当たる
       const back = finalDamage(incoming, result.dealt, player.hp);
@@ -5486,7 +5541,7 @@ function previewUse(selected, target) {
 function renderHand() {
   const { player, selected } = state;
   // 選んでいるカードも「使った」とみなして、次に引く枚数を予告する（奇跡は捨てるとき以外は残る）
-  const consumed = selected.filter((c) => state.phase === "discard" || ((c.type !== "miracle" || c.once) && !(c.uses > 1))).length;
+  const consumed = selected.filter((c) => state.phase === "discard" || ((c.type !== "miracle" || c.once) && !(c.uses > 1) && !isGuardMagic(c))).length;
   const drawCount = calcDrawCount(
     player.usedCount + consumed, player.destroyedCount, player.hand.length - consumed, growthAt(player.turnCount + 1));
   const hideCount = isBlind() && selected.length > 0; // 暗闇では、奇跡かどうかが枚数で分からないようにする
@@ -5522,6 +5577,7 @@ function bandText(card) {
   if (card.type === "mp") return "💜 MP回復";
   if (card.type === "plus") return `➕ 重ねる・${elementLabel(card.element)}`;
   if (card.counter === "nullify") return "⭐ 特殊";
+  if (isGuardMagic(card)) return `✨ 防御奇跡・${elementLabel(card.element)}`;
   return `${ELEMENTS[card.element].icon} ${ELEMENTS[card.element].name}属性`;
 }
 
@@ -5569,7 +5625,7 @@ function colorName(card) {
 
 // そのカードを使うのに足りないMPがあるか調べる。足りなければ必要なMP、足りていれば0を返す
 function missingMp(card) {
-  if (card.type !== "miracle") return 0;
+  if (!card.mpCost) return 0;
   const { selected, player } = state;
   // 武器に重ねるときは、先に重ねた奇跡の分もMPが必要
   const reserved = canAdd(card, selected) && !selected.includes(card) && acceptsPlus(selected[0]) ? sumMpCost(selected) : 0;
@@ -5676,7 +5732,7 @@ function addDrawnAnimation(button, card) {
 function whyUnusable(card) {
   if (["busy", "over", "target", "gamble", "mine", "fuel"].includes(state.phase) || isSelectable(card)) return "";
   if (!fitsSelection(card) && fitsPhase(card)) return "選んだカードとは一緒に使えない";
-  if (state.phase === "guard") return "この攻撃には使えない";
+  if (state.phase === "guard") return card.mpCost && canDefendWith(card, state.incoming) ? "MP不足" : "この攻撃には使えない";
   const banned = card.bannedBy?.filter((key) => key in state.player.status) ?? [];
   if (banned.length > 0) return `${banned.map(statusLabel).join("と")}のため使えない`;
   if (card.blastPowder) return "武器か火のカードと使う";
@@ -5722,7 +5778,7 @@ function keyPoints(card) {
   } else if (card.type === "attack" || ["attack", "trial"].includes(card.effect)) {
     for (const c of CARDS.filter((c) => isCombo([card, c]))) points.push(`${cardLabel(c)}と使うと${card.power + c.comboPower}ダメージ＋${BUFFS[c.comboBuff].turns}ターン防御＋${BUFFS[c.comboBuff].defense}`);
     const guards = blockersOf(card);
-    points.push(GUARDED_BY[card.element] ? `防げるのは${guards.map((e) => ELEMENTS[e].icon).join("")}`
+    points.push(GUARDED_BY[card.element] ? (guards.length === Object.keys(ELEMENTS).length ? "どの防具でも防げる" : `防げるのは${guards.map((e) => ELEMENTS[e].icon).join("")}`)
       : isMagic ? "防げるのは属性つき防具" : "どの防具でも防げる");
     if (card.perWeapon) points.push(trialText(settleCard(state.player, card)));
     if (card.blessing) points.push(`👈自分に使うと異常を全部治し、${percentText(card.blessing.chance)}でHP＋${card.blessing.hp}`);
@@ -5745,6 +5801,7 @@ function keyPoints(card) {
       : ["light", "dark"].includes(card.element) ? "魔法は全部防げる" : "魔法も防げる");
     if (card.element === "light") points.push(`${CONFIG.lightGuardLimit}ダメージ以下は防げない`);
   }
+  if (isGuardMagic(card)) points.push(`防御のときMP${card.mpCost}で使う`, "使っても手札に残る");
   if (card.bonus) points.push(`防ぐと${bonusTexts(card.bonus).join("・")}`);
 
   if (card.weather) points.push(`残り${card.uses}回（${card.uses > 1 ? "両足" : "片足"}）`, `${luckyText(state.player, card.weather.chance)}で${BUFFS.shoe.turns}ターン後に${BUFFS.sunny.icon}快晴（攻＋${BUFFS.sunny.attack}）`);
@@ -5753,8 +5810,8 @@ function keyPoints(card) {
   // そのほかの特徴
   if (card.type === "craft") points.push("カードを進化・合体", "魔石で属性を変更", "使ったあとも行動できる");
   if (card.type === "summon") {
-    const { every, skills } = ALLIES[card.ally];
-    points.push(`${every}ターンごとに技を1つ使う`, skills.map((skill) => skill.name).join("・"), state.player.ally ? `今の${allyLabel(state.player.ally)}と入れかわる` : "相手から受けるダメージは仲間も受ける");
+    const { every, skills, armor } = ALLIES[card.ally];
+    points.push(`${every}ターンごとに技を1つ使う`, ...(armor ? [`🛡️固有防御${armor}`] : []), skills.map((skill) => skill.name).join("・"), state.player.ally ? `今の${allyLabel(state.player.ally)}と入れかわる` : "相手から受けるダメージは仲間も受ける");
   }
   if (card.type === "order") points.push("金で出前を頼む", "手札が満タンでも届く", "使ったあとも行動できる");
   if (card.mpHeal) points.push(`今のMP ${state.player.mp}÷${card.mpHeal.divide}＋${card.mpHeal.add}`, "MPは減らない");
@@ -6125,7 +6182,7 @@ function craftNote(card) {
 // 画面上部の相性表も GUARDED_BY から作る
 function renderAffinity() {
   const label = (element) => ELEMENTS[element].icon + ELEMENTS[element].name;
-  const rows = Object.entries(GUARDED_BY).map(([attack, guards]) => `${label(attack)} → ${guards.map((guard) => ELEMENTS[guard].icon).join("")}`);
+  const rows = Object.entries(GUARDED_BY).map(([attack, guards]) => `${label(attack)} → ${guards.length === Object.keys(ELEMENTS).length ? "全部" : guards.map((guard) => ELEMENTS[guard].icon).join("")}`);
   rows.push(`${label("none")} → 全部`);
   $("affinity").innerHTML = "<b>攻撃 → 防げる防具</b>" + rows.map((row) => `<span>${row}</span>`).join("");
 }
@@ -6140,7 +6197,7 @@ const BOOK_TABS = [
   { name: "防具",       types: ["guard"], also: (card) => card.guard || card.counter }, // 防御に使える武器も載せる
   { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "order", "gamble", "buff"] },
   { name: "仲間",       types: ["summon"] },
-  { name: "奇跡",       types: ["miracle"] },
+  { name: "奇跡",       types: ["miracle"], also: isGuardMagic },
   { name: "🔨 合成レシピ一覧", types: [], isRecipes: true }, // カードではなく、レシピを並べる
 ];
 const TYPE_NAMES = {
@@ -6203,6 +6260,7 @@ function buffEffectText(key) {
 // 図鑑に出す種類の名前
 function bookKind(card) {
   if (card.counter === "nullify") return "防具（特殊）";
+  if (isGuardMagic(card)) return "奇跡（防御）";
   if (card.guard) return "武器・防具（両用）";
   if (card.counter) return "武器（防御にも使える）";
   return TYPE_NAMES[card.type] || card.type;
@@ -6239,7 +6297,7 @@ function bookStats(card) {
   if (card.mp) stats.push(["MP回復", card.mp]);
   if (card.uses) stats.push(["使える回数", `${card.uses}回`]);
   if (card.mpHeal) stats.push(["HP回復", `自分のMP÷${card.mpHeal.divide}＋${card.mpHeal.add}`]);
-  if (card.type === "summon") stats.push(["仲間のHP", ALLIES[card.ally].hp], ["技を使う間かく", `${ALLIES[card.ally].every}ターンごと`]);
+  if (card.type === "summon") stats.push(["仲間のHP", ALLIES[card.ally].hp], ["技を使う間かく", `${ALLIES[card.ally].every}ターンごと`], ...(ALLIES[card.ally].armor ? [["固有の防御力", ALLIES[card.ally].armor]] : []));
   if (card.type === "order") for (const [name, gold] of Object.entries(DELIVERY.menu)) stats.push([name, `${materialLabel("gold")}${gold}`]);
   if (card.weight === 0) stats.push(["入手", card.source ?? (card.name in DELIVERY.menu ? "ビーバーイーツの配達だけ" : "合成だけ")]);
   if (card.hits) stats.push(["攻撃回数", `${card.hits}回`]);
@@ -6256,7 +6314,7 @@ function bookEffect(card) {
   const texts = [];
   const isMagic = card.type === "miracle";
   const guardedBy = GUARDED_BY[card.element]
-    ? `${blockersOf(card).map(elementLabel).join("・")}の防具でしか防げない。${isMagic ? "反射・弾きの武器では防げない。" : ""}`
+    ? `${blockersOf(card).length === Object.keys(ELEMENTS).length ? "どの属性の防具でも防げる" : `${blockersOf(card).map(elementLabel).join("・")}の防具でしか防げない`}。${isMagic ? "反射・弾きの武器では防げない。" : ""}`
     : isMagic ? "属性つきの防具なら、どれでも防げる。無属性の防具や、反射・弾きの武器では防げない。"
     : "どの属性の防具でも防げる。";
 
@@ -6301,6 +6359,7 @@ function bookEffect(card) {
     texts.push(`${guardTargets(card).map(elementLabel).join("と")}の攻撃を受けたとき、ダメージを${card.power}減らす。${card.element === "none" ? `物理攻撃に使える。魔法は、${elementLabel("dark")}属性だけ防げる。`
       : ["light", "dark"].includes(card.element) ? "魔法なら、どの属性でも防げる。" : "物理にも魔法にも使える。"}何枚でも重ねられる。`);
     if (card.element === "light") texts.push(`ただし、${CONFIG.lightGuardLimit}ダメージ以下の弱い攻撃は防げない（戻ってきたブーメランは防げる）。`);
+    if (isGuardMagic(card)) texts.push(`<b>【防御奇跡】</b>攻撃されたときに、MPを${card.mpCost}使って出す。奇跡なので、使っても手札に残り、何度でも使える（連続攻撃なら、1発ごとにMPを使う）。MPが足りないと出せない。`);
     if (card.guardsAll) texts.push("光・闇の攻撃や、すべての魔法も防げる。防具を貫通する攻撃だけは防げない。");
     if (card.bonus) texts.push(`防御に使うと、${bonusTexts(card.bonus).join("、")}。`);
   }
@@ -6313,10 +6372,12 @@ function bookEffect(card) {
   }
   if (card.type === "order") texts.push(deliveryText());
   if (card.type === "summon") {
-    const { hp, every, skills, icon } = ALLIES[card.ally];
+    const { hp, every, skills, icon, armor } = ALLIES[card.ally];
     texts.push(`${icon}${card.name}（HP${hp}）を仲間に呼ぶ。呼んだ次の自分のターンから数えて、${every}ターンごとのターンの終わりに、次の技のどれか1つを自動で使う。<br>`,
       ...skills.map((skill, i) => `<b>${["①", "②", "③", "④"][i]}${skill.name}</b>：${skillText(skill, card.element)}<br>`),
+      armor ? `<b>【固有防御力${armor}】</b>召喚主と一緒に受けるダメージが、毎回${armor}減る（例：召喚主が3ダメージなら、仲間は${3 - armor}ダメージ）。<br>` : "",
       skillGuardText(card, skills),
+      BUFFS.rain.elements[card.element] < 0 ? `${BUFFS.rain.icon}${BUFFS.rain.name}の間は、攻撃力が−${-BUFFS.rain.elements[card.element]}される。` : "",
       BUFFS.rain.elements[card.element] > 0 ? `${BUFFS.rain.icon}${BUFFS.rain.name}の間は、攻撃力が＋${BUFFS.rain.elements[card.element]}される。` : "", ALLY_NOTE());
   }
   if (RICE_SET.cards.includes(card.name)) texts.push(`<b>【お茶漬け】</b>${RICE_SET.cards.join("と")}を一緒に使うと、「${RICE_SET.name}」になって、HPが${RICE_SET.power}回復する（それぞれの回復の代わり）。`);
@@ -6407,6 +6468,7 @@ function skillGuardText(card, skills) {
 // 仲間の技の説明（図鑑で使う）
 function skillText(skill, element) {
   if (skill.heal) return `仲間自身と召喚主のHPを、それぞれ${skill.heal}回復する（仲間は最大HPまで）。`;
+  if (skill.gift && findCard(skill.gift).mpCost) return `召喚主の手札に防御奇跡「${cardLabel(findCard(skill.gift))}」（${elementLabel(findCard(skill.gift).element)}属性・防御力${findCard(skill.gift).power}。攻撃されたときにMP${findCard(skill.gift).mpCost}で使え、使っても手札に残る）を1枚渡す。手札が上限でも受け取れる。`;
   if (skill.gift) return `召喚主の手札に${cardLabel(findCard(skill.gift))}（防御力${findCard(skill.gift).power}。貫通のほかは、どの属性の物理も魔法も防げる）を1枚渡す。手札が上限でも受け取れる。`;
   if (skill.aim) return `${percentText(skill.aim.chance)}の確率で召喚主のHPを${skill.aim.heal}回復する。${percentText(1 - skill.aim.chance)}の確率で手元が狂い、召喚主に${skill.aim.damage}ダメージを与えてしまう（${BUFFS.lucky.icon}${BUFFS.lucky.name}なら必ず成功）。`;
   if (skill.rest) return `召喚主のHPを${skill.rest.hp}、MPを${skill.rest.mp}回復する。代わりに、召喚主は${statusLabel("nap")}になり、次の自分のターンが1回休みになる（防御はできる）。副作用で回復できない間は、HPだけ回復しない。`;
@@ -6416,10 +6478,11 @@ function skillText(skill, element) {
   const { hitRate, power, hits, drain, inflict, clears, mpUse, ownerBuff, tumbles, volley, healOnHit } = skill;
   element = skill.element ?? element;
   return `${mpUse ? `召喚主のMPを勝手に${mpUse}使って、` : ""}${hitRate ? `${percentText(hitRate)}の確率で、` : ""}相手に${power}ダメージ${hits ? `×${hits}回連続` : ""}（${elementLabel(element)}属性${skill.effect === "pierce" ? "・防具を貫通" : ""}）を与える${hitRate ? `（外れることもある。${BUFFS.lucky.icon}${BUFFS.lucky.name}なら確率＋${roundPercent(BUFFS.lucky.luck)}）` : ""}。${
+    element === "dark" && !skill.noKill ? "<b>1ダメージでも当たれば即死（相手のHPが0になる）。</b>" : ""}${
     volley ? `全部で${volley}発の時間差攻撃で、2発目からは、召喚主の次のターンから、ターンの最初に1発ずつ飛んでいく（途中で仲間がいなくなっても飛んでいく）。` : ""}${
     healOnHit ? `さらに、召喚主のHPを${healOnHit}回復する。` : ""}${
     drain ? "与えたダメージと同じだけ、召喚主のHPが回復する。" : ""}${
-    inflict ? `1以上のダメージを与えると、${inflict.chance < 1 ? `${percentText(inflict.chance)}の確率で` : ""}相手を${statusLabel(inflict.status)}（${inflict.turns ?? STATUSES[inflict.status].turns[0]}ターン）にする。` : ""}${
+    inflict ? `1以上のダメージを与えると、${inflict.chance < 1 ? `${percentText(inflict.chance)}の確率で` : ""}相手を${statusLabel(inflict.status)}（${inflict.turns ?? STATUSES[inflict.status].turns[0]}ターン）にする。${inflict.worsen ? `${percentText(inflict.worsen)}の確率で、いきなり${statusLabel("fever")}（${STATUSES.fever.turns[0]}ターン）になる。` : ""}` : ""}${
     ownerBuff ? `召喚主は${BUFFS[ownerBuff].turns}ターンの間、攻撃力が＋${BUFFS[ownerBuff].attack}される（防がれてもつく）。` : ""}${
     tumbles ? "外れると転んでしまい、次の技を1回休む。" : ""}${
     mpUse ? `MPが${mpUse}より少ないと、失敗して何も起きない。` : ""}${
@@ -6515,7 +6578,7 @@ function renderIdeas() {
    ========================================================= */
 function renderRules() {
   const list = (items) => `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
-  const affinity = Object.entries(GUARDED_BY).map(([attack, guards]) =>
+  const affinity = Object.entries(GUARDED_BY).filter(([, guards]) => guards.length < Object.keys(ELEMENTS).length).map(([attack, guards]) =>
     `${elementLabel(attack)}の攻撃は、${guards.map(elementLabel).join("・")}の防具でしか防げない`);
   // その属性のカードの名前を、種類ごとに並べる（カードを足すと自動で増える）
   const cardsOf = (element) => `${elementLabel(element)}のカード：${CARDS.filter((card) => card.element === element).map(cardLabel).join("・")}`;
@@ -6562,7 +6625,7 @@ function renderRules() {
       ...affinity,
       `${elementLabel("none")}属性の攻撃は、どの防具でも防げる`,
       "「攻2 / 防6」のように書かれた武器は、防具としても使える",
-      `🛡️の効果がある武器（反射・無効化・半減）は、どの属性の物理攻撃にも、1枚だけで使える。ただし、${elementLabel("light")}と${elementLabel("dark")}の攻撃には、武器の属性も合わないと使えない`,
+      `🛡️の効果がある武器（反射・無効化・半減）は、どの属性の物理攻撃にも、1枚だけで使える。ただし、${elementLabel("light")}の攻撃には、武器の属性も合わないと使えない`,
       "防具を重ねると、それぞれの追加効果が全部発動する",
       `めったに出ない最強のカード：${CARDS.filter((card) => card.power >= 30 && card.weight !== 0).map((card) => `${cardLabel(card)}（${powerText(card)}）`).join("・")}`,
     ])}
@@ -6570,6 +6633,7 @@ function renderRules() {
     ${list([
       `${elementLabel("light")}の攻撃は、${elementLabel("fire")}や${elementLabel("water")}、${elementLabel("all")}の防具では防げない`,
       `${elementLabel("light")}の防具は、ほとんどの攻撃を防げる。ただし、${CONFIG.lightGuardLimit}ダメージ以下の弱い攻撃と、${elementLabel("light")}の物理攻撃は防げない`,
+      `${elementLabel("dark")}の攻撃は、物理でも魔法でも、${elementLabel("none")}をふくむどの属性の防具でも防げる`,
       `${elementLabel("dark")}の攻撃は、1ダメージでも当たれば、相手のHPが0になる。防ぐには、ダメージを完全に0にする`,
       `${elementLabel("dark")}の武器に＋カードや軽い奇跡を1枚でも重ねると、HPを0にする効果はなくなり、ふつうのダメージになる`,
       `${elementLabel("dark")}の攻撃（何も重ねていないもの）を跳ね返すと、攻撃した側のHPが0になる`,
@@ -6590,8 +6654,7 @@ function renderRules() {
     ${list([
       "武器の攻撃は物理、奇跡の攻撃は魔法。＋カードは物理にだけ重ねられる",
       `${CARDS.filter((card) => card.canStack).map(cardLabel).join("・")}は、単独で魔法として使うほかに、武器に重ねて攻撃力を上げられる（消費MPがかかる）`,
-      `魔法は、属性つきの防具でしか防げない。${elementLabel("none")}属性の防具や、反射・弾きの武器は使えない`,
-      `${elementLabel("dark")}属性の魔法は特別で、${elementLabel("none")}属性の防具でも防げる`,
+      `魔法は、属性つきの防具でしか防げない。${elementLabel("none")}属性の防具（${elementLabel("dark")}の魔法だけは防げる）や、反射・弾きの武器は使えない`,
       `属性つきの魔法は、武器と同じ相性で防ぐ（例：${elementLabel("fire")}の魔法は、${elementLabel(GUARDED_BY.fire[0])}の防具など）。${elementLabel("light")}と${elementLabel("dark")}の防具は、すべての魔法を防げる`,
       ...CARDS.filter((card) => card.counter === "nullify").map((card) => `${cardLabel(card)}は、どんな攻撃も${card.uses || 1}回だけ無効にできる`),
     ])}
@@ -6650,7 +6713,7 @@ function renderRules() {
       ALLY_NOTE(),
       "行動までのターンは、召喚主の番で数える（呼んだターンは数えない）。召喚主が拘束されていても、仲間は動ける",
       "仲間の攻撃は、貫通と書いてある技のほかは、防具で防げる。召喚主の強化・チャージ・加護・霧には影響されない。白刃取りはできない",
-      ...Object.values(ALLIES).map(({ card, icon, skills }) => `<b>${icon}${card}</b>：${skills.map((skill) => `【${skill.name}】${skillText(skill, findCard(card).element)}`).join("")}`),
+      ...Object.values(ALLIES).map(({ card, icon, skills, armor }) => `<b>${icon}${card}</b>：${skills.map((skill) => `【${skill.name}】${skillText(skill, findCard(card).element)}`).join("")}${armor ? `【固有防御力${armor}】召喚主と一緒に受けるダメージが、毎回${armor}減る。` : ""}`),
     ])}
     <h3>🦫 ビーバーイーツ</h3>
     ${list([
@@ -6855,6 +6918,12 @@ const SOUNDS = {
   // お昼寝：「ぽろん、ぽろん、ぽろん…」
   nap(ctx, output, at) {
     [784, 659, 523, 392].forEach((from, i) => playTone(ctx, output, { type: "sine", from, at: at + i * 0.2, length: 0.45, volume: 0.35 }));
+  },
+  // ブラックホール：「ゴゴゴゴ…ズゥン！」
+  blackhole(ctx, output, at) {
+    playTone(ctx, output, { type: "sawtooth", from: 260, to: 35, at, length: 0.9, volume: 0.35 });
+    playNoise(ctx, output, { at, length: 0.8, cutoff: 2000, to: 90, volume: 0.6 });
+    playTone(ctx, output, { from: 70, to: 30, at: at + 0.75, length: 0.6, volume: 0.8 });
   },
   // ロケット：「シュゴーッ、ドカン！」
   rocket(ctx, output, at) {
@@ -7096,8 +7165,8 @@ const LAB_PRESETS = [
     player: { mp: 20, hand: ["合成・進化", "ローキック", "ハイキック", "小石投げ", "火炎弾", "閃光のレイピア", "フラッシュ", "ライト"] },
   },
   {
-    name: "🐾 仲間バトル実験", text: "サメ・コウモリ・ライオン・ロボット・天使・大樹、だれを相棒にする？",
-    player: { mp: 20, hand: ["ミニサメ", "デカコウモリ", "プチライオン", "普通なロボット", "普通の天使", "動く大樹", "雨乞い", "木の棒", "鉄の鎧", "浴衣"] },
+    name: "🐾 仲間バトル実験", text: "全部で8体の仲間、だれを相棒にする？",
+    player: { mp: 20, hand: ["ミニサメ", "デカコウモリ", "プチライオン", "普通なロボット", "普通の天使", "動く大樹", "火炎の騎士", "闇の悪魔", "雨乞い", "木の棒", "鉄の鎧", "浴衣"] },
     cpu: { hand: ["デカコウモリ", "木の棒", "小石投げ", "鉄の鎧", "浴衣"] },
   },
   {
