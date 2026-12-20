@@ -634,6 +634,11 @@
   .ailment.sunny { background: #ffd24a; color: #4a2c00; }
   /* ☀️ 快晴の間は、画面全体が青空になる */
   body.sunny { background: radial-gradient(circle at 88% 0, #fff6c4 0, #ffd75e88 70px, transparent 260px), linear-gradient(#2c7cc4, #2566a3 45%, #1c4c7d) fixed; }
+  .ailment.rain { background: #2f77b8; }
+  body.rainy { background: linear-gradient(#26384c, #1d2c40 45%, #152235) fixed; }
+  /* 雨つぶ。カードや文字の後ろに、ななめの線を流す */
+  body.rainy::before { content: ""; position: fixed; inset: -120px 0 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(100deg, transparent 0 22px, #a9d4ff30 22px 23px, transparent 23px 37px, #a9d4ff1c 37px 39px); mask: repeating-linear-gradient(#000 0 34px, transparent 34px 60px); -webkit-mask: repeating-linear-gradient(#000 0 34px, transparent 34px 60px); animation: rain .45s linear infinite; }
+  @keyframes rain { from { transform: translate(10px, 0); } to { transform: translate(0, 60px); } }
   body.sunny #affinity, body.sunny .hand-box, body.sunny #handInfo { color: #fff; }
   .ailment.bound { background: #59606f; box-shadow: inset 0 0 0 1px #dfe5f0; }
   .ailment.side { background: #4a0d14; color: #ff8f8f; box-shadow: inset 0 0 0 1px #ff5a5a; } /* 副作用が出ている間 */
@@ -752,6 +757,8 @@
   #cutin.catch { font-size: clamp(30px, 9.5vw, 76px); color: #fff; text-shadow: 0 0 20px #4fc3ff, 0 4px 0 #0b2f6b; background: linear-gradient(100deg, #0a2558, #1f7fd6 45%, #0a2558); }
   #cutin.catch em { display: block; margin-top: 4px; font-size: .62em; font-style: normal; color: #ffe27a; }
   #cutin.sunny { font-size: clamp(46px, 15vw, 104px); color: #e65100; text-shadow: 0 0 4px #fff, 0 0 10px #fff, 0 0 24px #fff; background: linear-gradient(#4db4f7, #bfe8ff); border-color: #fff; box-shadow: 0 0 0 100vmax #fff6c8b0, 0 0 90px #fff; }
+  #cutin.rain { font-size: clamp(46px, 15vw, 104px); color: #fff; text-shadow: 0 0 6px #0b2340, 0 4px 0 #12406f; background: linear-gradient(#22374f, #47739c); border-color: #9fd4ff; box-shadow: 0 0 0 100vmax #0b1a2cb0, 0 0 80px #4da3e8; }
+  #cutin.rain::before { background: repeating-linear-gradient(105deg, transparent 0 16px, #cfeaff66 16px 18px); animation: none; }
   #cutin.sunny small { color: #7a3c00; text-shadow: none; }
   #cutin.sunny::before { background: repeating-conic-gradient(#fff9 0 9deg, transparent 9deg 18deg); }
   @keyframes spin-rays { to { rotate: 1turn; } }
@@ -901,7 +908,7 @@
     .play-label { min-width: 66px; font-size: 11px; }
     .play-label b { font-size: 25px; }
     .play.cpu.attacking { --label: 150px; }
-    .ailment:is(.suit, .sunny) { padding: 1px 6px; font-size: 10px; line-height: 1.35; }
+    .ailment:is(.suit, .sunny, .rain) { padding: 1px 6px; font-size: 10px; line-height: 1.35; }
     .ailment:is(.proof, .lawyer) { padding: 0 5px; font-size: 10px; line-height: 18px; white-space: nowrap; }
     #topbar button { padding: 2px 7px; font-size: 12px; }
     #topButtons { flex-direction: column; gap: 4px; }
@@ -1151,14 +1158,14 @@ const GUARDED_BY = {
    perExplosive  … 切れたときに爆発する。爆薬の半分（切り捨て）＋爆弾やダイナマイト1枚ごとにこの数のダメージ（カードは消える）
    skipsTurn     … true：自分のターンに何もできない（防御はできる）
    incurable     … true：万能薬などでは治せない
-   magicDamage   … 自分のターンが終わるたびに受ける、火属性の魔法のダメージ（防具で防げる） */
+   hot           … true：大雨で冷める。大雨の間は、新しくかからない */
 const STATUSES = {
   cold:   { name: "風邪", icon: "🤧",  useDamage: 2, turnEndDamage: 0, turns: [10, 10] },
   poison: { name: "毒",   icon: "☠️",  useDamage: 0, turnEndDamage: 3, turns: null },
   dark:   { name: "暗闇", icon: "🕶️", useDamage: 0, turnEndDamage: 0, turns: [3, 3], hidesHand: true },
   fog:    { name: "霧",   icon: "🌫️", useDamage: 0, turnEndDamage: 0, turns: [3, 3], hitRate: 0.5, hidesFoeHp: true },
-  heat:   { name: "熱",   icon: "🥵",  useDamage: 0, turnEndDamage: 0, turns: [3, 3], fireBoost: 1, perExplosive: 2 },
-  fever:  { name: "熱病", icon: "🤒",  useDamage: 0, turnEndDamage: 0, turns: [4, 4], magicDamage: 4 }, // 風邪と熱が重なるとなる。終わると風邪に戻る
+  heat:   { name: "熱",   icon: "🥵",  useDamage: 0, turnEndDamage: 2, turns: [9, 9], hot: true, fireBoost: 1, perExplosive: 2 },
+  fever:  { name: "熱病", icon: "🤒",  useDamage: 2, turnEndDamage: 2, turns: [5, 5], hot: true }, // 熱のときにまた熱を受けるか、風邪と熱が重なるとなる
   bound:  { name: "拘束", icon: "⛓️", useDamage: 0, turnEndDamage: 0, turns: [2, 2], skipsTurn: true, incurable: true }, // 証拠2の提訴が成立するとなる
 };
 
@@ -1172,6 +1179,9 @@ const STATUSES = {
    suit     … 提訴。自分のターンの最初に残りを数え、0になったとき、使ったときよりHPが drop 以上減っていれば、相手を status の状態異常にする
    regen    … 自分のターンの最初に、毎回回復するHP
    clears   … 始まった瞬間に、2人から消える状態異常
+   sky      … true なら天候。空に1つだけで、新しい天候になると前の天候は消える
+   elements … 天候の間、2人の攻撃力に足す数（属性ごと。連続攻撃は1発ごと。合計は0より小さくならない）
+   cools    … 大雨用。熱と熱病を冷ます。熱病は、この数のターンの風邪に戻る
    becomes  … 天候の予約。自分のターンの最初に残りを数え、0になったら、この名前の持続効果に変わる
    side     … 副作用。after ターン過ぎてから終わるまで、ターン終了時に damage ダメージ＋HPが回復しない */
 const BUFFS = {
@@ -1181,7 +1191,8 @@ const BUFFS = {
   torch:   { name: "ライト", icon: "🔦", turns: 7, blocks: ["fog"] },
   suit:    { name: "提訴準備", icon: "📂", turns: 5, suit: { drop: 15, status: "bound" } }, // 証拠2
   shoe:    { name: "快晴の予約", icon: "👟", turns: 2, becomes: "sunny" }, // 靴飛ばしが表向きに着地したとき
-  sunny:   { name: "快晴", icon: "☀️", turns: 5, attack: 2, regen: 1, clears: ["fog"] }, // 天候。起こした人だけが強くなる
+  sunny:   { name: "快晴", icon: "☀️", turns: 5, attack: 2, regen: 1, clears: ["fog"], sky: true }, // 天候。起こした人だけが強くなる
+  rain:    { name: "大雨", icon: "☔", turns: 5, elements: { fire: -2, water: 2 }, cools: 3, sky: true }, // 天候。2人とも同じ効果を受ける
   proof:   { name: "弁護", icon: "⚖️", turns: 2, defense: 1 }, // 証拠を1枚だけで使ったとき
   lawyer:  { name: "弁護", icon: "⚖️", turns: 3, defense: 3 }, // ガベル＋証拠や、裁判を使ったとき（proof と両方効いていれば、足し算で＋4）
 };
@@ -1286,10 +1297,11 @@ const BLAST = { power: 12, inflict: { status: "heat", chance: 1, needsDamage: tr
    effect … 奇跡の効果。attack:防御できる攻撃 pierce:防御できない攻撃
             heal:自分を回復 catastrophe:お互いにダメージ＋手札破壊
             status:ダメージなしで状態異常だけを与える
+            weather:天候を変える（sky に BUFFS の名前を書く）
             mine:素材（MATERIALS）を1種類選んで、power の数だけ増やす
             hourglass:turns ターン前の自分のHPと、今のHPの差がダメージになる（防御できない）。差が0なら相手のHPが zeroHeal 回復
    inflict … 相手に与える状態異常（attack と、奇跡の attack・pierce・status につけられる）
-            status:種類 chance:確率（1で必ず） needsDamage:trueなら1以上のダメージが必要
+            status:種類 chance:確率（1で必ず） needsDamage:trueなら1以上のダメージが必要 worsen:熱のとき、最初から熱病になる確率
    canStack … 奇跡に true と書くと、＋カードのように武器に重ねられる（消費MPもかかる）
    hits    … 連続攻撃の回数（attack 用。書かなければ1回）。＋カードは1発ごとに足され、防御も1発ごとにカードを使う
    hitRate … 攻撃の命中率（attack 用。書かなければ必ず当たる。霧の命中率とは掛け算になる）
@@ -1375,6 +1387,7 @@ const CARDS = [
   // --- 反射・弾きの武器 ---
   { type: "attack", name: "鏡の聖剣",         element: "none", power: 10, rarity: 4, counter: "reflect" },
   { type: "attack", name: "ガードダガー",     element: "none", power: 3, rarity: 3, counter: "parry", parryRate: 0.5 },
+  { type: "attack", name: "とってもあったかい剣", element: "fire", power: 6, rarity: 3, inflict: { status: "heat", chance: 1, needsDamage: true } },
   { type: "attack", name: "カウンタースピア", element: "fire", power: 7, rarity: 3, counter: "half" },
   // --- 攻撃と防御の両方に使える武器 ---
   { type: "attack", name: "スパイクシールド", element: "none", power: 2,  guard: 6, rarity: 2, weight: 0.8 },
@@ -1509,6 +1522,8 @@ const CARDS = [
   { type: "miracle", name: "暗闇",           effect: "attack", element: "none", power: 3, mpCost: 6, rarity: 3, weight: 0.65, inflict: { status: "dark",   chance: 1,   needsDamage: true } },
   { type: "miracle", name: "濃霧",           effect: "attack", element: "none", power: 3, mpCost: 6, rarity: 3, weight: 0.65, inflict: { status: "fog",    chance: 1,   needsDamage: true } },
   // --- 素材を増やす奇跡 ---
+  { type: "miracle", name: "熱風",           effect: "status", element: "fire", power: 0, mpCost: 4, rarity: 3, weight: 0.65, inflict: { status: "heat", chance: 1, needsDamage: false, worsen: 0.2 } },
+  { type: "miracle", name: "雨乞い",         effect: "weather", element: "water", power: 0, sky: "rain", mpCost: 4, rarity: 2, weight: 0.8 },
   { type: "miracle", name: "採掘",           effect: "mine", element: "none", power: 1, mpCost: 3, rarity: 2, weight: 0.8 },
   // --- おまけ（図鑑の一番最後に載せたいので、ここに書く） ---
   { type: "guard", name: "浴衣", element: "none", power: 1, rarity: 1, weight: 0.5, flavor: "夏祭りとかできるやつ、防御には全く使えない、中古" },
@@ -1540,7 +1555,7 @@ const CROWD_LINES = {
   dark:      ["手札見えてないのにどうやって戦うんだ…", "{n}、だれか電気つけてあげてー！", "カンで選べ！ カンで！"],
   fog:       ["霧で何も見えないんですけどー！", "{n}、どっち向いてるの？", "これ、当たったら奇跡だね"],
   heat:      ["あっつ！！ 今のは熱い！", "{n}、爆弾持ってない？ 大丈夫？"],
-  fever:     ["風邪なのにお湯かけるから…！", "{n}、それはもう病院いこう！？"],
+  fever:     ["熱が上がりすぎだよー！", "{n}、それはもう病院いこう！？"],
   revive:    ["生きてたーーー！！", "{n}、しぶとい！ 最高！", "お会計しようとしてたのに！"],
   pass:      ["休憩？ お茶いれようか？", "{n}、サボってなーい？", "ためて、ためて……で、何を？"],
   unusual:   ["{n}、使う相手まちがえてない！？", "その発想はなかった！", "今の作戦、だれか説明して！"],
@@ -1551,6 +1566,7 @@ const CROWD_LINES = {
   bound:     ["つかまったー！！", "{n}、身動きとれてないよ！？", "これはもう、なすがまま…"],
   shoe:      ["あーした天気になーれ！", "表だ！ {n}、あしたは晴れるぞ！", "靴、片っぽどこ行った！？"],
   sunny:     ["いい天気〜！ 洗たく物ほさなきゃ！", "まぶしっ！ {n}、サングラス貸して！", "ピクニック日和だね！ 戦ってるけど！"],
+  rain:      ["うわっ、どしゃ降り！ 傘、傘！", "{n}、洗たく物とりこんだ！？", "火のカード、しけっちゃうよ！"],
   suit:      ["訴えられちゃうの！？", "{n}、わざとくらう気か…！？", "書類がそろったみたいだよ！"],
   rejected:  ["棄却されてるｗ", "{n}、元気すぎて負け！", "裁判長、きびしい〜！"],
   proof:     ["待った！ その証拠、見せて！", "{n}、ちゃんと調べてきたね！"],
@@ -1614,7 +1630,18 @@ function finalElement(cards) {
 // --- 持続効果（BUFFS）の計算 ---
 // 効いている持続効果の attack や defense を合計する
 const sumBuff = (fighter, key) => Object.keys(fighter.buffs).reduce((sum, buff) => sum + (BUFFS[buff][key] || 0), 0);
-// 天候は空に1つだけ。どちらかが、快晴か、その予約を持っているか？
+// 天候が大雨か？（試合が始まる前は state がない）
+const hasRain = () => Boolean(state) && [state.player, state.cpu].some((fighter) => "rain" in fighter.buffs);
+// 大雨で、この属性の攻撃力に足される数（火は−2、水は＋2、ほかは0）
+const rainPower = (element) => (hasRain() && BUFFS.rain.elements[element]) || 0;
+// key の状態異常を受けたら、何になるか？ 変わらないとき（免疫・大雨・もうかかっている）は null
+function nextStatus(fighter, key) {
+  const { cold, heat, fever } = fighter.status;
+  if (isImmune(fighter, key) || (STATUSES[key].hot && hasRain())) return null;
+  if (key === "heat" ? cold || heat : key === "cold" && heat) return isImmune(fighter, "fever") ? null : "fever";
+  return key in fighter.status || (fever && key === "cold") || (fever && key === "heat") ? null : key;
+}
+// 空が、快晴か、その予約で決まっているか？（大雨のときは、快晴を予約して上書きできる）
 const hasWeather = () => [state.player, state.cpu].some((fighter) => "shoe" in fighter.buffs || "sunny" in fighter.buffs);
 // 使っても手札に残る攻撃カードか？（靴飛ばしの1回目）
 const isReusable = (card) => card.type === "attack" && card.uses > 1;
@@ -1652,6 +1679,7 @@ const curableKeys = (fighter) => Object.keys(fighter.status).filter((key) => !ST
 // カードを自分に使ったあとに残る状態異常（万能薬とワクチンは治す）
 function statusAfterUse(fighter, card) {
   if (card.type === "cure") return incurableStatus(fighter);
+  if (card.sky === "rain") return Object.fromEntries(Object.entries(fighter.status).filter(([key]) => !STATUSES[key].hot)); // 大雨で冷める
   const cured = BUFFS[card.buff]?.blocks ?? [];
   return Object.fromEntries(Object.entries(fighter.status).filter(([key]) => !cured.includes(key)));
 }
@@ -1675,14 +1703,16 @@ function calcAttack(cards, attacker = null) {
   // 熱の間は、火属性の攻撃が強くなる
   const heat = attacker && element === "fire"
     ? Object.keys(attacker.status).reduce((sum, key) => sum + (STATUSES[key].fireBoost || 0), 0) : 0;
+  const rain = rainPower(element);
   return {
     boost,
     charge,
     heat,
+    rain,
     cards,
     blast: Boolean(blast),             // 爆粉の大爆発か
     element,
-    total: power + boost + charge + heat, // 1発ぶんのダメージ（＋カードや強化も含む）
+    total: Math.max(0, power + boost + charge + heat + rain), // 1発ぶんのダメージ（＋カードや強化も含む）
     hits: blast ? 1 : main.hits || 1,              // 連続攻撃の回数
     magic: main.type === "miracle",    // 奇跡は魔法攻撃、武器は物理攻撃
     pierce: main.effect === "pierce",  // 防具を貫通する攻撃
@@ -1862,6 +1892,7 @@ function canUseAsMain(fighter, card) {
   if (card.type === "craft") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand"); // 暗闇では手札が見えないので使えない。CPUは cpuCraft で使う
   if (isHealCard(card) && isHealBanned(fighter)) return false; // 副作用の間は、回復のカードを使えない
   if (card.effect === "hourglass" && hpGap(fighter, card) === null) return false; // 砂時計は、10ターンたつまで使えない
+  if (card.sky && fighter.isCpu && hasRain()) return false; // CPUは、大雨の間はもう雨乞いをしない
   if (card.type === "miracle") return fighter.mp >= card.mpCost;
   if (BUFFS[card.buff]?.suit) return canBuff(fighter, card); // 提訴は自分だけ。準備中は、もう1つ始められない
   if (card.type === "buff") return canBuff(fighter, card) || (!fighter.isCpu && canBuff(state.cpu, card));
@@ -1907,11 +1938,11 @@ const hourglassText = (fighter, card) => hpGap(fighter, card) === null
   : `${card.turns}ターン前のHP：${pastHp(fighter, card.turns)} ／ 今の差：${hpGap(fighter, card)}`;
 
 // 使う相手を選べるカードか？（大噴火は全員に効き、採掘は自分にだけ、砂時計と裁判は相手にだけ効くので、選ばない）
-const needsTarget = (card) => !["catastrophe", "mine", "hourglass", "trial"].includes(card.effect) && !BUFFS[card.buff]?.suit;
+const needsTarget = (card) => !["catastrophe", "mine", "hourglass", "trial", "weather"].includes(card.effect) && !BUFFS[card.buff]?.suit;
 
 // ふつうに使うときの相手。回復などは自分（self）、攻撃などは相手（foe）
 const usualTarget = (card) =>
-  ["heal", "cure", "mp", "buff"].includes(card.type) || ["heal", "mine"].includes(card.effect) ? "self" : "foe";
+  ["heal", "cure", "mp", "buff"].includes(card.type) || ["heal", "mine", "weather"].includes(card.effect) ? "self" : "foe";
 
 // 治せる状態異常にかかっているか？
 const isSick = (fighter) => curableKeys(fighter).length > 0;
@@ -2317,6 +2348,16 @@ const ART = {
     at(52, 50, 1.02, -36, path("M-36 -20C-31 -26 -22 -26 -16 -22C-12 -13 -2 -13 3 -19L20 -3C33 0 41 5 41 15V19H-38C-40 4 -39 -9 -36 -20Z", "red"), path("M-38 4C-38 -8 -37 -14 -36 -20C-31 -26 -24 -25 -20 -23C-24 -12 -24 0 -20 18H-38Z", "#8f1420", FLAT),
       path("M24 -1C34 1 41 5 41 15V18H24C20 12 20 4 24 -1Z", "#fff4e6", 'stroke-width="2"'), path("M-40 16H42V21C42 26 39 27 35 27H-34C-39 27 -41 24 -40 16Z", "#ffffff"), line("M-32 21.500H36", "#c2c9d6", 2), path("M-14 12C-4 10 6 4 10 -4L14 0C10 10 0 16 -14 16Z", "#ffffff", FLAT),
       line("M3 -13L-2 -7M9 -8L4 -2M15 -3L10 3", "#ffffff", 3.4), cord("M2 -17C-2 -30 10 -32 8 -22C14 -32 20 -22 8 -18", "#ffffff", 2)) + sparkle(84, 40, .9),
+  大雨: rect(0, 0, 100, 100, "#3d5a78", 0, FLAT) + line("M14 58L8 78M30 60L22 88M48 60L41 82M64 60L56 90M82 58L75 80M92 66L87 84", "#9fd8ff", 4) + cloud(34, 34, 1.15, "#8fa3ba") + cloud(66, 38, 1.2, "#c3d0df") + drop(34, 86, .5) + drop(70, 82, .55),
+  // 雲に向かって、御幣（白い紙のついた棒）をふる
+  雨乞い: rect(0, 0, 100, 100, "#35506e", 0, FLAT) + line("M10 42L5 60M26 46L20 66M78 46L72 64M92 42L87 60M88 74L84 88M14 76L10 90", "#9fd8ff", 3.4) + cloud(28, 22, 1, "#8fa3ba") + cloud(68, 22, 1.15, "#c3d0df") +
+    cord("M50 94V42", "#b98348", 4) + path("M48 46L30 50L36 58L24 64L32 72L20 80L32 82L44 70L38 64L48 58Z", "#ffffff") + path("M52 46L70 50L64 58L76 64L68 72L80 80L68 82L56 70L62 64L52 58Z", "#ffffff") + ball(50, 42, 5.5, "gold") + drop(50, 22, .6),
+  // 湯気が立つ、赤く焼けた剣。つばには毛糸のマフラー
+  とってもあったかい剣: ball(50, 40, 34, "#ff9d2233", FLAT) + turn(32, sword({ w: 9, top: 6, blade: "fire", guard: "red", gw: 17, gem: "fire" }, line("M50 20C46 28 54 34 50 42C47 48 52 52 50 58", "#fff6b8", 3)), cord("M36 62C44 70 56 70 64 62", "#ff92ba", 6), cord("M62 64L70 78", "#ff92ba", 5)) +
+    steam(22, 46, .8) + steam(84, 56, .7) + flame(22, 92, .6, -8) + flame(82, 92, .5, 10),
+  // 熱い空気のうずまき
+  熱風: rect(0, 0, 100, 100, "#5a1a16", 0, FLAT) + ball(50, 54, 40, "#ff7a2230", FLAT) + cord("M14 26C32 12 74 10 86 22C92 32 60 38 26 34", "#ffcf5a", 7) + cord("M24 46C42 54 76 50 78 42", "#ff9d22", 7) + cord("M32 60C46 68 70 64 70 56", "#f2662a", 6) + cord("M42 74C50 80 62 76 62 70", "#df3314", 5.5) + cord("M50 86L55 92", "#df3314", 4.5) +
+    flame(16, 88, .6, -14) + flame(84, 86, .7, 12) + sparkle(88, 50, .6, "#ffe08a") + sparkle(12, 56, .5, "#ffe08a"),
   快晴: rect(0, 0, 100, 100, "#63bdf2", 0, FLAT) + Array.from({ length: 12 }, (_, i) => turn(i * 30, path(i % 2 ? "M45 20L50 6L55 20Z" : "M43 20L50 0L57 20Z", "#ffb01f", FLAT))).join("") + ball(50, 50, 25, "#ffd23e") + ball(42, 47, 3, "#7a3c00", FLAT) + ball(58, 47, 3, "#7a3c00", FLAT) + line("M40 56C44 64 56 64 60 56", "#7a3c00", 3.4) + ball(36, 55, 4, "#ff9a6b", FLAT) + ball(64, 55, 4, "#ff9a6b", FLAT) +
     path("M60 88C60 80 70 78 73 83C78 74 92 77 92 86C100 86 100 96 92 96H66C59 96 57 91 60 88Z", "#ffffffee", FLAT),
   白刃取り: path("M50 0L59 14V70H41V14Z", "steel") + line("M50 10V66", "#ffffffcc", 3) + rect(32, 68, 36, 8, "gold", 3) + rect(45, 76, 10, 20, "#5a3418", 3) +
@@ -2543,7 +2584,7 @@ async function takeTurn(side) {
     // カードの効果で決着したら、状態異常のダメージは受けない
     if (!state.result && action.kind === "use") await sufferStatus(me, "useDamage", oldStatuses);
     if (!state.result) await sufferStatus(me, "turnEndDamage");
-    if (!state.result) await sufferFever(me, oldStatuses);
+
     if (!state.result) await sufferSide(me);
     if (!state.result) {
       const isHeated = "heat" in me.status;
@@ -2637,14 +2678,34 @@ async function changeWeather(me) {
   me.buffs[key].turns--;
   if (me.buffs[key].turns > 0) return;
   delete me.buffs[key];
-  const weather = BUFFS[key].becomes;
-  const { name, icon, turns, attack, regen, clears } = BUFFS[weather];
+  await startWeather(me, BUFFS[key].becomes);
+}
+
+// 天候を変える。空に1つだけなので、前の天候は消える（快晴の予約は残る）
+async function startWeather(me, weather) {
+  const { name, icon, turns, attack, regen, elements, cools, clears = [] } = BUFFS[weather];
+  const fighters = [state.player, state.cpu];
+  const isSame = fighters.some((fighter) => weather in fighter.buffs);
+  for (const fighter of fighters) {
+    for (const key of Object.keys(fighter.buffs).filter((buff) => BUFFS[buff].sky)) {
+      delete fighter.buffs[key];
+      if (key !== weather) addLog(`${fighter.name}の${BUFFS[key].icon}${BUFFS[key].name}は終わった`);
+    }
+  }
   me.buffs[weather] = { turns };
-  addLog(`${icon} 空が晴れ渡った！ ${me.name}の${name}！ ${turns}ターンの間、攻撃力＋${attack}、ターンの最初にHPが${regen}回復`, "miracle");
-  playCutIn(`${me.name}が空を晴らした！`, `${pictureHtml(name, "water")}${icon}${name}！`, `grand ${weather}`);
+  if (isSame) { // もう同じ天候なら、長さが戻るだけ
+    addLog(`${icon} ${name}がまだ続く！（残り${turns}ターン）`, "miracle");
+    playSound(weather);
+    return;
+  }
+  const isRain = weather === "rain";
+  addLog(isRain ? `${icon} ${name}が降り出した！ ${turns}ターンの間、${elementsText(elements)}（お互い）`
+    : `${icon} 空が晴れ渡った！ ${me.name}の${name}！ ${turns}ターンの間、攻撃力＋${attack}、ターンの最初にHPが${regen}回復`, "miracle");
+  playCutIn(`${me.name}が${isRain ? "雨を呼んだ" : "空を晴らした"}！`, `${pictureHtml(name, "water")}${icon}${name}！`, `grand ${weather}`);
   playSound(weather);
   noteCrowd(weather, me);
-  for (const fighter of [state.player, state.cpu]) {
+  for (const fighter of fighters) {
+    if (cools) coolDown(fighter, cools);
     for (const status of clears.filter((s) => s in fighter.status)) {
       delete fighter.status[status];
       addLog(`${icon} 霧が晴れ渡った！ ${fighter.name}の${statusLabel(status)}が消えた`, "heal");
@@ -2653,6 +2714,19 @@ async function changeWeather(me) {
   render();
   await sleep(CONFIG.grandCutInDelay);
 }
+
+// 大雨で、熱と熱病が冷める。熱病は turns ターンの風邪に戻る（熱の爆発は起きない）
+function coolDown(fighter, turns) {
+  const { heat, fever } = fighter.status;
+  delete fighter.status.heat;
+  delete fighter.status.fever;
+  if (heat) addLog(`☔ 雨で冷えて、${fighter.name}の${statusLabel("heat")}がさめた！`, "heal");
+  if (!fever) return;
+  fighter.status.cold = turns;
+  addLog(`☔ 雨で冷えて、${fighter.name}の${statusLabel("fever")}が${statusLabel("cold")}に戻った（あと${turns}ターン）`, "heal");
+}
+// 例：「🔥火の攻撃−2・💧水の攻撃＋2」
+const elementsText = (elements) => Object.entries(elements).map(([key, power]) => `${elementLabel(key)}の攻撃${power > 0 ? "＋" : "−"}${Math.abs(power)}`).join("・");
 
 // 快晴の間は、自分のターンの最初にHPが少し回復する
 function enjoySun(me) {
@@ -2716,20 +2790,6 @@ async function sufferStatus(fighter, kind, targets = Object.keys(fighter.status)
   }
 }
 
-// 熱病のダメージ。火属性の魔法と同じように、防具で防げる
-async function sufferFever(me, targets) {
-  const { icon, name, magicDamage } = STATUSES.fever;
-  if (!targets.includes("fever") || !("fever" in me.status)) return;
-  const card = { type: "miracle", effect: "attack", name, icon, element: "fire", power: magicDamage };
-  const attack = { ...calcAttack([card]), step: 1, steps: 1, selfHit: true };
-  clearStage();
-  addLog(`${me.name}は${icon}${name}にうなされている！ ${elementLabel("fire")}属性の魔法${magicDamage}ダメージ`, "damage");
-  render();
-  await sleep(CONFIG.cpuDelay);
-  applyHit(me, me, attack, await chooseGuards(me, attack));
-  await checkWinner();
-}
-
 // 熱が切れたときの爆発。爆薬の半分（切り捨て）と、持っている爆弾やダイナマイトの分のダメージ。防御できない
 async function explodeHeat(me) {
   const bombs = me.hand.filter((card) => card.explosive);
@@ -2766,7 +2826,7 @@ function countDownStatus(fighter, targets = Object.keys(fighter.status)) {
     fighter.status[key]--;
     if (fighter.status[key] <= 0) {
       delete fighter.status[key];
-      if (key === "fever") {
+      if (key === "fever" && fighter.coldTurns > 0) { // 風邪から悪化した熱病は、残りの風邪に戻る
         fighter.status.cold = fighter.coldTurns;
         addLog(`${fighter.name}の${statusLabel(key)}がおさまって、${statusLabel("cold")}に戻った（あと${fighter.coldTurns}ターン）`);
         continue;
@@ -2856,11 +2916,16 @@ function shuffle(list) {
 // caster は状態異常にしようとしている人（好調なら、成功しやすくなる）
 function tryInflict(target, card, damageAmount, caster = null) {
   if (!card.inflict || target.hp <= 0) return;
-  const { status: key, chance: rate, needsDamage } = card.inflict;
+  const { status: key, chance: rate, needsDamage, worsen } = card.inflict;
   if (needsDamage && damageAmount <= 0) return;
 
   const status = STATUSES[key];
   const label = statusLabel(key);
+  if (status.hot && hasRain()) {
+    addLog(`☔ 大雨で冷えているので、${target.name}は${label}にならない！`, "heal");
+    showPopup(target, "☔ひんやり", "guard");
+    return;
+  }
   if (isImmune(target, key)) {
     const { icon, name } = BUFFS[Object.keys(target.buffs).find((buff) => BUFFS[buff].blocks?.includes(key))];
     addLog(`${icon} ${target.name}は${name}があるので、${label}にならない！`, "heal");
@@ -2879,20 +2944,28 @@ function tryInflict(target, card, damageAmount, caster = null) {
     // すでにかかっていたら、残りが長いほうにする（ダメージは重ならない）
     turns = Math.max(turns, target.status[key] || 0);
   }
-  // 風邪と熱が重なると、悪化して熱病になる。もう熱病なら、残りターンだけを長いほうにする
+  // 熱のときにまた熱を受けるか、風邪と熱が重なると、悪化して熱病になる。もう熱病なら、残りターンだけを長いほうにする
   const { cold, heat, fever } = target.status;
-  if ((key === "heat" && cold) || (key === "cold" && heat) || (fever && ["cold", "heat"].includes(key))) {
+  const isHeat = key === "heat";
+  let isWorse = isHeat ? cold || heat || fever : key === "cold" && (heat || fever);
+  let reason = cold || key === "cold" ? `${statusLabel("cold")}と${statusLabel("heat")}が重なって悪化！` : `${statusLabel("heat")}がさらに上がって悪化！`;
+  if (isImmune(target, "fever")) isWorse = false;
+  else if (!isWorse && worsen && chance(caster ? spendLuck(caster, worsen) : worsen)) { // 熱風は、いきなり熱病にすることがある
+    isWorse = true;
+    reason = "いきなり高熱が出た！";
+  }
+  if (isWorse) {
     target.coldTurns = Math.max(key === "cold" ? turns : 0, cold || 0, fever ? target.coldTurns : 0);
     delete target.status.cold;
     delete target.status.heat;
-    if (!fever || key === "heat") target.status.fever = STATUSES.fever.turns[1];
+    if (!fever || isHeat) target.status.fever = STATUSES.fever.turns[1];
     if (fever) {
-      addLog(`${target.name}の${statusLabel("fever")}が長引いた…`, "damage");
+      addLog(`${target.name}の${statusLabel("fever")}が長引いた…（あと${target.status.fever}ターン）`, "damage");
       return;
     }
     showCutIn(target, "fever");
     noteCrowd("fever", target);
-    addLog(`${statusLabel("cold")}と${statusLabel("heat")}が重なって悪化！ ${target.name}は${statusLabel("fever")}になった！（あと${target.status.fever}ターン）`, "damage");
+    addLog(`${reason} ${target.name}は${statusLabel("fever")}になった！（あと${target.status.fever}ターン）`, "damage");
     return;
   }
   // 手札が見えなくなるときは、並び順の記憶で中身が分からないように混ぜる
@@ -2982,7 +3055,7 @@ async function performAction(me, foe, action) {
   }
   const sound = mealHeal || card.effect === "heal" ? "heal"
     : card.delay ? "water" // カップ麺にお湯を注ぐ音
-    : { heal: "heal", cure: "cure", mp: "mp", buff: "buff" }[card.type] ?? { mine: "mine", status: "magic", catastrophe: "explode", hourglass: "heal", trial: "magic" }[card.effect];
+    : { heal: "heal", cure: "cure", mp: "mp", buff: "buff" }[card.type] ?? { mine: "mine", status: "magic", weather: "magic", catastrophe: "explode", hourglass: "heal", trial: "magic" }[card.effect];
   if (sound) playSound(sound); // 攻撃の音は resolveAttack で鳴らす
 
   if (card.blessing && target === me) {
@@ -3217,6 +3290,9 @@ async function performMiracle(me, foe, card, target, material) {
   } else if (card.effect === "status") {
     addLog(`${me.name}の${cardLabel(card)}！`, "miracle");
     tryInflict(target, card, 0, me);
+  } else if (card.effect === "weather") {
+    addLog(`${me.name}の${cardLabel(card)}！`, "miracle");
+    await startWeather(me, card.sky);
   } else if (card.effect === "catastrophe") {
     addLog(`${me.name}の${cardLabel(card)}！ お互いに${card.power}ダメージ`, "damage");
     await sleep(playWait("playDelay"));
@@ -3232,6 +3308,8 @@ async function performMiracle(me, foe, card, target, material) {
 }
 
 // 爆発する攻撃か？（爆粉の大爆発・ダイナマイト・爆弾を重ねた武器）
+// 大爆発の熱と、武器の熱が両方あるか？（1回の攻撃で2回熱になって、すぐ熱病にならないように、1回と数える）
+const isSameHeat = (attack) => attack.blast && attack.cards[0].inflict?.status === BLAST.inflict.status;
 const isExplosion = (attack) => attack.blast || attack.cards.some((card) => card.explosive);
 
 // 攻撃するときの効果音。カードに書いてあればその音、なければ属性の音
@@ -3250,6 +3328,7 @@ async function resolveAttack(me, foe, attack) {
     me.charge = 0; // 外れても、防がれてもなくなる
   }
   if (attack.heat > 0) addLog(`${STATUSES.heat.icon} 熱の力で、火属性の攻撃力＋${attack.heat}！`, "miracle");
+  if (attack.rain) addLog(`☔ 大雨の${attack.rain > 0 ? "力" : "せい"}で、${elementLabel(attack.element)}属性の攻撃力${attack.rain > 0 ? "＋" : "−"}${Math.abs(attack.rain)}！`, "miracle");
   if (attack.boost > 0) addLog(`${Object.keys(me.buffs).filter((key) => BUFFS[key].attack).map((key) => BUFFS[key].icon + BUFFS[key].name).join("と")}の力で、攻撃力＋${attack.boost}！`, "miracle");
   if (attack.blast) addLog("🎆 爆粉に火がついて大爆発！", "miracle");
   else if (attack.element !== main.element) addLog(`＋カードの力で、${elementLabel(attack.element)}属性の攻撃に変わった！`, "miracle");
@@ -3420,7 +3499,7 @@ function applyHit(me, foe, attack, guards) {
     noteCrowd("counter", foe);
     playSound("reflect");
     damage(me, dealt);
-    tryInflict(me, main, dealt, foe); // 状態異常も、そのまま跳ね返る
+    if (!isSameHeat(attack)) tryInflict(me, main, dealt, foe); // 状態異常も、そのまま跳ね返る
     if (attack.blast) tryInflict(me, BLAST, dealt, foe);
     return 0;
   }
@@ -3461,7 +3540,7 @@ function applyHit(me, foe, attack, guards) {
     showPopup(foe, "0（ガード！）", "guard");
     playSound("guard");
   }
-  tryInflict(foe, main, amount, me); // 状態異常はメインのカードで決まる
+  if (!isSameHeat(attack)) tryInflict(foe, main, amount, me); // 状態異常はメインのカードで決まる
   if (attack.blast) tryInflict(foe, BLAST, amount, me);
   return amount;
 }
@@ -3624,7 +3703,7 @@ function craftScore(me, foe, option) {
   }
   if (result.buff) return BUFFS[result.buff].blocks?.some((key) => key in me.status) ? 8 : 1; // 今の状態異常が治るときだけ作る
   if (result.blastPowder) return me.hand.some((c) => c.spark) ? 8 : 0;
-  if (result.inflict?.status === "heat" && "cold" in foe.status) return 10; // 風邪の相手を熱病にできる
+  if (result.inflict?.status === "heat" && nextStatus(foe, "heat") === "fever") return 10; // 風邪や熱の相手を熱病にできる
   const used = partner ? [cardValue(card), cardValue(partner)] : [cardValue(card)];
   // 2枚使っても、次に1枚多く引けるので、弱いほうのカードは安く数える
   return cardValue(result) - Math.max(...used) - (partner ? Math.min(...used) * 0.25 : 0);
@@ -3737,6 +3816,8 @@ const CPU = {
   mpRate: 0.4,       // MP不足の奇跡があるとき、MP回復を使う確率
   inflictRate: 0.5,  // 相手がまだかかっていない状態異常を狙う確率
   shoeRate: 0.5,     // 天候の予約がないとき、靴飛ばしを使う確率
+  rainMin: 4,        // 雨乞いは、得の点数（rainScore）がこれ以上のときに使う
+  rainRate: 0.6,     // そのときに、雨乞いを使う確率
   suitRate: 0.6,     // HPに余裕があるとき、証拠2で提訴の準備をする確率
   catchRate: { easy: 0.3, normal: 0.7, hard: 1 }, // 白刃取りできるときに、する確率
   proofRate: 0.4,    // ガベルを持っていないとき、証拠を1枚だけで使う確率
@@ -3838,7 +3919,7 @@ function normalAction(me, foe) {
   // 状態異常の奇跡はダメージ目的では選ばず、curse として別に考える
   const miracle = (effect) => strongest(usableMiracles.filter((c) => c.effect === effect && !c.inflict));
   const curses = usableMiracles.filter((c) => c.inflict);
-  const isNewStatus = (c) => c.inflict && !(c.inflict.status in foe.status) && !isImmune(foe, c.inflict.status); // 相手がまだかかっていない
+  const isNewStatus = (c) => c.inflict && nextStatus(foe, c.inflict.status) !== null; // かけると、相手が新しい状態異常になる（悪化もふくむ）
   const cure = ofType("cure").find((c) => canUseAsMain(me, c));
   const statusDamage = calcTurnDamage(me);
 
@@ -3861,7 +3942,7 @@ function normalAction(me, foe) {
   const bestAttack = strongest(attacks);
   // ＋カードは連続攻撃の1発ごとに足されるので、回数をかけて合計を出す
   const magic = affordableMagic(me);
-  const canKill = (extras) => strongest(attacks.filter((c) => (sumPower([c, ...(c.noPlus ? [] : extras)]) + weaponBoost) * (c.hits || 1) >= foeHp));
+  const canKill = (extras) => strongest(attacks.filter((c) => (sumPower([c, ...(c.noPlus ? [] : extras)]) + weaponBoost + rainPower(finalElement([c, ...(c.noPlus ? [] : extras)]))) * (c.hits || 1) >= foeHp));
   if (canKill(pluses)) return use(canKill(pluses), ...orderPluses(canKill(pluses), pluses));
   const magicKiller = canKill([...pluses, ...magic]);
   if (magicKiller) return use(magicKiller, ...orderPluses(magicKiller, pluses), ...magic);
@@ -3882,7 +3963,8 @@ function normalAction(me, foe) {
   const vaccineCures = vaccine && BUFFS.vaccine.blocks.some((key) => key in me.status); // ワクチンで治るか
   if (cure && me.hp <= statusDamage) return use(cure);
   if (vaccineCures && (me.hp <= statusDamage || (me.hp > CPU.dangerHp && chance(CPU.cureRate)))) return use(vaccine);
-  if (cure && "poison" in me.status && me.hp > CPU.dangerHp) return use(cure);
+  const isUrgentSick = ["poison", "heat", "fever"].some((key) => key in me.status); // 毎ターンダメージを受ける状態異常
+  if (cure && isUrgentSick && me.hp > CPU.dangerHp) return use(cure);
   if (me.hp <= CPU.dangerHp) {
     const best = strongest(lifeMiracle ? [...heals, lifeMiracle] : heals);
     if (best) return use(best);
@@ -3890,7 +3972,7 @@ function normalAction(me, foe) {
     const heal = weakest(heals) || lifeMiracle; // まだ余裕があるので小さい回復から使う
     if (heal) return use(heal);
   }
-  if (cure && ("poison" in me.status || chance(CPU.cureRate))) return use(cure);
+  if (cure && (isUrgentSick || chance(CPU.cureRate))) return use(cure);
   const torch = ofType("buff").find((c) => c.buff === "torch");
   if (torch && "fog" in me.status && !shouldAllowRest(me) && chance(CPU.cureRate)) return use(torch);
   // 最後に捨てるカード（＋カード → 防具 → その他の順）
@@ -3908,6 +3990,8 @@ function normalAction(me, foe) {
   const mining = miracle("mine");
   if (mining && chance(CPU.mineRate)) return use(mining);
   if (vaccine && !("vaccine" in me.buffs) && chance(CPU.vaccineRate)) return use(vaccine);
+  const rainDance = usableMiracles.find((c) => c.sky);
+  if (rainDance && rainScore(me, foe) >= CPU.rainMin && chance(CPU.rainRate)) return use(rainDance);
   const shoe = ofType("attack").find((c) => c.weather && canUseAsMain(me, c));
   if (shoe && !hasWeather() && chance(CPU.shoeRate)) return use(shoe);
   const suit = ofType("buff").find((c) => c.buff === "suit" && canUseAsMain(me, c));
@@ -3941,7 +4025,7 @@ function normalAction(me, foe) {
 
   // (6) 攻撃カードがないときは、使えるものを順番に探す
   const other = thunder || meteor || strongest(pluses) || strongest(heals) || meal || strongest(mpCards) || lifeMiracle
-    || curses.find(isNewStatus) || curses[0] || cure || vaccine || torch || proof || suit || gamble || catastrophe;
+    || curses.find(isNewStatus) || curses[0] || rainDance || cure || vaccine || torch || proof || suit || gamble || catastrophe;
   if (other) return use(other);
 
   // (7) 何もなければ1枚捨ててパス
@@ -4022,7 +4106,7 @@ const HARD = {
   // 反射や弾きの武器を、防御のために手元に残しておく価値
   keep: { reflect: 4, parry: 1, half: 2, nullify: 7 },
   // 状態異常を与える点数、治す点数（毒は長く続くので高い）
-  status: { bound: 0, cold: 12, poison: 13, dark: 8, fog: 9, heat: 5, fever: 14 },
+  status: { bound: 0, cold: 12, poison: 13, dark: 8, fog: 9, heat: 11, fever: 16 },
 };
 
 // 相手がその攻撃を防げる防具を、平均で何枚持っていそうか（count）と、その防具の平均の防御力（power）。
@@ -4080,9 +4164,18 @@ function forecastAttack(foe, foeHp, attack, hitRate) {
 function inflictScore(card, foe, hitChance) {
   if (!card.inflict) return 0;
   const { status, chance: rate, needsDamage } = card.inflict;
-  if (status in foe.status || isImmune(foe, status)) return 0;
-  const isWorse = (status === "heat" && "cold" in foe.status) || (status === "cold" && "heat" in foe.status); // 熱病になる
-  return HARD.status[isWorse ? "fever" : status] * rate * (needsDamage ? hitChance : 1);
+  const next = nextStatus(foe, status);
+  if (next === null) return 0;
+  const gain = HARD.status[next] - (next === "fever" && "heat" in foe.status ? HARD.status.heat / 2 : 0); // 熱から悪化するときは、熱の分を引く
+  return gain * rate * (needsDamage ? hitChance : 1);
+}
+
+// 大雨にすると、どれだけ得か。熱が冷める人、快晴が終わる人、手札の火と水の武器で決める
+function rainScore(me, foe) {
+  if (hasRain()) return 0;
+  const hot = (fighter) => Object.keys(fighter.status).filter((key) => STATUSES[key].hot).reduce((sum, key) => sum + HARD.status[key], 0);
+  const count = (element) => me.hand.filter((c) => c.type === "attack" && c.element === element).length;
+  return hot(me) - hot(foe) + (("sunny" in foe.buffs) - ("sunny" in me.buffs)) * HARD.weather + (count("water") - count("fire")) * 2;
 }
 
 // 回復の点数。自分のHPが少ないほど高くなる
@@ -4133,6 +4226,8 @@ function scoreAction(me, foe, cards) {
     score -= card.zeroHeal; // 差が0なら、相手を回復させてしまうだけ
   } else if (card.effect === "status") {
     score += inflictScore(card, foe, 1);
+  } else if (card.effect === "weather") {
+    score += rainScore(me, foe);
   } else if (card.effect === "catastrophe") {
     if (me.hp <= card.power) return -Infinity; // 自分が生き残れないなら使わない
     kill = forecastAttack(foe, foeHp, calcAttack(cards), 1).kill; // 防具で防がれることも考える
@@ -4215,8 +4310,8 @@ function hardGuards(me, attack) {
     const dealt = attack.lethal && counter === "reflect" ? HARD.killScore : defense.dealt;
     const { inflict } = attack.cards[0];
     let result = taken + (taken >= me.hp ? HARD.deathScore : 0);
-    if (inflict && counter !== "reflect" && counter !== "nullify" && !(inflict.status in me.status) && !isImmune(me, inflict.status) && (taken > 0 || !inflict.needsDamage)) {
-      result += HARD.status[inflict.status] * inflict.chance;
+    if (inflict && counter !== "reflect" && counter !== "nullify" && nextStatus(me, inflict.status) && (taken > 0 || !inflict.needsDamage)) {
+      result += HARD.status[nextStatus(me, inflict.status)] * inflict.chance;
     }
     if (counter === "parry") result *= 1 - luckyRate(me, cards[0].parryRate);
     if (inflict && counter === "reflect") result -= HARD.status[inflict.status] * inflict.chance;
@@ -4591,6 +4686,7 @@ function playCutIn(small, text, className = "") {
 
 function render() {
   document.body.classList.toggle("sunny", [state.player, state.cpu].some((fighter) => "sunny" in fighter.buffs));
+  document.body.classList.toggle("rainy", hasRain());
   renderStatus("player");
   renderStatus("cpu");
   $("cpuHand").innerHTML = `<span class="owner">🤖CPU ${levelLabel(state.cpu.level)}</span>` +
@@ -4656,7 +4752,7 @@ function buffText(key, turns, startHp, owner) {
   const { name, icon, attack, defense, side, luck, suit } = BUFFS[key];
   if (suit) return `${icon} ${name}中（残り${turns}ターン／使用時のHP：${startHp}）`;
   if (BUFFS[key].becomes) return `${icon} ${turns}ターン後に${BUFFS[BUFFS[key].becomes].name}`;
-  if (BUFFS[key].regen) return `${icon} ${name}中（発動者：${owner}・残り${turns}ターン）`;
+  if (BUFFS[key].sky) return `${icon} ${name}中（発動者：${owner}・残り${turns}ターン）`;
   if (luck) return `${icon}${name}（残り${turns}ターン）`;
   if (hasSide(key, turns)) return `${icon} ${name}中＋💀副作用（回復不可・毎ターン${side.damage}ダメ・残り${turns}ターン）`;
   return `${icon} ${name}中（${attack ? `攻+${attack}/防+${defense}・` : defense ? `防+${defense}・` : ""}残り${turns}ターン）`;
@@ -4807,6 +4903,7 @@ function powerText(card) {
     return gap === null ? "HPの差" : gap === 0 ? `相手のHP＋${card.zeroHeal}` : `攻撃 ${gap}`;
   }
   if (card.effect === "status") return "状態異常";
+  if (card.effect === "weather") return `${BUFFS[card.sky].name} ${BUFFS[card.sky].turns}ターン`;
   if (card.perWeapon && card.power === undefined) return `相手の武器×${card.perWeapon}`;
   if (card.counter === "nullify") return "完全無効";
   if (card.type === "guard") return `防御 ${card.power}`;
@@ -4905,6 +5002,7 @@ function shortPower(card) {
   }
   if (card.perWeapon) return `攻${settleCard(state.player, card).power}`;
   if (card.effect === "status") return STATUSES[card.inflict.status].name;
+  if (card.effect === "weather") return BUFFS[card.sky].name;
   if (card.counter === "nullify") return `無効${card.uses > 1 ? `×${card.uses}` : ""}`;
   if (card.type === "guard") return `守${card.power}${card.uses > 1 ? `×${card.uses}` : ""}`;
   if (card.type === "plus") return `+${card.power}`;
@@ -4967,8 +5065,10 @@ function keyPoints(card) {
   if (card.effect === "mine") points.push(`${Object.keys(MATERIALS).map(materialLabel).join("・")}から1つ選んで＋${card.power}`);
   if (card.inflict) {
     const { status, chance: rate, needsDamage } = card.inflict;
-    points.push(`${rate < 1 ? `${percentText(rate)}で` : needsDamage ? "当たると" : "必ず"}${statusLabel(status)}`);
+    points.push(`${rate < 1 ? `${percentText(rate)}で` : needsDamage ? "当たると" : "必ず"}${statusLabel(status)}${status === "heat" && !card.mealHeal ? `（重なると${STATUSES.fever.icon}）` : ""}`);
+    if (card.inflict.worsen) points.push(`${luckyText(state.player, card.inflict.worsen)}で最初から${statusLabel("fever")}`);
   }
+  if (card.effect === "weather") points.push(`お互い${elementsText(BUFFS[card.sky].elements).replaceAll("の攻撃", "")}`, "熱・熱病が冷める");
   if (card.blastPowder) {
     points.push(`武器に重ねると＋${card.power}`, `🔥火のカードと使うと${BLAST.power}ダメージ＋${STATUSES[BLAST.inflict.status].icon}`);
   } else if (card.type === "attack" || ["attack", "trial"].includes(card.effect)) {
@@ -5104,6 +5204,11 @@ function forecastAction(cards) {
   if (mealHealOf(state.player, main)) list.push(["heal", "🍜自分に使うとHP", `+${healAmount(state.player, main.mealHeal)}`]);
   if (main.luckyMiss) list.push(["heal", "👈自分に使って外れると", `${BUFFS.lucky.icon}${BUFFS.lucky.name}`]);
   if (main.weather && !hasWeather()) list.push(["heal", "👟表なら快晴を予約", luckyText(state.player, main.weather.chance)]);
+  if (main.effect === "weather") list.push(["heal", `${BUFFS[main.sky].icon}天候`, powerText(main)]);
+  if (main.effect === "status") {
+    const next = nextStatus(state.cpu, main.inflict.status);
+    list.push(next ? ["attack", "相手の状態", statusLabel(next)] : ["hp", "相手の状態", STATUSES[main.inflict.status].hot && hasRain() ? "☔で効かない" : "変わらない"]);
+  }
   if (main.recoil) list.push(["danger", "反動", main.recoil]);
   const ownBuff = BUFFS[main.selfBuff ?? comboBuffOf(cards) ?? (main.type === "buff" ? main.buff : "")];
   if (ownBuff?.suit) list.push(["hp", `${ownBuff.icon}${ownBuff.turns}ターン後に成立するHP`, state.player.hp > ownBuff.suit.drop ? `${state.player.hp - ownBuff.suit.drop}以下` : "なし（HP不足）"]);
@@ -5228,7 +5333,7 @@ function renderPanel() {
     const useDamage = calcStatusDamage(state.player, "useDamage");
     const hitRate = calcHitRate(state.player);
     const warnings = [];
-    if (useDamage) warnings.push(`風邪で${useDamage}ダメージ`);
+    if (useDamage) warnings.push(`${"fever" in state.player.status ? "熱病" : "風邪"}で${useDamage}ダメージ`);
     if (isHealBanned(state.player)) warnings.push(`副作用で${sideDamage(state.player)}ダメージ・回復不可`);
     if (hitRate < 1) warnings.push(`霧で命中${percentText(hitRate)}`);
     message = warnings.length ? `使うカードを選んでください（${warnings.join("・")}）` : "あなたのターン：使うカードを選んでください";
@@ -5250,7 +5355,7 @@ function renderPanel() {
       message = `🎆 ${cardLabels(selected)}：大爆発！ 当たると${statusLabel(BLAST.inflict.status)}`;
     } else if (selected.length > 1) {
       // 3枚以上は長くなるので、名前を省いてイラストだけにする
-      message = selected.map((c) => `${selected.length > 2 ? "" : `${cardLabel(c)} `}${c.power ?? c.comboPower}`).join(" ＋ ") + (main.type === "attack" && state.player.charge ? ` ＋ 🔥 ${state.player.charge}` : "") + (main.type === "attack" && calcAttack(selected, state.player).heat ? ` ＋ 🥵 ${calcAttack(selected, state.player).heat}` : "") + (main.type === "attack" && sumBuff(state.player, "attack") ? ` ＋ 🧪 ${sumBuff(state.player, "attack")}` : "") + (main.hits ? "（1発ぶん）" : "");
+      message = selected.map((c) => `${selected.length > 2 ? "" : `${cardLabel(c)} `}${c.power ?? c.comboPower}`).join(" ＋ ") + (main.type === "attack" && state.player.charge ? ` ＋ 🔥 ${state.player.charge}` : "") + (main.type === "attack" && calcAttack(selected, state.player).heat ? ` ＋ 🥵 ${calcAttack(selected, state.player).heat}` : "") + (main.type === "attack" && sumBuff(state.player, "attack") ? ` ＋ 🧪 ${sumBuff(state.player, "attack")}` : "") + (main.type === "attack" && calcAttack(selected, state.player).rain ? ` ${calcAttack(selected, state.player).rain > 0 ? "＋" : "−"} ☔ ${Math.abs(calcAttack(selected, state.player).rain)}` : "") + (main.hits ? "（1発ぶん）" : "");
     } else if (main.perWeapon) {
       message = `（${trialText(settleCard(state.player, main))}）`;
     } else if (forecast.length === 0) {
@@ -5385,7 +5490,9 @@ function statusEffectText(key) {
   if (s.hidesFoeHp) texts.push("相手のHPが見えなくなる");
   if (s.fireBoost) texts.push(`自分の火属性の攻撃力が、1発ごとに＋${s.fireBoost}される`);
   if (s.perExplosive) texts.push(`切れたときに爆発し、持っている${materialLabel("powder")}の数の半分（切り捨て）のダメージを受ける。${CARDS.filter((card) => card.explosive).map(cardLabel).join("や")}を持っていると、1枚ごとに${s.perExplosive}ダメージ増えて、そのカードは消える（爆発は防御できない。${materialLabel("powder")}は減らない）`);
-  if (s.magicDamage) texts.push(`${statusLabel("cold")}と${statusLabel("heat")}が重なると、この状態に悪化する。自分のターンが終わるたびに、火属性の魔法${s.magicDamage}ダメージを受ける（防具で防げる）。終わると${statusLabel("cold")}に戻る`);
+  if (key === "heat") texts.push(`この状態でまた${statusLabel("heat")}を受けるか、${statusLabel("cold")}と重なると、悪化して${statusLabel("fever")}になる`);
+  if (key === "fever") texts.push(`${statusLabel("cold")}から悪化したときは、終わると残りの${statusLabel("cold")}に戻る`);
+  if (s.hot) texts.push(`${BUFFS.rain.icon}${BUFFS.rain.name}になると${key === "fever" ? `、${BUFFS.rain.cools}ターンの${statusLabel("cold")}に戻る` : "冷めて治る"}。${BUFFS.rain.name}の間は、新しくかからない`);
   let period = "治すまで続く";
   if (s.turns) period = (s.turns[0] === s.turns[1] ? s.turns[0] : s.turns.join("〜")) + "ターン続く";
   return `${texts.join("。")}。${period}`;
@@ -5395,6 +5502,12 @@ function statusEffectText(key) {
 function weatherText() {
   const { icon, name, turns, attack, regen, clears } = BUFFS.sunny;
   return `<b>${icon}${name}</b>になる。起こした人だけ、自分の${turns}ターンの間、すべての攻撃の攻撃力が＋${attack}され（連続攻撃は1発ごと）、自分のターンの最初に毎回HPが${regen}回復する（副作用で回復できない間は回復しない）。${name}になった瞬間、2人の${clears.map(statusLabel).join("・")}が消える。`;
+}
+
+// 大雨の説明文（図鑑とルール説明で使う）
+function rainText() {
+  const { icon, name, turns, elements, cools } = BUFFS.rain;
+  return `${turns}ターンの間、天候が<b>${icon}${name}</b>になる（使った人のターンで数える）。お互いに、${elementsText(elements)}（連続攻撃は1発ごと。0より小さくはならない）。${name}になった瞬間、お互いの${statusLabel("heat")}は治り、${statusLabel("fever")}は${cools}ターンの${statusLabel("cold")}に戻る。${name}の間は、${statusLabel("heat")}にも${statusLabel("fever")}にも新しくかからない。`;
 }
 
 // 持続効果の説明文を BUFFS の数字から作る（図鑑とルール説明で使う）
@@ -5513,7 +5626,7 @@ function bookEffect(card) {
     if (card.bonus) texts.push(`防御に使うと、${bonusTexts(card.bonus).join("、")}。`);
   }
   if (card.uses) texts.push(card.weather ? `両足分で、合計${card.uses}回使える。1回目は手札に残り、${card.uses}回目でなくなる。` : `1回使っても壊れず、合計${card.uses}回使える。`);
-  if (card.weather) texts.push(`<br><b>【天気うらない】</b>使うたびに、${roundPercent(card.weather.chance)}の確率で靴が表向きに着地し、${BUFFS.shoe.turns}ターン後の自分のターンの最初に${weatherText()}外れても、防がれても判定する。快晴の間や、もう予約されているときは判定しない（相手の快晴や予約でも同じ）。`);
+  if (card.weather) texts.push(`<br><b>【天気うらない】</b>使うたびに、${roundPercent(card.weather.chance)}の確率で靴が表向きに着地し、${BUFFS.shoe.turns}ターン後の自分のターンの最初に${weatherText()}外れても、防がれても判定する。快晴の間や、もう予約されているときは判定しない（相手の快晴や予約でも同じ）。大雨の間は判定し、快晴になると大雨は終わる。`);
   if (card.type === "craft") {
     texts.push("使うとクラフト画面が開き、合成ができる。合成しても番は終わらず、続けて攻撃などができる。暗闇の間は使えない。作れるものがあるときは、カードが光る。<br>",
       "<b>【進化・合体】</b>手札のカードに素材を使って進化させるか、手札のカード2枚を合体させる（くわしくは「🔨 合成レシピ一覧」のタブ）。<br>",
@@ -5568,6 +5681,7 @@ function bookEffect(card) {
   }
   if (card.effect === "mine") texts.push(`${Object.keys(MATERIALS).map(materialLabel).join("・")}のどれか1つを選んで、自分の素材ストックを${card.power}増やす。`);
   if (card.effect === "status") texts.push("ダメージは与えない。防具では防げない。");
+  if (card.effect === "weather") texts.push(rainText(), SKY_NOTE());
 
   if (card.canStack) {
     texts.push(`武器（物理攻撃）に重ねると、＋カードと同じように攻撃力が${card.power}上がる（消費MPは同じ。攻撃の属性は変えない）。`);
@@ -5578,10 +5692,14 @@ function bookEffect(card) {
       : card.effect === "attack" ? "ダメージを防がれても、" : "";
     const probability = rate < 1 ? `${Math.round(rate * 100)}%の確率で` : needsDamage ? "" : "必ず";
     texts.push(`${condition}${probability}相手を${statusLabel(status)}にする（${statusEffectText(status)}）。`);
+    if (card.inflict.worsen) texts.push(`さらに${roundPercent(card.inflict.worsen)}の確率で、最初から${statusLabel("fever")}にする。`);
+    if (status === "heat") texts.push(`<br><b>【${statusLabel("fever")}】</b>${statusEffectText("fever")}。`);
   }
   if (isMagic) texts.push(card.once ? "※このカードは、奇跡だが1回使うとなくなる" : MIRACLE_NOTE);
   return texts.join("");
 }
+// 天候の決まり（図鑑とルール説明で使う）
+const SKY_NOTE = () => `天候は${BUFFS.sunny.icon}${BUFFS.sunny.name}と${BUFFS.rain.icon}${BUFFS.rain.name}のどちらか1つだけ。新しい天候になると、前の天候は終わる（${BUFFS.shoe.icon}${BUFFS.shoe.name}は消えない）。`;
 // 好調とチャージの説明（図鑑とルール説明で使う）
 const LUCKY_NOTE = () => `<b>✨好調</b>：自分に有利な確率が＋${roundPercent(BUFFS.lucky.luck)}される（命中率・弾く確率・運試し・不発弾・靴の表裏・状態異常にする確率。最大100%）。確率の判定を1回助けると切れる。使わなくても${BUFFS.lucky.turns}ターンで切れる。万能薬では消えない`;
 const CHARGE_NOTE = "<b>🔥攻撃力チャージ</b>：「次の攻撃＋◯」は、足し算でどんどんたまる。次に武器か奇跡で攻撃したときに全部使い、連続攻撃なら1発ごとに足される。外れてもなくなる。攻撃するまでは、ターンがたっても消えない";
@@ -5807,10 +5925,12 @@ function renderRules() {
       LUCKY_NOTE(),
       CHARGE_NOTE,
     ])}
-    <h3>${BUFFS.sunny.icon} 天候</h3>
+    <h3>${BUFFS.sunny.icon}${BUFFS.rain.icon} 天候</h3>
     ${list([
       `${CARDS.filter((card) => card.weather).map(cardLabel).join("・")}が表向きに着地すると、${BUFFS.shoe.turns}ターン後に${weatherText()}`,
-      "天候は1つだけ。快晴の間や、もう予約されているときは、どちらの人も新しく予約できない",
+      `${CARDS.filter((card) => card.sky).map(cardLabel).join("・")}を使うと、${rainText()}`,
+      SKY_NOTE(),
+      "快晴の間や、もう予約されているときは、どちらの人も新しく予約できない",
     ])}
     <h3>何ターンも続く雑貨</h3>
     ${list([
@@ -6028,6 +6148,12 @@ const SOUNDS = {
     [523, 659, 784, 1047, 1319].forEach((from, i) => playTone(ctx, output, { type: "triangle", from, at: at + i * 0.09, length: 1.3, volume: 0.3 }));
     [0.9, 1.05, 1.4, 1.55].forEach((wait) => playTone(ctx, output, { from: 2600, to: 3700, at: at + wait, length: 0.09, volume: 0.16 }));
   },
+  // 大雨になった：「ゴロゴロ…ザァァァー！」
+  rain(ctx, output, at) {
+    playNoise(ctx, output, { at, length: 0.9, cutoff: 220, to: 70, volume: 1 });
+    playNoise(ctx, output, { at: at + 0.35, length: 1.7, cutoff: 5200, to: 3200, band: true, volume: 0.7 });
+    [0.6, 0.8, 1.05, 1.2, 1.5].forEach((wait, i) => playTone(ctx, output, { from: 1500 + i * 130, to: 800, at: at + wait, length: 0.06, volume: 0.16 }));
+  },
   // 白刃取り：「パシィッ！ …キラーン！」
   catch(ctx, output, at) {
     playNoise(ctx, output, { at, length: 0.07, cutoff: 6000, volume: 1 });
@@ -6156,7 +6282,7 @@ setMuted(false);
    🧪 シミュレーション：手札やHPを自由に決めて、バトルを試すモード
    ========================================================= */
 // 最初からつけられる状態。lucky だけは BUFFS、ほかは STATUSES の名前
-const LAB_STATUS = ["lucky", "cold", "poison", "dark", "fog"];
+const LAB_STATUS = ["lucky", "cold", "poison", "dark", "fog", "heat", "fever"];
 
 /* おもしろ実験プリセット。1つ足すと、設定画面のボタンが増える。
      player / cpu … その人の設定。書かなかったものは、ふつうのバトルと同じ（手札がなければランダムに配る） */
@@ -6173,6 +6299,10 @@ const LAB_PRESETS = [
     name: "🖐️ 白刃取り＆法廷逆転実験", text: "鉄と金12個。弱い攻撃をつかみ取れ",
     player: { mp: 20, materials: { iron: 12, gold: 12, powder: CONFIG.startMaterial }, hand: ["証拠2", "砂時計", "鏡の聖剣"] },
     cpu: { hand: ["ガベル", "木の棒", "小石投げ", "小石投げ"] }, // キャッチできる、攻撃力3以下の武器
+  },
+  {
+    name: "☔ 天候＆高熱実験", text: "熱を重ねて熱病に。雨で冷やせる",
+    player: { mp: 20, hand: ["熱風", "とってもあったかい剣", "雨乞い", "水鉄砲", "靴飛ばし"] },
   },
 ];
 
@@ -6202,6 +6332,14 @@ function setUpFighter(fighter, { hp, mp, materials, status, hand }) {
   for (const key of status) {
     if (key === "lucky") fighter.buffs.lucky = { turns: BUFFS.lucky.turns };
     else fighter.status[key] = STATUSES[key].turns && Math.max(...STATUSES[key].turns); // null は、治すまで続く
+  }
+  // 熱病は、風邪や熱と同時にはかからない。風邪と熱を両方選んだときも、熱病にする
+  const { cold, heat, fever } = fighter.status;
+  if (fever || (cold && heat)) {
+    fighter.coldTurns = cold || 0;
+    fighter.status.fever = STATUSES.fever.turns[1];
+    delete fighter.status.cold;
+    delete fighter.status.heat;
   }
   if (hasStatusEffect(fighter, "hidesHand")) shuffle(fighter.hand); // 並び順で中身が分からないようにする
 }
@@ -6350,7 +6488,7 @@ function showScreen(id) {
   $("title").hidden = id !== "title";
   $("app").hidden = id !== "app";
   $("lab").hidden = id !== "lab";
-  if (id !== "app") document.body.classList.remove("sunny");
+  if (id !== "app") document.body.classList.remove("sunny", "rainy");
   window.scrollTo(0, 0);
 }
 
