@@ -2715,7 +2715,7 @@ async function landShoe(me, card) {
   }
   await sleep(playWait("playDelay"));
   const isFront = chance(spendLuck(me, card.weather.chance));
-  playSound(isFront ? "shoe" : "dud");
+  playSound(isFront ? "shoe" : "miss");
   if (!isFront) {
     addLog("👟 靴が裏向きに着地した… 天気は変わらない");
     showPopup(me, "👟裏…", "miss");
@@ -6385,10 +6385,15 @@ function prepareAudio() {
   return audio.ctx;
 }
 
+// 音で失敗しても、試合は止めない（何が起きたかは、ブラウザのコンソールに出す）
 function playSound(name) {
   if (audio.muted) return;
-  const ctx = prepareAudio();
-  if (ctx) SOUNDS[name](ctx, audio.master, ctx.currentTime + 0.01);
+  try {
+    const ctx = prepareAudio();
+    if (ctx) SOUNDS[name](ctx, audio.master, ctx.currentTime + 0.01);
+  } catch (error) {
+    console.error(`効果音「${name}」を鳴らせませんでした`, error);
+  }
 }
 
 function setMuted(muted) {
