@@ -524,6 +524,12 @@
   .card.can-craft { box-shadow: 0 0 9px 2px #ffd75e; }
   .card.can-craft:not(.drawn, .dim) { animation: can-craft 1.1s infinite alternate; }
   @keyframes can-craft { to { box-shadow: 0 0 16px 5px #ffe99a; filter: brightness(1.18); } }
+  /* ガベルを選んだときの証拠。キラキラ光って、一緒に使えることを知らせる */
+  .card.can-combo { animation: can-craft .7s infinite alternate; }
+  .card.can-combo::before, .card.can-combo::after { content: "✨"; position: absolute; z-index: 2; font-size: 18px; animation: twinkle .9s infinite alternate; pointer-events: none; }
+  .card.can-combo::before { top: 20px; left: -4px; }
+  .card.can-combo::after { right: -4px; bottom: 2px; animation-delay: .45s; }
+  @keyframes twinkle { from { opacity: .1; transform: scale(.5); } to { opacity: 1; transform: scale(1.2); } }
   .entry .recipe { font-weight: bold; color: #ffe08a; }
   #craftBody .chips { display: flex; flex-wrap: wrap; gap: 5px; font-size: 14px; }
   #craftDialog footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); font-weight: bold; }
@@ -574,6 +580,7 @@
   .ailment.vaccine { background: #1d7a5a; }
   .ailment.torch { background: #ffe27a; color: #2b2000; }
   .ailment.dope { background: #8a6410; }
+  .ailment:is(.proof, .lawyer) { background: #4b56a8; }
   .ailment.side { background: #4a0d14; color: #ff8f8f; box-shadow: inset 0 0 0 1px #ff5a5a; } /* 副作用が出ている間 */
   .side-text { color: #ff8f8f; }
   .ailment.meal { background: #8a5a1c; color: #fff; }
@@ -592,7 +599,9 @@
   .idea .idea-icon { flex: none; width: 56px; height: 56px; border: 3px solid var(--c); border-radius: 8px; transition: width .2s, height .2s; }
   .idea[open] .idea-icon { width: 96px; height: 96px; }
   .idea .idea-icon .art { border-radius: 5px; }
-  .idea .idea-text { margin: 0; padding: 2px 12px 12px; font-size: 15px; }
+  .idea .idea-text { margin: 0; padding: 2px 12px 8px; font-size: 15px; }
+  .idea .idea-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 2px 12px 8px; }
+  .idea .idea-stats b { padding: 1px 9px; border-radius: 6px; background: #39415a; font-size: 14px; }
   .idea small { display: block; font-size: 12px; font-weight: normal; color: var(--sub); }
 
   /* ルール説明 */
@@ -815,6 +824,7 @@
     .play-label { min-width: 66px; font-size: 11px; }
     .play-label b { font-size: 25px; }
     .play.cpu.attacking { --label: 150px; }
+    .ailment:is(.proof, .lawyer) { padding: 0 5px; font-size: 10px; line-height: 18px; white-space: nowrap; }
     #topbar button { padding: 2px 7px; font-size: 12px; }
     #topButtons { flex-direction: column; gap: 4px; }
     #bookList { grid-template-columns: 1fr; }
@@ -1041,6 +1051,8 @@ const BUFFS = {
   dope:    { name: "強化", icon: "🧪", turns: 10, attack: 2, defense: 4, side: { after: 6, damage: 3 } },
   lucky:   { name: "好調", icon: "✨", turns: 7, luck: 0.25 },
   torch:   { name: "ライト", icon: "🔦", turns: 7, blocks: ["fog"] },
+  proof:   { name: "弁護", icon: "⚖️", turns: 2, defense: 1 }, // 証拠を1枚だけで使ったとき
+  lawyer:  { name: "弁護", icon: "⚖️", turns: 3, defense: 3 }, // ガベル＋証拠や、裁判を使ったとき（proof と両方効いていれば、足し算で＋4）
 };
 
 // 素材ストック。カードではなく、数だけを fighter.materials に入れておく（クラフトと進化で使う予定）
@@ -1103,6 +1115,7 @@ const RECIPES = [
   { from: "炎の魔石",       with: WATER_PARTS,          to: "蒸気" },
   { from: "紅蓮の宝珠",     with: WATER_PARTS,          to: "蒸気" },
   { from: "蒸気",           cost: { powder: 5 },      to: "爆粉" },
+  { from: "ガベル",         with: ["証拠"],           to: "裁判" },
   { from: "天使の弓",       with: ["光輝の宝珠"],     to: "大天使の弓" },
   { from: "不発弾😋",       with: ["炎の魔石"],       explode: 10 },
 ];
@@ -1180,6 +1193,11 @@ const BLAST = { power: 12, inflict: { status: "heat", chance: 1, needsDamage: tr
    blessing … 攻撃に書くと、自分に使ったときはダメージの代わりに、chance の確率でHPが hp 回復し、状態異常が全部治る
    uses    … 防具に書くと、その回数だけ防御に使える（書かなければ1回）
    stone   … true と書いた＋カードは「魔石」になり、合成で無属性の武器や防具の属性を変えられる
+   comboOf … 「この名前の武器と一緒に使える」という印。一緒に使うと、攻撃力が comboPower 増える（1枚まで）
+   comboBuff … 武器に書くと、comboOf のカードと一緒に使ったとき、自分にこの持続効果（BUFFS の名前）がつく
+   perWeapon … 奇跡の effect: "trial" 用。相手の手札の物理武器1枚につき、この数のダメージになる
+   selfBuff … 使うと、自分にこの持続効果（BUFFS の名前）がつく
+   once    … 奇跡に true と書くと、使ったときに手札からなくなる
    delay   … heal に書くと、すぐには回復せず、自分のターンが delay 回あとに来たときに回復する
    図鑑の説明文は上の内容から自動で作られる。detail: "文章" を書くと、その文章に差しかわる
    flavor: "文章" を書くと、図鑑の説明の下に、ひとこととして付け足される。
@@ -1206,6 +1224,7 @@ const CARDS = [
   { type: "attack", name: "木の棒",   element: "wood", power: 3, rarity: 1, weight: 1.8, sound: "bat" },
   { type: "attack", name: "火の松明", element: "fire", power: 2, rarity: 1, weight: 1.8, spark: true },
   { type: "attack", name: "水鉄砲",   element: "water", power: 2, rarity: 1, weight: 1.8 },
+  { type: "attack", name: "ガベル",   element: "none", power: 3, rarity: 2, weight: 3, sound: "craft", comboBuff: "lawyer" },
   // --- 状態異常を与える攻撃 ---
   { type: "attack", name: "咳",         element: "none", power: 8, rarity: 2, inflict: { status: "cold",   chance: 1, needsDamage: true } },
   { type: "attack", name: "毒のナイフ", element: "wood", power: 3, rarity: 2, inflict: { status: "poison", chance: 1, needsDamage: true } },
@@ -1305,6 +1324,7 @@ const CARDS = [
   { type: "revive", name: "エリクサーの指輪", rarity: 4, revive: { hp: 15, mp: 15 } },
   { type: "buff", name: "予防ワクチン",     element: "none", rarity: 2, buff: "vaccine" },
   { type: "buff", name: "怪しい注射器",     element: "none", rarity: 4, weight: 0.8, buff: "dope" },
+  { type: "buff", name: "証拠",             element: "none", rarity: 2, weight: 3, buff: "proof", comboOf: "ガベル", comboPower: 2 },
   { type: "gamble", name: "運試し",         element: "none", rarity: 3 },
   { type: "craft", name: "合成・進化",      element: "none", rarity: 1, weight: 4, uses: 2 },
   // --- 合成でだけ手に入るカード（weight: 0 なので引けない） ---
@@ -1348,6 +1368,7 @@ const CARDS = [
   { type: "miracle", name: "回復魔法",     effect: "heal",        power: 15, mpCost: 12, rarity: 3, weight: 0.65 },
   { type: "miracle", name: "大噴火",       effect: "catastrophe", element: "none", power: 15, mpCost: 14, rarity: 4, spark: true },
   { type: "miracle", name: "砂時計",       effect: "hourglass", element: "none", turns: 10, zeroHeal: 5, mpCost: 12, rarity: 4 },
+  { type: "miracle", name: "裁判",         effect: "trial", element: "none", perWeapon: 2, selfBuff: "lawyer", mpCost: 5, rarity: 4, weight: 0, once: true }, // 合成だけで作れる
   // --- 状態異常を与える奇跡 ---
   { type: "miracle", name: "風邪",           effect: "attack", element: "none", power: 2, mpCost: 6, rarity: 3, weight: 0.65, inflict: { status: "cold",   chance: 0.7, needsDamage: false } },
   { type: "miracle", name: "ポイズンミスト", effect: "pierce",                  power: 1, mpCost: 5, rarity: 3, weight: 0.65,         inflict: { status: "poison", chance: 1,   needsDamage: false } },
@@ -1392,6 +1413,8 @@ const CROWD_LINES = {
   combo:     ["おおっ！エグいの入ったー！", "容赦なさすぎて草", "連続攻撃だー！ 目が追いつかない！", "まだ続くの！？"],
   vaccine:   ["えらい！ 手洗いもしてね！", "{n}、泣かずに打てたね！"],
   dope:      ["その注射、中身なに！？", "{n}の筋肉がヤバいことに！", "それ、あとで絶対くるやつ…"],
+  proof:     ["待った！ その証拠、見せて！", "{n}、ちゃんと調べてきたね！"],
+  lawyer:    ["静粛に！ 静粛に〜！", "異議あり！！", "{n}の弁護、かっこいい！"],
   torch:     ["まぶしっ！", "{n}、準備がいいねぇ！"],
   craft:     ["トンテンカン！ いい音だ！", "{n}、職人の顔してる！", "それ、うちのも直してくれない？"],
   side:      ["ほら、言わんこっちゃない！", "{n}、顔色やばいよ！？", "怪しいって書いてあったのに…"],
@@ -1408,13 +1431,16 @@ const CROWD_LINES = {
 /* =========================================================
    3. 計算だけをする関数（画面には触らない）
    ========================================================= */
-const sumPower = (cards) => cards.reduce((sum, card) => sum + card.power, 0);
+const sumPower = (cards) => cards.reduce((sum, card) => sum + (card.power ?? card.comboPower), 0); // 証拠は、ガベルに足される分（comboPower）を数える
 const sumMpCost = (cards) => cards.reduce((sum, card) => sum + (card.mpCost || 0) + (card.fuel?.mp || 0), 0);
 
 // 武器に重ねて攻撃力を上げられるカードか？（＋カードと、軽い奇跡）
 const isStackable = (card) => card.type === "plus" || Boolean(card.canStack || card.blastPowder);
+// ガベルと証拠のように、一緒に使うと特別な効果が出る組み合わせか？ 重ねられるのは1枚だけ
+const isCombo = ([main, card], cards = [main, card]) => Boolean(main && card?.comboOf) && card.comboOf === main.name && !cards.some((c) => c.comboOf && c !== card);
+const hasCombo = (cards) => cards.slice(1).some((card) => isCombo([cards[0], card]));
 // 今選んでいるカード（selected）に重ねられるか？ 大噴火は、爆粉があるときだけ重ねられる
-const canAdd = (card, selected) => isStackable(card) || (card.type === "miracle" && card.spark && selected.some((c) => c.blastPowder));
+const canAdd = (card, selected) => isStackable(card) || isCombo([selected[0], card], selected) || (card.type === "miracle" && card.spark && selected.some((c) => c.blastPowder));
 
 // 爆粉と、それに火をつけるカードの2枚を探す。そろっていなければ null
 function findBlast(cards) {
@@ -1704,10 +1730,17 @@ function hpGap(fighter, { turns }) {
 // exact … 強化やチャージを足さず、差とぴったり同じダメージにする印。ほかのカードは、そのまま返す
 function settleCard(fighter, card) {
   if (card.type === "plus") return { ...card, type: "attack", noKill: true }; // ＋カードだけで使うと、その攻撃力の武器になる（闇でも即死にはならない）
+  if (card.perWeapon && !card.exact) { // 裁判は、相手の手札の武器の枚数で攻撃力が決まる。0枚なら攻撃にはならず、弁護だけがつく
+    const weapons = countWeapons(fighter === state.player ? state.cpu : state.player);
+    return { ...card, effect: weapons > 0 ? "attack" : "trial", power: weapons * card.perWeapon, weapons, exact: true };
+  }
   if (card.effect !== "hourglass" || card.exact) return card;
   const gap = hpGap(fighter, card);
   return gap === null ? card : { ...card, effect: gap > 0 ? "pierce" : "hourglass", power: gap, exact: true };
 }
+// 手札にある物理武器（攻撃カード）の枚数。＋カードや奇跡は数えない
+const countWeapons = (fighter) => fighter.hand.filter((card) => card.type === "attack").length;
+const trialText = ({ weapons, power }) => `相手の手札の物理武器：${weapons}枚 → 予想ダメージ：${power}`;
 // カードの組のうち、先頭（メイン）だけを settleCard に通す。重ねた＋カードは、＋カードのままにする
 const settleCards = (fighter, [main, ...extras]) => [settleCard(fighter, main), ...extras];
 // 例：10ターン前のHP：30 ／ 今の差：18
@@ -1715,8 +1748,8 @@ const hourglassText = (fighter, card) => hpGap(fighter, card) === null
   ? `${card.turns}ターン前のHP：まだない（あと${card.turns - state.turnCount}ターン）`
   : `${card.turns}ターン前のHP：${pastHp(fighter, card.turns)} ／ 今の差：${hpGap(fighter, card)}`;
 
-// 使う相手を選べるカードか？（大噴火は全員に効き、採掘は自分にだけ、砂時計は相手にだけ効くので、選ばない）
-const needsTarget = (card) => !["catastrophe", "mine", "hourglass"].includes(card.effect);
+// 使う相手を選べるカードか？（大噴火は全員に効き、採掘は自分にだけ、砂時計と裁判は相手にだけ効くので、選ばない）
+const needsTarget = (card) => !["catastrophe", "mine", "hourglass", "trial"].includes(card.effect);
 
 // ふつうに使うときの相手。回復などは自分（self）、攻撃などは相手（foe）
 const usualTarget = (card) =>
@@ -2109,6 +2142,17 @@ const ART = {
   不思議な白米: steam(36, 28, .75) + steam(52, 24, .8) + steam(67, 28, .75) + path("M20 54C16 42 26 38 30 36C34 27 44 28 48 27C56 24 64 30 68 34C78 36 84 44 80 54Z", "#ffffff") +
     line("M33 44L38 42M46 36L51 37M60 41L65 43M44 47L49 46M57 49L62 48M70 47L73 48", "#b9c2d6", 2.6) + path("M12 52H88C88 70 76 82 64 86H36C24 82 12 70 12 52Z", "violet") +
     path("M36 86H64L66 94H34Z", "violet") + line("M19 60C22 70 28 76 35 79", "#ffffff99", 3) + star(50, 69, .85) + sparkle(14, 30, .9, "#f3dfff") + sparkle(87, 26, 1.1, "#fff4b8") + sparkle(82, 12, .6),
+  // --- ガベル・証拠・裁判 ---
+  ガベル: at(54, 40, 1, 45, rect(-4.5, 10, 9, 52, "brown", 4), line("M-1 18V54", "#ffffff66", 2), rect(-25, -15, 50, 28, "brown", 3), line("M-12 -9H12M-12 -3H8", "#ffffff55", 2), rect(-19, -17, 6, 32, "gold", 2), rect(13, -17, 6, 32, "gold", 2),
+      rect(-32, -18, 9, 34, "brown", 4), rect(23, -18, 9, 34, "brown", 4)) +
+    path("M54 82H94V90H54Z", "brown") + oval(74, 82, 20, 6, "#c98d52") + oval(74, 81, 12, 3, "#8a5a30", FLAT) + line("M86 62L94 57M84 54L88 45M90 70L98 69", "#ffe98a", 3.4),
+  証拠: turn(-7, path("M20 10H62L78 26V90H20Z", "#fffaf0"), path("M62 10V26H78Z", "cloth"), line("M28 24H56M28 32H66", "#7c8496", 3), rect(28, 39, 25, 22, "blue", 1), ball(40.5, 47, 4.5, "#f3d3b0", 'stroke-width="1.6"'), path("M32 61C32 52 49 52 49 61Z", "iron", 'stroke-width="1.6"'),
+      line("M58 43H71M58 51H71M58 59H67M28 70H50M28 78H44", "#7c8496", 2.6), rect(34, 4, 6, 15, "steel", 3)) +
+    cord("M76 76L90 91", "#9c6433", 5) + ball(66, 66, 14, "#cfeeffee") + line("M57 63C59 57 64 55 68 56", "#ffffff", 3) + line("M61 71C60 62 72 62 71 71M65.500 72C65 67 68 67 67.500 73", "#b3261e", 2),
+  裁判: around(12, (deg) => turn(deg, path("M50 50L42 -70H58Z", "#ffe98a2e", FLAT))) + rect(46.5, 18, 7, 62, "gold", 2) + path("M32 88C32 80 42 78 50 78C58 78 68 80 68 88Z", "gold") + rect(26, 87, 48, 7, "gold", 3) +
+    line("M18 34L8 60M18 34L30 60M82 26L70 52M82 26L92 52", "#ffe9a0", 2.2) + cord("M18 34C34 34 40 26 50 26C60 26 66 26 82 26", "#ffc933", 4) + ball(50, 25, 6.5, "violet") + path("M50 4L54 14H46Z", "gold") +
+    at(19, 52, .6, 35, path("M0 -30L6 -20V12H-6V-20Z", "steel"), rect(-13, 10, 26, 6, "red", 2)) + at(81, 41, .7, 0, path("M0 -16L15 -11V2C15 11 7 16 0 19C-7 16 -15 11 -15 2V-11Z", "blue"), line("M0 -9V11M-8 0H8", "#ffffffcc", 3)) +
+    path("M4 60H34C32 72 6 72 4 60Z", "gold") + path("M66 52H96C94 64 68 64 66 52Z", "gold") + sparkle(66, 12, .8) + sparkle(30, 16, .7, "#fff4b8"),
   "？": `<text x="50" y="74" text-anchor="middle" font-size="66" font-weight="900" fill="#e8ecf8" stroke="#1a1522" stroke-width="7" paint-order="stroke">?</text>`,
 };
 
@@ -2448,7 +2492,7 @@ function applyBuff(target, card) {
   const cured = blocks.filter((key) => key in target.status);
   target.status = statusAfterUse(target, card);
   target.buffs[card.buff] = { turns };
-  addLog(`${target.name}に${cardLabel(card)}！ ${turns}ターンの間、${blocks.length ? `${blocks.map(statusLabel).join("と")}にかからない` : `攻撃力＋${BUFFS[card.buff].attack}・基礎防御力＋${BUFFS[card.buff].defense}`}`, "heal");
+  addLog(`${target.name}に${cardLabel(card)}！ ${turns}ターンの間、${blocks.length ? `${blocks.map(statusLabel).join("と")}にかからない` : `${BUFFS[card.buff].attack ? `攻撃力＋${BUFFS[card.buff].attack}・` : ""}基礎防御力＋${BUFFS[card.buff].defense}`}`, "heal");
   if (cured.length) addLog(`${target.name}の${cured.map(statusLabel).join("と")}が治った`, "heal");
   showPopup(target, `${icon}${name}！`, "heal");
   noteCrowd(card.buff, target);
@@ -2583,7 +2627,7 @@ function drawForTurn(me) {
 
 // 手札からカードを取りのぞき、使った枚数に数える
 function useCards(fighter, cards) {
-  fighter.hand = fighter.hand.filter((c) => !cards.includes(c));
+  fighter.hand = fighter.hand.filter((c) => !cards.some((used) => used.uid === c.uid));
   fighter.usedCount += cards.length;
 }
 
@@ -2593,7 +2637,7 @@ async function performAction(me, foe, action) {
   me.hpBefore = me.hp;
   foe.hpBefore = foe.hp;
   // 奇跡は使っても手札に残る。ただし、パスで捨てたときはなくなる
-  useCards(me, action.kind === "pass" ? action.cards : action.cards.filter((c) => c.type !== "miracle"));
+  useCards(me, action.kind === "pass" ? action.cards : action.cards.filter((c) => c.type !== "miracle" || c.once));
 
   if (action.kind === "pass") {
     noteCrowd("pass", me);
@@ -2626,7 +2670,7 @@ async function performAction(me, foe, action) {
   }
   const sound = mealHeal || card.effect === "heal" ? "heal"
     : card.delay ? "water" // カップ麺にお湯を注ぐ音
-    : { heal: "heal", cure: "cure", mp: "mp", buff: "buff" }[card.type] ?? { mine: "mine", status: "magic", catastrophe: "explode", hourglass: "heal" }[card.effect];
+    : { heal: "heal", cure: "cure", mp: "mp", buff: "buff" }[card.type] ?? { mine: "mine", status: "magic", catastrophe: "explode", hourglass: "heal", trial: "magic" }[card.effect];
   if (sound) playSound(sound); // 攻撃の音は resolveAttack で鳴らす
 
   if (card.blessing && target === me) {
@@ -2693,6 +2737,11 @@ async function performAction(me, foe, action) {
   } else if (card.type === "miracle") {
     await performMiracle(me, foe, card, target, action.material);
   }
+  // 裁判や、ガベル＋証拠を使ったら、自分に弁護がつく
+  const ownBuff = card.selfBuff ?? (hasCombo(action.cards) ? card.comboBuff : null);
+  if (!ownBuff) return;
+  await checkWinner(); // 相手を倒して決着したら、つけない
+  if (!state.result) applyBuff(me, { name: BUFFS[ownBuff].name, buff: ownBuff });
 }
 
 // 🔨 合成・進化。hammer は使う合成カード。素材か魔石を使って、手札のカードを1枚作りかえる
@@ -2827,7 +2876,10 @@ function gambleText(effect, isSelf) {
 async function performMiracle(me, foe, card, target, material) {
   me.mp -= card.mpCost;
   addLog(`✨ ${me.name}は奇跡を起こした！（MP −${card.mpCost}）`, "miracle");
-  if (card.exact) {
+  if (card.perWeapon) {
+    addLog(`⚖️ 開廷！ ${foe.name}の手札の物理武器は${card.weapons}枚！`, "miracle");
+    if (card.weapons === 0) addLog(`${foe.name}は無罪…。ダメージはない`);
+  } else if (card.exact) {
     const isSecret = me === state.cpu && hasStatusEffect(state.player, "hidesFoeHp"); // 霧の間は、相手のHPがログで分からないようにする
     addLog(isSecret ? `⏳ 時がさかのぼる…！ HPの差は${card.power}！`
       : `⏳ ${card.turns}ターン前のHPは${pastHp(me, card.turns)}、今は${me.hp}。差は${card.power}！`, "miracle");
@@ -3031,7 +3083,7 @@ function applyHit(me, foe, attack, guards) {
     damage(me, dealt);
   }
 
-  if (base > 0) addLog(`${BUFFS.dope.icon} 強化の力で、${foe.name}の防御力＋${base}！`);
+  if (base > 0) addLog(`🛡️ ${Object.keys(foe.buffs).filter((key) => BUFFS[key].defense).map((key) => BUFFS[key].icon + BUFFS[key].name).join("と")}の力で、${foe.name}の防御力＋${base}！`);
   if (amount > 0) {
     if (attack.lethal) addLog(`${elementLabel("dark")}の力が、${foe.name}の命をうばった！`, "damage");
     addLog(`${foe.name}は${amount}ダメージを受けた`, "damage");
@@ -3211,6 +3263,9 @@ function craftScore(me, foe, option) {
     return !hasStatusEffect(me, "hidesFoeHp") && foe.hp <= recipe.explode ? 100 : -100;
   }
   const result = craftResult(option);
+  if (result.perWeapon) { // 裁判は、ガベル＋証拠（5ダメージ）より強くなるときだけ作る
+    return me.mp < result.mpCost ? -100 : settleCard(me, result).power - sumPower([card, partner]) - result.mpCost * HARD.mpCost;
+  }
   if (result.buff) return BUFFS[result.buff].blocks?.some((key) => key in me.status) ? 8 : 1; // 今の状態異常が治るときだけ作る
   if (result.blastPowder) return me.hand.some((c) => c.spark) ? 8 : 0;
   if (result.inflict?.status === "heat" && "cold" in foe.status) return 10; // 風邪の相手を熱病にできる
@@ -3222,6 +3277,7 @@ function craftScore(me, foe, option) {
 // カードのだいたいの価値（HP何点ぶんか）
 function cardValue(card) {
   if (card.counter === "nullify") return 15 * (card.uses || 1);
+  if (card.type === "buff") return buffScore({ buffs: {} }, card.buff);
   let value = card.type === "guard" ? card.power * (card.uses || 1) : worth(card) + guardPower(card) * 0.6;
   if (card.type === "attack" && isDeadly(card)) value += 12; // 当たれば勝ち
   if (card.inflict) value += HARD.status[card.inflict.status] * card.inflict.chance * 0.5;
@@ -3318,6 +3374,8 @@ const CPU = {
   hourglassMin: 8,   // 砂時計は、HPの差がこれ以上のときに使う（相手を倒せるなら、もっと小さくても使う）
   mpRate: 0.4,       // MP不足の奇跡があるとき、MP回復を使う確率
   inflictRate: 0.5,  // 相手がまだかかっていない状態異常を狙う確率
+  proofRate: 0.4,    // ガベルを持っていないとき、証拠を1枚だけで使う確率
+  trialMin: 4,       // 裁判は、ダメージがこれ以上のときに使う
   mealRate: 0.4,     // HPが減っているとき、カップ麺（あとで回復するカード）を使う確率
   darkRate: 0.7,     // 当たれば勝ちの闇属性の攻撃を、すぐに使う確率
   clumsyRate: 0.04,  // よわいCPUが、うっかり自分を攻撃する確率
@@ -3341,6 +3399,12 @@ const unlocksMiracle = (me, mpCard) =>
 
 // 捨ててもよいカード。倒れたときに発動するカードは、なるべく残す
 const findTrash = (me) => me.hand.find((c) => !c.revive && c.type !== "dud") || me.hand[0];
+
+// メインがガベルで、手札に証拠があれば、一緒に使う組にする
+function addCombo(me, cards) {
+  const extra = me.hand.find((c) => isCombo([cards[0], c]));
+  return extra && !cards.includes(extra) ? [...cards, extra] : cards;
+}
 
 // 武器に重ねる奇跡を、今のMPで足りる分だけ選ぶ（消費MPあたりの威力が高い順）
 function affordableMagic(me) {
@@ -3400,10 +3464,10 @@ function easyGuards(me, attack) {
 function normalAction(me, foe) {
   // 霧のときは相手のHPが見えないので、「倒せるか」の判断ができない
   const foeHp = hasStatusEffect(me, "hidesFoeHp") ? Infinity : foe.hp;
-  const use = (...cards) => ({ kind: "use", cards });
+  const use = (...cards) => ({ kind: "use", cards: addCombo(me, cards) });
   const ofType = (type) => me.hand.filter((c) => c.type === type);
   const usableMiracles = ofType("miracle").filter((c) => canUseAsMain(me, c)).map((c) => settleCard(me, c))
-    .filter((c) => !c.exact || c.power >= Math.min(CPU.hourglassMin, foeHp));
+    .filter((c) => !c.exact || c.power >= Math.min(c.perWeapon ? CPU.trialMin : CPU.hourglassMin, foeHp));
   // 状態異常の奇跡はダメージ目的では選ばず、curse として別に考える
   const miracle = (effect) => strongest(usableMiracles.filter((c) => c.effect === effect && !c.inflict));
   const curses = usableMiracles.filter((c) => c.inflict);
@@ -3477,6 +3541,8 @@ function normalAction(me, foe) {
   const mining = miracle("mine");
   if (mining && chance(CPU.mineRate)) return use(mining);
   if (vaccine && !("vaccine" in me.buffs) && chance(CPU.vaccineRate)) return use(vaccine);
+  const proof = ofType("buff").find((c) => c.buff === "proof");
+  if (proof && !("proof" in me.buffs) && !me.hand.some((c) => isCombo([c, proof])) && chance(CPU.proofRate)) return use(proof);
 
   // (3) 効果的な場面なら奇跡を使う
   if (catastrophe && me.hp > foeHp && chance(CPU.miracleRate)) return use(catastrophe);
@@ -3504,7 +3570,7 @@ function normalAction(me, foe) {
 
   // (6) 攻撃カードがないときは、使えるものを順番に探す
   const other = thunder || meteor || strongest(pluses) || strongest(heals) || meal || strongest(mpCards) || lifeMiracle
-    || curses.find(isNewStatus) || curses[0] || cure || vaccine || torch || gamble || catastrophe;
+    || curses.find(isNewStatus) || curses[0] || cure || vaccine || torch || proof || gamble || catastrophe;
   if (other) return use(other);
 
   // (7) 何もなければ1枚捨ててパス
@@ -3574,6 +3640,7 @@ const HARD = {
   lucky: 3,         // 好調になる点数
   vaccine: 4,       // 予防ワクチンで、これからの風邪と毒を防ぐ点数（治す分は別に足す）
   dope: 16,         // 怪しい注射器で強くなる点数
+  defense: 0.7,     // 弁護の、基礎防御力1・1ターンあたりの点数
   dopeHp: 18,       // HPがこれ以下なら、副作用がこわいので怪しい注射器を使わない
   comeback: 5,      // ブーメランが戻ってきて、もう一度攻撃できる点数
   mine: 0.5,        // 素材を1つ掘る点数（素材の使い道ができたら、上げるとよい）
@@ -3651,6 +3718,12 @@ function healScore(me, power) {
   return power * 0.7;
 }
 
+// 弁護をつける点数。もう効いていれば、増えるターンの分だけ
+function buffScore(me, key) {
+  const { turns, defense = 0, attack } = BUFFS[key];
+  return attack ? HARD.dope : defense * (turns - (me.buffs[key]?.turns ?? 0)) * HARD.defense;
+}
+
 // 1つの行動の点数を計算する
 function scoreAction(me, foe, cards) {
   cards = settleCards(me, cards);
@@ -3709,9 +3782,12 @@ function scoreAction(me, foe, cards) {
   } else if (card.type === "buff") {
     for (const key of BUFFS[card.buff].blocks ?? []) if (key in me.status) score += HARD.status[key];
     if (card.buff === "vaccine" && !("vaccine" in me.buffs)) score += HARD.vaccine;
+    if (card.buff === "proof") score += buffScore(me, "proof");
     if (card.buff === "dope") score += me.hp > HARD.dopeHp ? HARD.dope : -HARD.dope;
   }
 
+  if (card.selfBuff) score += buffScore(me, card.selfBuff);
+  else if (hasCombo(cards)) score += buffScore(me, card.comboBuff);
   score += kill * HARD.killScore - sumMpCost(cards) * HARD.mpCost;
   // 決着しなかったときに自分が倒れてしまうなら、大きく減点
   if (me.hp + hpChange <= statusDamage) score -= HARD.deathScore * (1 - kill);
@@ -3727,7 +3803,8 @@ function hardAction(me, foe) {
   const magic = affordableMagic(me);
   const choices = me.hand.filter((c) => canUseAsMain(me, c)).flatMap((c) => {
     if (!acceptsPlus(c)) return [[c]];
-    return plusSets.flatMap((set) => magic.length > 0 ? [[c, ...set], [c, ...set, ...magic]] : [[c, ...set]]);
+    const main = addCombo(me, [c]); // ガベルは、証拠があれば一緒に使う
+    return plusSets.flatMap((set) => magic.length > 0 ? [[...main, ...set], [...main, ...set, ...magic]] : [[...main, ...set]]);
   });
 
   let best = null;
@@ -3951,6 +4028,7 @@ function fitsSelection(card, phase = state.phase) {
   if (phase === "guard") return !card.counter && !main.counter;    // 反射や弾きの武器は、1枚だけで使う
   if (card.blastPowder && main.type === "miracle" && main.spark) return true; // 火の奇跡のあとに、爆粉を選べる
   if ((main.blastPowder || main.type === "plus") && acceptsPlus(card)) return true; // 爆粉や＋カードのあとに、武器を選べる
+  if (isCombo([card, main])) return true;                          // 証拠のあとに、ガベルを選べる
   return acceptsPlus(main) && canAdd(card, selected);              // 武器に重ねられるカード
 }
 
@@ -4010,7 +4088,7 @@ function onCardClick(card) {
     state.selected = []; // メインを外したら全部やめる
   } else if (card.type === "attack" && phase === "action") {
     // メインだけ交換し、重ねた＋カードは残す
-    state.selected = acceptsPlus(card) ? [card, ...selected.filter(isStackable)] : [card];
+    state.selected = acceptsPlus(card) ? [card, ...selected.filter((c) => canAdd(c, [card]))] : [card];
   } else {
     state.selected = [card]; // 回復・奇跡・捨てるカードは1枚だけ
   }
@@ -4193,7 +4271,7 @@ function buffText(key, turns) {
   const { name, icon, attack, defense, side, luck } = BUFFS[key];
   if (luck) return `${icon}${name}（残り${turns}ターン）`;
   if (hasSide(key, turns)) return `${icon} ${name}中＋💀副作用（回復不可・毎ターン${side.damage}ダメ・残り${turns}ターン）`;
-  return `${icon} ${name}中（${attack ? `攻+${attack}/防+${defense}・` : ""}残り${turns}ターン）`;
+  return `${icon} ${name}中（${attack ? `攻+${attack}/防+${defense}・` : defense ? `防+${defense}・` : ""}残り${turns}ターン）`;
 }
 
 // バーの長さを変える。このあと減る分（change がマイナス）は、白く点滅させる
@@ -4289,7 +4367,7 @@ function previewUse(selected, target) {
 function renderHand() {
   const { player, selected } = state;
   // 選んでいるカードも「使った」とみなして、次に引く枚数を予告する（奇跡は捨てるとき以外は残る）
-  const consumed = selected.filter((c) => state.phase === "discard" || (c.type !== "miracle" && !(c.uses > 1))).length;
+  const consumed = selected.filter((c) => state.phase === "discard" || ((c.type !== "miracle" || c.once) && !(c.uses > 1))).length;
   const drawCount = calcDrawCount(
     player.usedCount + consumed, player.destroyedCount, player.hand.length - consumed, growthAt(player.turnCount + 1));
   const hideCount = isBlind() && selected.length > 0; // 暗闇では、奇跡かどうかが枚数で分からないようにする
@@ -4341,6 +4419,7 @@ function powerText(card) {
     return gap === null ? "HPの差" : gap === 0 ? `相手のHP＋${card.zeroHeal}` : `攻撃 ${gap}`;
   }
   if (card.effect === "status") return "状態異常";
+  if (card.perWeapon && card.power === undefined) return `相手の武器×${card.perWeapon}`;
   if (card.counter === "nullify") return "完全無効";
   if (card.type === "guard") return `防御 ${card.power}`;
   if (card.type === "plus" || card.blastPowder) return `＋${card.power}`;
@@ -4399,7 +4478,8 @@ function createCardElement(card) {
   const inspected = state.inspected === card && !selected;
   // 今作れるレシピがあるときは、合成カードを光らせて知らせる
   const glows = card.type === "craft" && craftOptions(state.player).some((option) => option.recipe);
-  button.className = `card ${cardColorClass(card)}${glows ? " can-craft" : ""}${selected ? " selected" : ""}${dim ? " dim" : ""}${inspected ? " inspected" : ""}`;
+  const canCombo = state.phase === "action" && !selected && isCombo([state.selected[0], card], state.selected); // ガベルを選んだときの証拠
+  button.className = `card ${cardColorClass(card)}${glows ? " can-craft" : ""}${canCombo ? " can-combo" : ""}${selected ? " selected" : ""}${dim ? " dim" : ""}${inspected ? " inspected" : ""}`;
   button.setAttribute("aria-label", `${card.name} ${powerText(card)}${dim ? "（今は使えない）" : ""}`);
   addDrawnAnimation(button, card);
   if (card.effect === "hourglass") button.title = hourglassText(state.player, card); // カーソルを合わせると出る
@@ -4434,6 +4514,7 @@ function shortPower(card) {
     const gap = card.power ?? hpGap(state.player, card);
     return gap === null ? `あと${card.turns - state.turnCount}` : `差${gap}`;
   }
+  if (card.perWeapon) return `攻${settleCard(state.player, card).power}`;
   if (card.effect === "status") return STATUSES[card.inflict.status].name;
   if (card.counter === "nullify") return `無効${card.uses > 1 ? `×${card.uses}` : ""}`;
   if (card.type === "guard") return `守${card.power}${card.uses > 1 ? `×${card.uses}` : ""}`;
@@ -4501,10 +4582,12 @@ function keyPoints(card) {
   }
   if (card.blastPowder) {
     points.push(`武器に重ねると＋${card.power}`, `🔥火のカードと使うと${BLAST.power}ダメージ＋${STATUSES[BLAST.inflict.status].icon}`);
-  } else if (card.type === "attack" || card.effect === "attack") {
+  } else if (card.type === "attack" || ["attack", "trial"].includes(card.effect)) {
+    if (card.comboBuff) for (const c of CARDS.filter((c) => isCombo([card, c]))) points.push(`${cardLabel(c)}と使うと${card.power + c.comboPower}ダメージ＋${BUFFS[card.comboBuff].turns}ターン防御＋${BUFFS[card.comboBuff].defense}`);
     const guards = blockersOf(card);
     points.push(GUARDED_BY[card.element] ? `防げるのは${guards.map((e) => ELEMENTS[e].icon).join("")}`
       : isMagic ? "防げるのは属性つき防具" : "どの防具でも防げる");
+    if (card.perWeapon) points.push(trialText(settleCard(state.player, card)));
     if (card.blessing) points.push(`👈自分に使うと異常を全部治し、${percentText(card.blessing.chance)}でHP＋${card.blessing.hp}`);
     if (isDeadly(card)) points.push("1ダメージでも当たれば即死", ...(isMagic ? [] : ["何か重ねると即死なし"]));
     if (card.healOnHit) points.push(`当たるとHP＋${card.healOnHit}`);
@@ -4545,6 +4628,8 @@ function keyPoints(card) {
     if (blocks) points.push(`${blocks.map(statusLabel).join("と")}を治して防ぐ`);
     if (reaction) points.push(`${reaction.after}ターン後に${percentText(reaction.chance)}で${reaction.damage}ダメージ`);
     if (attack) points.push(`攻撃＋${attack}・防御＋${defense}`);
+    else if (defense) points.push(`${turns}ターンの間、防御＋${defense}`);
+    if (card.comboOf) points.push(`${cardLabel(findCard(card.comboOf))}と一緒に使える`);
     if (side) points.push(`💀${side.after + 1}〜${turns}ターン目は毎ターン${side.damage}ダメージ`, "その間は回復不可");
   }
   if (card.type === "dud") points.push(`使うと${percentText(card.useRate)}で成功`, `持って倒れると${percentText(card.deathRate)}で${card.deathPower}ダメージ`);
@@ -4552,7 +4637,8 @@ function keyPoints(card) {
   if (card.mealHeal) points.push(`🍜待ちに自分に使うとHP＋${card.mealHeal}`);
   if (card.fuelable) points.push("MPと🧨1につき＋1");
   if (card.cools) points.push(card.cools.to ? `あと${card.cools.turns}ターンで${cardLabel(findCard(card.cools.to))}になる` : `あと${card.cools.turns}ターンで消える`);
-  if (isMagic) points.push("使っても残る");
+  if (card.selfBuff) points.push(`自分は${BUFFS[card.selfBuff].turns}ターン防御＋${BUFFS[card.selfBuff].defense}`);
+  if (isMagic) points.push(card.once ? "使うとなくなる" : "使っても残る");
   return points;
 }
 
@@ -4581,7 +4667,7 @@ function renderDetail() {
     <p class="head">
       <span class="detail-icon">${artHtml(card)}</span>
       <span class="cname">${card.name}</span>
-      <span class="power">${powerText(card)}</span>
+      <span class="power">${powerText(card.perWeapon ? settleCard(state.player, card) : card)}</span>
       <span class="band">${bandText(card)}${card.mpCost ? ` ／ 消費MP ${card.mpCost}` : ""}</span>
     </p>
     <ul class="points">
@@ -4600,15 +4686,17 @@ function forecastAction(cards) {
   if (main.type === "attack" || ["attack", "pierce"].includes(main.effect)) {
     const { total, hits, element, lethal: isLethal } = calcAttack(cards, state.player);
     const lethal = isLethal ? " 💀即死" : "";
-    list.push(["attack", "与えるダメージ", (hits > 1 ? `${total}×${hits} ＝ ${total * hits}` : total) + lethal]);
+    list.push(["attack", main.perWeapon ? "予想ダメージ" : "与えるダメージ", (hits > 1 ? `${total}×${hits} ＝ ${total * hits}` : total) + lethal]);
     const base = baseDefense(state.cpu, calcAttack(cards), false);
-    if (base > 0) list.push(["hp", "相手の🧪防御", `−${base}`]);
+    if (base > 0) list.push(["hp", "相手の🛡️防御", `−${base}`]);
     const healed = healAmount(state.player, hitHeal(main, total - base));
     if (healed > 0) list.push(["heal", "当たるとHP", `+${healed}`]);
     // ＋カードで属性が変わったら、「⚪無 → 🔥火」のように見せる
     if (element) list.push([`element ${element}`, "属性", element === main.element ? elementLabel(element) : `${elementLabel(main.element)} → ${elementLabel(element)}`]);
     const hitRate = baseHitRate(state.player, main);
     if (hitRate < 1) list.push(["hp", hits > 1 ? "1発ごとの命中率" : "命中率", luckyText(state.player, hitRate)]);
+  } else if (main.perWeapon) {
+    list.push(["danger", "予想ダメージ", 0]);
   } else if (main.effect === "hourglass") {
     list.push(["danger", "差が0！ 相手のHP", `+${healAmount(state.cpu, main.zeroHeal)}`]);
   } else if (main.effect === "catastrophe") {
@@ -4624,6 +4712,8 @@ function forecastAction(cards) {
   if (mealHealOf(state.player, main)) list.push(["heal", "🍜自分に使うとHP", `+${healAmount(state.player, main.mealHeal)}`]);
   if (main.luckyMiss) list.push(["heal", "👈自分に使って外れると", `${BUFFS.lucky.icon}${BUFFS.lucky.name}`]);
   if (main.recoil) list.push(["danger", "反動", main.recoil]);
+  const ownBuff = BUFFS[main.selfBuff ?? (hasCombo(cards) ? main.comboBuff : main.type === "buff" ? main.buff : "")];
+  if (ownBuff?.defense && !ownBuff.attack) list.push(["heal", `${ownBuff.icon}${ownBuff.turns}ターン防御`, `+${ownBuff.defense}`]);
   if (cost > 0) list.push(["hp", "MP", `${state.player.mp} → ${state.player.mp - cost}`]);
   return list;
 }
@@ -4762,7 +4852,9 @@ function renderPanel() {
       message = `🎆 ${cardLabels(selected)}：大爆発！ 当たると${statusLabel(BLAST.inflict.status)}`;
     } else if (selected.length > 1) {
       // 3枚以上は長くなるので、名前を省いてイラストだけにする
-      message = selected.map((c) => `${selected.length > 2 ? "" : `${cardLabel(c)} `}${c.power}`).join(" ＋ ") + (main.type === "attack" && state.player.charge ? ` ＋ 🔥 ${state.player.charge}` : "") + (main.type === "attack" && calcAttack(selected, state.player).heat ? ` ＋ 🥵 ${calcAttack(selected, state.player).heat}` : "") + (main.type === "attack" && sumBuff(state.player, "attack") ? ` ＋ 🧪 ${sumBuff(state.player, "attack")}` : "") + (main.hits ? "（1発ぶん）" : "");
+      message = selected.map((c) => `${selected.length > 2 ? "" : `${cardLabel(c)} `}${c.power ?? c.comboPower}`).join(" ＋ ") + (main.type === "attack" && state.player.charge ? ` ＋ 🔥 ${state.player.charge}` : "") + (main.type === "attack" && calcAttack(selected, state.player).heat ? ` ＋ 🥵 ${calcAttack(selected, state.player).heat}` : "") + (main.type === "attack" && sumBuff(state.player, "attack") ? ` ＋ 🧪 ${sumBuff(state.player, "attack")}` : "") + (main.hits ? "（1発ぶん）" : "");
+    } else if (main.perWeapon) {
+      message = `（${trialText(settleCard(state.player, main))}）`;
     } else if (forecast.length === 0) {
       message = `${cardLabel(main)}：${powerText(main)}`;
     }
@@ -4851,7 +4943,8 @@ function craftNote(card) {
   if (card.blastPowder) notes.push(`火のカードと使うと${BLAST.power}ダメージ`);
   if (card.recoil) notes.push(`反動${card.recoil}`);
   if (card.comeback) notes.push(`次の番に爆風${card.comeback.power}`);
-  if (card.buff) notes.push(`${BUFFS[card.buff].blocks.map(statusLabel).join("・")}を無効`);
+  if (card.selfBuff) notes.push(`自分は${BUFFS[card.selfBuff].turns}ターン防御＋${BUFFS[card.selfBuff].defense}`);
+  if (BUFFS[card.buff]?.blocks) notes.push(`${BUFFS[card.buff].blocks.map(statusLabel).join("・")}を無効`);
   return notes.map((note) => `・${note}`).join("");
 }
 
@@ -4906,7 +4999,8 @@ function buffEffectText(key) {
   if (blocks) texts.push(`${turns}ターンの間、${blocks.map(statusLabel).join("と")}に絶対にかからない。すでにかかっていれば、すぐに治る。もう一度使うと、残りが${turns}ターンに戻る。`);
   if (reaction) texts.push(`【副反応】使ってから${reaction.after}ターン過ぎた次のターンの最初に、${percentText(reaction.chance)}の確率で${reaction.damage}ダメージを受ける。`);
   if (attack) texts.push(`${turns}ターンの間、攻撃力が＋${attack}される（物理にも奇跡の攻撃にも。連続攻撃は1発ごと。大噴火と不発弾は増えない）。`);
-  if (defense) texts.push(`同じ間、基礎防御力が＋${defense}される。物理攻撃なら、防具を出さなくてもダメージが${defense}減り、防具を出せばその防御力に足される。魔法には、防具を出したときだけ足される。貫通する攻撃や、跳ね返されたダメージには効かない。`);
+  if (defense) texts.push(`${attack ? "同じ" : `${turns}ターンの`}間、基礎防御力が＋${defense}される。物理攻撃なら、防具を出さなくてもダメージが${defense}減り、防具を出せばその防御力に足される。魔法には、防具を出したときだけ足される。貫通する攻撃や、跳ね返されたダメージには効かない。`);
+  if (defense && !attack) texts.push(`ほかの防御アップ（${Object.values(BUFFS).filter((buff) => buff.defense).map(({ icon, name, defense: power }) => `${icon}${name}＋${power}`).join("・")}）と重なると、足し算で合計する。同じ効果をもう一度つけると、残りが${turns}ターンに戻る。`);
   if (side) texts.push(`<b class="side-text">【💀副作用】${side.after}ターン過ぎると、残りの${turns - side.after}ターン（${side.after + 1}〜${turns}ターン目）は、自分のターンが終わるたびに${side.damage}ダメージを受け、HPが一切回復しなくなる（🚫回復不可。回復のカードも使えない）。予防ワクチンや万能薬でも防げない。復活のカードは発動する。</b>効いている間は、同じ人に重ねて使えない。`);
   return texts.join("");
 }
@@ -4925,7 +5019,8 @@ function bookStats(card) {
   const { rarity } = card;
   const stats = [["レア度", `${"★".repeat(rarity)}${"☆".repeat(4 - rarity)} ${RARITIES[rarity].name}`], ["属性", card.element ? elementLabel(card.element) : "なし"]];
   if (card.type === "attack") stats.push(["攻撃の種類", "物理"]);
-  if (["attack", "pierce", "catastrophe", "hourglass"].includes(card.effect)) stats.push(["攻撃の種類", "魔法"]);
+  if (["attack", "pierce", "catastrophe", "hourglass", "trial"].includes(card.effect)) stats.push(["攻撃の種類", "魔法"]);
+  if (card.perWeapon) stats.push(["攻撃力", `相手の手札の物理武器の枚数×${card.perWeapon}`]);
   if (card.effect === "hourglass") stats.push(["攻撃力", `${card.turns}ターン前とのHPの差`]);
   if (card.type === "dud") {
     stats.push(["使うと", `${percentText(card.useRate)}で${card.power}ダメージ`], ["倒れると", `${percentText(card.deathRate)}で${card.deathPower}ダメージ`]);
@@ -4938,7 +5033,8 @@ function bookStats(card) {
   if (card.type === "buff") {
     const { turns, attack, defense, reaction, side } = BUFFS[card.buff];
     stats.push(["効果の長さ", `${turns}ターン`]);
-    if (attack) stats.push(["攻撃力", `＋${attack}`], ["基礎防御力", `＋${defense}`]);
+    if (attack) stats.push(["攻撃力", `＋${attack}`]);
+    if (defense) stats.push(["基礎防御力", `＋${defense}`]);
     if (reaction) stats.push(["副反応", `${percentText(reaction.chance)}で${reaction.damage}ダメージ`]);
     if (side) stats.push(["💀副作用", `${side.after + 1}〜${turns}ターン目`]);
   }
@@ -5048,6 +5144,9 @@ function bookEffect(card) {
   }
   if (card.type === "buff") texts.push(buffEffectText(card.buff), "自分にも相手にも使える。");
 
+  if (card.comboOf) texts.push(`${cardLabel(findCard(card.comboOf))}と一緒に使うこともできる。そのときは、この効果の代わりに、${cardLabel(findCard(card.comboOf))}のほうの効果になる。`);
+  if (card.comboBuff) texts.push(`<br><b>【連携】</b>${CARDS.filter((c) => isCombo([card, c])).map((c) => `${cardLabel(c)}と一緒に使うと、${card.power + c.comboPower}ダメージになり`).join("")}、さらに自分が${BUFFS[card.comboBuff].turns}ターンの間、基礎防御力＋${BUFFS[card.comboBuff].defense}の「${BUFFS[card.comboBuff].icon}${BUFFS[card.comboBuff].name}」になる（外れても、防がれてもつく）。2枚ともなくなる。＋カードも重ねられる。`);
+  if (card.perWeapon) texts.push(`相手が今、手札に持っている物理武器（攻撃カード）1枚につき${card.perWeapon}ダメージを与える（＋カードや奇跡は数えない。両用の武器は数える。強化やチャージの分は足されない）。`, guardedBy, `さらに自分は、${BUFFS[card.selfBuff].turns}ターンの間、基礎防御力＋${BUFFS[card.selfBuff].defense}の「${BUFFS[card.selfBuff].icon}${BUFFS[card.selfBuff].name}」になる。相手の武器が0枚でも、この効果はつく。`);
   if (card.effect === "attack") texts.push(`相手に${card.power}ダメージ。`, guardedBy);
   if (card.drain) texts.push("実際に与えたダメージと同じだけ、自分のHPが回復する（防具で減らされたら、回復も減る。0ダメージなら回復しない）。怪しい注射器の副作用の間は、ダメージだけ与えて、回復はしない。");
   if (card.healOnHit) texts.push(`1以上のダメージを与えると、自分のHPが${card.healOnHit}回復する。`);
@@ -5071,7 +5170,7 @@ function bookEffect(card) {
     const probability = rate < 1 ? `${Math.round(rate * 100)}%の確率で` : needsDamage ? "" : "必ず";
     texts.push(`${condition}${probability}相手を${statusLabel(status)}にする（${statusEffectText(status)}）。`);
   }
-  if (isMagic) texts.push(MIRACLE_NOTE);
+  if (isMagic) texts.push(card.once ? "※このカードは、奇跡だが1回使うとなくなる" : MIRACLE_NOTE);
   return texts.join("");
 }
 // 好調とチャージの説明（図鑑とルール説明で使う）
@@ -5135,7 +5234,9 @@ function renderBook() {
    💡 カードアイデア：まだゲームには出ない、考え中のカード
    1行足すと、タイトル画面の「カードアイデア」に増える。
      type … カードの種類（CARDS と同じ。枠と背景の色が決まる）
-     kind … 種類の名前として出す文字   text … 押したときに出る詳細
+     kind … 種類の名前として出す文字
+     stats … 攻撃力など、短い数字の一覧（なくてもよい）
+     text … 押したときに出る詳細。何行もあるときは ["1行目", "2行目"] と書く
    絵は ART に「カードの名前: 絵」を足す（なければ ？ の絵）
    ========================================================= */
 const IDEAS = [
@@ -5146,7 +5247,8 @@ function renderIdeas() {
   $("ideasBody").innerHTML = `<p>考え中のカードです。まだバトルには出ません。カードを押すと、詳細が出ます。</p>` + IDEAS.map((idea) => `
     <details class="idea ${colorName(idea)}">
       <summary><span class="idea-icon">${artHtml(idea)}</span><span>${idea.name}<small>${idea.kind}</small></span></summary>
-      <p class="idea-text">${idea.text}</p>
+      ${idea.stats ? `<p class="idea-stats">${idea.stats.map((stat) => `<b>${stat}</b>`).join("")}</p>` : ""}
+      ${[idea.text].flat().map((text) => `<p class="idea-text">${text}</p>`).join("")}
     </details>`).join("");
 }
 
@@ -5249,6 +5351,7 @@ function renderRules() {
     ${list([
       "MPを使う特別なカード",
       MIRACLE_NOTE,
+      ...CARDS.filter((card) => card.once).map((card) => `${cardLabel(card)}だけは、使うとなくなる。合成でしか手に入らない`),
       "MPが足りないと使えない。MP回復のカードで増やせる",
       ...CARDS.filter((card) => card.effect === "hourglass").map((card) => `${cardLabel(card)}は、${card.turns}ターン前の自分のHPと今のHPの差が、そのままダメージになる。カードを押すと、${card.turns}ターン前のHPと今の差が見られる`),
       "同じ奇跡を2枚持つことはない（手札にある奇跡は引かない）",
