@@ -1182,7 +1182,7 @@ const CONFIG = {
   healDecay: 0.85,          // 回復系を1回使うたびに、その人の回復系の出やすさを何倍にするか（1で変わらない）
   startGuardBoost: 1.14,    // 最初に配るときだけ、防具の出やすさをさらに変える（1で変えない。guardBoost と掛け算になる）
   startCraftBoost: 1.5,     // 最初に配るときだけ、合成・進化の出やすさをさらに変える（1で変えない）
-  guardBoost: 1.52,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
+  guardBoost: 1.53,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
   guardRarityBoost: { 1: 1.03, 2: 1.06, 3: 1.19, 4: 1.25 }, // 防具だけ、レア度ごとにさらに掛ける倍率（出にくいものほど多めに上げる）
   miscBoost: 1.12,          // 雑貨の出やすさの倍率
   pinchHp: 10,              // HPがこれ以下になると、観客が「ピンチ」のセリフを言う
@@ -1487,12 +1487,14 @@ const DELIVERY = {
   party: { card: "クラッカー", name: "不思議な白米", discount: 1, sky: "sunny" },
   comments: ["値上げしてごめんねぇ。丸太が高くって…", "最近、ダムの家賃が上がっちゃってさぁ…", "物価高だよねぇ。ぼくの前歯もすり減ってるよ…"], // 値上がりしたあとの注文で、ビーバーが言うこと
 };
+// 🃏 トランプ山札。suits … マーク jokerRate … ジョーカーが出る確率 perTurn … 1ターンに引ける回数
+const TRUMP = { suits: ["♠", "♥", "♦", "♣"], jokerRate: 0.08, perTurn: 2, elements: ["none", "fire", "water", "wood", "light", "dark"] }; // elements … ジョーカーで選べる属性
 // 🍵 一緒に食べると、別の料理になる2枚。power は回復するHP
 const RICE_SET = { cards: ["不思議な白米", "あったかい緑茶"], name: "不思議であったかいお茶漬け", power: 15 };
 
 /* カード一覧。1行足せば新しいカードが増えます。
    type   … attack:攻撃 guard:防具 plus:＋カード heal:回復 cure:状態異常を治す mp:MP回復 miracle:奇跡
-            dud:不発弾（自分で使うか、倒れたときに自動で発動） revive:復活（倒れたときに自動で発動）
+            dud:不発弾（自分で使うか、倒れたときに自動で発動） revive:復活（倒れたときに自動で発動） deck:トランプ山札（TRUMP）
             buff:何ターンも続く効果（buff に BUFFS の名前を書く） gamble:運試し（中身は GAMBLES）
             craft:合成・進化（進化の一覧は RECIPES） order:出前の注文（メニューは DELIVERY） summon:仲間を呼ぶ（ally に ALLIES の名前を書く）
    element … 属性。＋カードに書くと、武器に重ねたときに攻撃全体がその属性に変わる
@@ -1548,6 +1550,10 @@ const RICE_SET = { cards: ["不思議な白米", "あったかい緑茶"], name:
    weather … 攻撃に書くと、使うたびに chance の確率で、自分に天候の予約（buff に書いた BUFFS の名前）がつく
    everyHit … ＋カードに true と書くと、強制連続攻撃の2撃目にも、この攻撃力が足される
    aura    … 奇跡の effect: "aura" 用。使うと、自分にこの持続効果（BUFFS の名前）がつく
+   hone    … 攻撃に書くと、使ったあと、手札のほかの武器1枚（ランダム）の攻撃力が、ずっとこの数だけ上がる
+   rainDraw … 大雨の間、このカードがこの倍だけ引きやすくなる
+   pickElement … 攻撃に true と書くと、使うたびに属性を6つから選べる（ジョーカー）
+   breaksRevive … 攻撃に true と書くと、この攻撃で倒した相手は、復活のカードを持っていても復活できない
    setsSky … 攻撃に書くと、使ったあと必ず、天候がこれ（BUFFS の名前）に変わる
    stone   … true と書いた＋カードは「魔石」になり、合成で無属性の武器や防具の属性を変えられる
    comboOf … 「この名前の武器と一緒に使える」という印。一緒に使うと、攻撃力が comboPower 増える（1枚まで）
@@ -1602,6 +1608,7 @@ const CARDS = [
   { type: "attack", name: "高圧洗浄機",       element: "water", power: 10, hits: 2, rarity: 4, weight: 0.8, noPlus: true, bannedBy: ["cold", "fever", "fog"] },
   // --- 反射・弾きの武器 ---
   { type: "attack", name: "日本刀",           element: "none", power: 10, rarity: 3, flavor: "波打つ刃文が、月の光を映す" },
+  { type: "attack", name: "傘",               element: "water", power: 6, rarity: 2, hone: 1, rainDraw: 3, flavor: "雨の日は、武器の手入れにぴったり" },
   { type: "attack", name: "アイスソード",     element: "water", power: 12, rarity: 3, weight: 0.8 },
   { type: "attack", name: "ダイヤモンドソード", element: "light", power: 15, rarity: 4, weight: 0.6, onlyGuard: ["dark"], flavor: "世界でいちばん硬い。だから、たいていの防具はすり抜ける" }, // 闇の防具（と身代わり人形）でしか防げない
   { type: "attack", name: "鏡の聖剣",         element: "none", power: 10, rarity: 4, counter: "reflect" },
@@ -1710,10 +1717,14 @@ const CARDS = [
   { type: "buff", name: "証拠2",            element: "none", rarity: 3, buff: "suit", comboOf: "ガベル", comboPower: 2, comboBuff: "proof", flavor: "決定的な証拠" },
   { type: "gamble", name: "運試し",         element: "none", rarity: 3 },
   { type: "craft", name: "合成・進化",      element: "none", rarity: 1, weight: 4, uses: 2 },
+  { type: "deck", name: "トランプ山札", element: "none", rarity: 3, weight: 0.8, uses: 4, flavor: "ちゃんと52枚＋1枚ある。たぶん" },
   { type: "order", name: "ビーバーイーツ",  element: "none", rarity: 2, uses: 2, flavor: "ご注文ありがとうございます！ 川をせき止めてでもお届けします" },
   // --- ビーバーイーツの配達でだけ手に入るカード（weight: 0 なので引けない）。mpHeal … 自分のMPを divide で割って（切り捨て）、add を足した数だけ回復する ---
   { type: "heal", name: "不思議な白米",     rarity: 3, weight: 0, mpHeal: { divide: 2, add: 1 }, flavor: "ふしぎと魔力がしみている、炊きたてごはん" },
   { type: "heal", name: "あったかい緑茶",   power: 2, rarity: 1, weight: 0, flavor: "ほっとひと息" },
+  // --- トランプ山札からだけ出るカード（weight: 0 なので、ふつうは引けない）。トランプの攻撃力（1〜13）とマークは、引いたときに決まる ---
+  { type: "attack", name: "トランプ", element: "none", power: 7, rarity: 2, weight: 0, trump: true, source: "トランプ山札だけ（約92%）" },
+  { type: "attack", name: "ジョーカー", element: "none", power: 8, guard: 8, guardsAll: true, pickElement: true, breaksRevive: true, rarity: 4, weight: 0, source: "トランプ山札だけ（約8%）", flavor: "最後に笑うのは、いつもこの人" },
   // --- 仲間がくれるカード。guardsAll … 貫通のほかは、どの攻撃でも防げる。source … 図鑑に出す手に入れ方 ---
   { type: "guard", name: "メカシールド", element: "all", power: 8, rarity: 4, weight: 0, guardsAll: true, source: "普通なロボットの技「守る」だけ", flavor: "「ドウゾ。予備デス」" },
   // 防御奇跡（guard に mpCost を書く）。防御のときにMPを使って出し、使っても手札に残る
@@ -1791,7 +1802,7 @@ const CARDS = [
 
 // 1枚引いたときに、そのカードが出る確率（0〜1）を計算して、drawRate に入れておく
 // 同じレア度の中での出やすさ。武器は weaponBoost 倍、防具は guardBoost × guardRarityBoost 倍、雑貨は miscBoost 倍にする
-const MISC_TYPES = ["cure", "mp", "buff", "gamble", "craft", "order", "dud", "revive"]; // 雑貨の種類
+const MISC_TYPES = ["cure", "mp", "buff", "gamble", "craft", "order", "deck", "dud", "revive"]; // 雑貨の種類
 const typeBoost = { attack: CONFIG.weaponBoost, guard: CONFIG.guardBoost, ...Object.fromEntries(MISC_TYPES.map((type) => [type, CONFIG.miscBoost])) };
 const startBoost = { attack: CONFIG.startWeaponBoost, guard: CONFIG.startGuardBoost, craft: CONFIG.startCraftBoost }; // 最初に配るときだけ、さらに掛ける
 const cardWeight = (card) => (card.weight ?? 1) * (typeBoost[card.type] ?? 1) * (card.type === "guard" ? CONFIG.guardRarityBoost[card.rarity] : 1);
@@ -1841,6 +1852,7 @@ const CROWD_LINES = {
   torch:     ["まぶしっ！", "{n}、準備がいいねぇ！"],
   craft:     ["トンテンカン！ いい音だ！", "{n}、職人の顔してる！", "それ、うちのも直してくれない？"],
   beaver:    ["戦いながら出前たのむ人、はじめて見た！", "{n}、わたしの分も頼んで！", "ビーバーさん、足はやっ！"],
+  joker:     ["出たーー！ ジョーカー！！", "{n}、持ってる〜！", "切り札、きた！"],
   party:     ["パーン！ おめでとう〜！！", "ビーバーさん、うれしそう！", "{n}、すてきなサプライズ！"],
   summon:    ["かわいい〜！ さわっていい？", "{n}に相棒ができた！", "仲間っていいなぁ〜！"],
   allyDown:  ["ああっ、{n}の相棒がー！", "よくがんばったよ…！"],
@@ -1910,6 +1922,7 @@ function canGuard(attackElement, guardElement) {
 
 // 攻撃の属性。＋カードを重ねたら、最後に重ねた＋カードの属性に変わる（軽い奇跡を重ねても変わらない）
 function finalElement(cards) {
+  if (cards[0].pickElement) return cards[0].element; // ジョーカーは、＋カードを重ねても、選んだ属性のまま
   const pluses = cards.filter((card) => card.type === "plus");
   return (pluses[pluses.length - 1] || cards[0]).element;
 }
@@ -2210,7 +2223,8 @@ function canUseAsMain(fighter, card) {
   if (card.bannedBy?.some((key) => key in fighter.status)) return false; // 高圧洗浄機は、風邪や霧のとき使えない
   if (card.blastPowder) return !fighter.isCpu && fighter.hand.some((c) => c.spark && (c.mpCost || 0) <= fighter.mp); // 火をつけるカードが必要。CPUは cpuBlast で使う
   if (card.type === "craft") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand"); // 暗闇では手札が見えないので使えない。CPUは cpuCraft で使う
-  if (card.type === "order") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand") && affordableOrders(fighter).length > 0; // 合成と同じ。CPUは cpuOrder で使う
+  if (card.type === "order") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand") && affordableOrders(fighter).length > 0;
+  if (card.type === "deck") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand"); // 上限まで引いたあとも、選ぶとボタンで知らせる。CPUは cpuDeck で使う // 合成と同じ。CPUは cpuOrder で使う
   if (isHealCard(card) && isHealBanned(fighter)) return false; // 副作用の間は、回復のカードを使えない
   if (card.effect === "hourglass" && hpGap(fighter, card) === null) return false; // 砂時計は、10ターンたつまで使えない
   if (card.sky && fighter.isCpu && hasRain()) return false; // CPUは、大雨の間はもう雨乞いをしない
@@ -2303,7 +2317,7 @@ const calcTurnDamage = (fighter, card = {}) => {
 // ・カードを使うと状態異常で倒れるが、パスすれば生き残れるとき
 function shouldAllowRest(fighter) {
   const usable = fighter.hand.filter((c) => canUseAsMain(fighter, c));
-  const isUseless = (c) => ["dud", "gamble", "craft", "order"].includes(c.type) || c.effect === "mine" || (c.type === "summon" && fighter.ally) || (c.effect === "hourglass" && !hpGap(fighter, c)) || (c.type === "plus" && !fighter.isCpu) || (c.type === "cure" && !isSick(fighter, c)) || (c.type === "buff" && !canBuff(fighter, c)); // 相手にしか使えないものも含む
+  const isUseless = (c) => ["dud", "gamble", "craft", "order", "deck"].includes(c.type) || c.effect === "mine" || (c.type === "summon" && fighter.ally) || (c.effect === "hourglass" && !hpGap(fighter, c)) || (c.type === "plus" && !fighter.isCpu) || (c.type === "cure" && !isSick(fighter, c)) || (c.type === "buff" && !canBuff(fighter, c)); // 相手にしか使えないものも含む
   if (usable.length > 0 && usable.every(isUseless)) return true;
   const turnEnd = calcStatusDamage(fighter, "turnEndDamage");
   return fighter.hp > turnEnd && fighter.hp <= turnEnd + calcStatusDamage(fighter, "useDamage");
@@ -2323,11 +2337,19 @@ function drawRandomCard(hand = [], { isStart = false, healUses = 0 } = {}) {
   const pool = CARDS.filter((c) => c.rarity === rarity
     && ((c.type !== "miracle" && !isGuardMagic(c)) || !hand.some((h) => h.name === c.name)));
   const weightOf = (card) => cardWeight(card) * (isStart ? startBoost[card.type] ?? 1 : 1)
-    * (isHealCard(card) ? CONFIG.healDecay ** healUses : 1);
+    * (isHealCard(card) ? CONFIG.healDecay ** healUses : 1)
+    * (card.rainDraw && hasRain() ? card.rainDraw : 1); // 傘は、大雨の間は引きやすい
   return { ...pickWeighted(pool, weightOf), uid: nextUid++ }; // uid は1枚ごとの番号
 }
+// 🃏 トランプ山札から1枚。約8%でジョーカー、ほかは1〜13のどれか（数字がそのまま攻撃力。大きい数字ほどレア度も上がる）
+function drawTrump(canJoker = true) {
+  if (canJoker && chance(TRUMP.jokerRate)) return { ...findCard("ジョーカー"), uid: nextUid++ };
+  const number = 1 + Math.floor(Math.random() * 13);
+  const suit = pickRandom(TRUMP.suits);
+  return { ...findCard("トランプ"), name: `${suit}${number}のトランプ`, power: number, rarity: number >= 11 ? 3 : number >= 6 ? 2 : 1, art: `トランプ${suit}${number}`, uid: nextUid++ };
+}
 // 手札を並べる順番。左に書いた種類ほど前に来る（武器 → ＋カード → 防具 → 魔法 → 特殊 → 回復）
-const HAND_ORDER = ["attack", "plus", "guard", "miracle", "summon", "dud", "revive", "craft", "order", "gamble", "buff", "heal", "cure", "mp"];
+const HAND_ORDER = ["attack", "plus", "guard", "miracle", "summon", "dud", "revive", "craft", "order", "deck", "gamble", "buff", "heal", "cure", "mp"];
 
 // 手札を種類ごとに並べかえる。同じ種類の中では、数字の大きい順 → 属性順（無・火・水・木・全）
 function sortHand(hand) {
@@ -2367,6 +2389,7 @@ function createFighter(name, isCpu, level) {
     // 防具の属性ごとに「持っているかもしれない枚数」。つよいCPUが、相手の防具を推理するのに使う
     maybeGuard: Object.fromEntries(Object.keys(ELEMENTS).map((element) => [element, CONFIG.startHand])),
     rockets: [],        // 発射を予約したロケット。例：[{ skill, left: 2, by: "🤖普通なロボット" }]
+    deckUses: 0,        // このターンに、トランプ山札から引いた回数
     chasers: [],        // 時間差の追撃（投げナイフ・ドローン）。例：[{ card, target, turns: 1, left: 3 }]
     boomerangs: [],     // 投げて、まだ戻っていないブーメラン。例：[{ card, turns: 2, target, lethal }]
     meals: [],          // できあがり待ちのカップ麺など。例：[{ card, turns: 3 }]
@@ -2482,6 +2505,13 @@ const COMET = path("M50 16C34 28 24 42 2 54C14 56 18 62 4 80C20 76 26 80 20 98C3
 // 🖼️ カード1枚ごとの絵
 // クラッカーの筒。口が右上を向く
 const crackerCone = (...more) => move(-22, 16, .74, 42, cord("M50 94C44 100 56 104 50 112", "#ffd34d", 3), path("M50 96L27 42H73Z", "red"), path("M32 54H68L64.500 62H35.500ZM39 70H61L57.500 78H42.500Z", "gold", FLAT), path("M50 96L27 42H36Z", "#ffffff44", FLAT), path("M50 96L27 42H73Z", "none"), ...more);
+// トランプのマーク（♠♥♦♣）を、(x, y) に size の大きさで描く
+const SUIT_SHAPES = {
+  "♠": (x, y, s) => at(x, y, s, 0, path("M0 -14C-12 -2 -13 4 -7 7C-4 8 -1 6 -1 5L-4 13H4L1 5C1 6 4 8 7 7C13 4 12 -2 0 -14Z", "#1a1522", FLAT)),
+  "♥": (x, y, s) => at(x, y, s, 0, path("M0 10C-14 0 -13 -13 -6 -13C-3 -13 -1 -11 0 -8C1 -11 3 -13 6 -13C13 -13 14 0 0 10Z", "#d8342e", FLAT)),
+  "♦": (x, y, s) => at(x, y, s, 0, path("M0 -14L10 0L0 14L-10 0Z", "#d8342e", FLAT)),
+  "♣": (x, y, s) => at(x, y, s, 0, ball(0, -7, 5.5, "#1a1522", FLAT) + ball(-6.5, 2, 5.5, "#1a1522", FLAT) + ball(6.5, 2, 5.5, "#1a1522", FLAT) + path("M-1 2L-4 13H4L1 2Z", "#1a1522", FLAT)),
+};
 const ART = {
   // --- こぶし・キック ---
   無グローブ: glove("#cfa77c", "cloth", line("M40 82H66", "#8a5d36", 2.4)),
@@ -2517,7 +2547,17 @@ const ART = {
   咳: turn(38, sword({ blade: "poison", guard: "leaf", grip: "#375a1c", gem: "poison" }, line("M50 18L46 26L54 34L47 44L52 54", "#2c5a1088", 2.4))) + virus(24, 26, .85) + virus(78, 62, .72) + virus(40, 78, .5) + ball(82, 36, 2.6, "poison") + ball(16, 54, 2.4, "poison"),
   鏡の聖剣: turn(38, sword({ w: 10, top: 2, blade: "mirror", guard: "steel", grip: "blue", gem: "ice", gw: 18 }, path("M42 44L58 30V38L42 52Z", "#ffffffcc", FLAT), path("M42 24L55 13L58 17L42 31Z", "#ffffffaa", FLAT))) + sparkle(82, 20, 1.2) + sparkle(54, 30, .8) + line("M80 44L94 50M72 56L84 66", "#ffffffcc", 2.6),
   日本刀: move(0, 2, 1.12, 40, path("M47 70C46 44 48 22 57 0C55 22 54 46 54 70Z", "steel"), path("M47.500 70C47 46 49 24 57 0C56 6 54 12 53 20C51 30 51 50 51 70Z", "#ffffff55", FLAT), line("M51.200 66C50.200 60 52 56 51 50C50.400 44 52.400 40 51.600 34C51.200 28 53 24 53 18C53.400 12 55 8 56 3", "#f4f8ff", 2.2), rect(45.500, 68, 9, 6, "gold", 1), oval(50, 76, 11, 3.600, "#3a2a1a"), ball(44, 76, 1.2, "gold", FLAT) + ball(56, 76, 1.2, "gold", FLAT), rect(45.500, 79, 9, 22, "#1a1522", 3), line("M46 82L54 87L46 92L54 97M54 82L46 87L54 92L46 97", "#f0e6d0", 1.8), rect(45, 100, 10, 4, "gold", 1)) + sparkle(18, 22, .8, "#e8f1ff") + line("M10 50C16 40 26 34 36 32", "#ffffffaa", 2.4),
-  アイスソード: fade(.5, turn(36, path("M50 -6C64 14 66 44 58 66H42C34 44 36 14 50 -6Z", "#bfeaff", FLAT))) + turn(36, sword({ w: 9, top: 0, blade: "ice", guard: "water", grip: "#22304f", gem: "ice", gw: 17 }, path("M50 4L56 20L50 58Z", "#ffffffaa", FLAT), path("M34 62L30 52L38 58ZM66 62L70 52L62 58ZM40 70L36 78L44 72ZM60 70L64 78L56 72Z", "ice"))) + at(20, 26, .6, 0, line("M0 -12V12M-10 -6L10 6M-10 6L10 -6", "#e6f7ff", 2.6)) + at(84, 70, .45, 0, line("M0 -12V12M-10 -6L10 6M-10 6L10 -6", "#e6f7ff", 2.6)) + sparkle(78, 20, .7),
+  トランプ: at(34, 54, 1, -18, rect(-20, -30, 40, 58, "#fffdf6", 6), SUIT_SHAPES["♠"](0, 0, 1), `<text x="-12" y="-14" font-size="13" font-weight="900" fill="#1a1522">7</text>`) +
+    at(50, 50, 1, 0, rect(-20, -30, 40, 58, "#fffdf6", 6), SUIT_SHAPES["♦"](0, 0, 1), `<text x="-12" y="-14" font-size="13" font-weight="900" fill="#d8342e">2</text>`) +
+    at(66, 54, 1, 18, rect(-20, -30, 40, 58, "#fff6d0", 6, 'stroke="#c9971a" stroke-width="3"'), SUIT_SHAPES["♥"](0, 2, 1), `<text x="-14" y="-14" font-size="12" font-weight="900" fill="#d8342e">13</text>`, at(8, -20, .42, 0, path("M-14 6L-16 -8L-7 -1L0 -12L7 -1L16 -8L14 6Z", "gold"))) + sparkle(86, 18, .8),
+  トランプ山札: [16, 11, 6].map((d, i) => rect(14 + d, 22 - d * .6, 52, 70, "#b8282e", 7, 'stroke-width="2.6"') + line(`M${20 + d} ${30 - d * .6}H${60 + d}V${84 - d * .6}H${20 + d}Z`, "#ffd34d", 1.6)).join("") +
+    rect(10, 26, 52, 70, "#c8381c", 7, 'stroke-width="3"') + line("M16 32H56V90H16Z", "#ffd34d", 2) + path("M36 44L46 61L36 78L26 61Z", "#ffd34d", FLAT) + path("M36 50L42 61L36 72L30 61Z", "#c8381c", FLAT) +
+    at(66, 38, 1, 16, rect(-17, -24, 34, 48, "#fffdf6", 5, 'stroke-width="2.6"'), SUIT_SHAPES["♠"](0, 2, .95), `<text x="-10" y="-11" font-size="11" font-weight="900" fill="#1a1522">1</text>`) + sparkle(88, 70, .8) + sparkle(84, 12, .6),
+  ジョーカー: rect(20, 6, 60, 88, "#fffdf6", 8, 'stroke-width="3"') + path("M50 44C40 26 30 22 22 30C30 30 34 36 36 44Z", "#d8342e") + path("M50 44C60 26 70 22 78 30C70 30 66 36 64 44Z", "#5a3dd6") + path("M36 44C40 20 46 12 50 10C54 12 60 20 64 44Z", "#ffc933") +
+    ball(22, 30, 4, "gold") + ball(78, 30, 4, "gold") + ball(50, 9, 4, "gold") + oval(50, 60, 15, 17, "#fff1e6") + path("M36 46H64L62 52H38Z", "#1a1522") +
+    ball(44, 57, 2.6, "#1a1522", FLAT) + ball(56, 57, 2.6, "#1a1522", FLAT) + path("M42 54L44 50L46 54ZM54 54L56 50L58 54Z", "#5a3dd6", FLAT) + ball(50, 64, 3.6, "#d8342e") + path("M40 68C45 76 55 76 60 68C55 72 45 72 40 68Z", "#d8342e") +
+    path("M34 80L42 74L50 82L58 74L66 80L62 90H38Z", "#5a3dd6") + ball(50, 84, 2.6, "gold") + `<text x="27" y="24" font-size="9" font-weight="900" fill="#d8342e">J</text><text x="73" y="90" font-size="9" font-weight="900" fill="#5a3dd6" text-anchor="end">J</text>` + sparkle(88, 50, .7) + sparkle(12, 70, .7),
+  傘:drop(14, 18, .5) + drop(86, 14, .55) + drop(26, 6, .35) + drop(92, 40, .4) + turn(-16, line("M50 50V86", "#3a2a1a", 7) + line("M50 50V86", "#c7cdd8", 3.4) + cord("M50 86C50 96 36 96 36 87", "#8a5a30", 5) + path("M8 52C10 26 28 12 50 12C72 12 90 26 92 52C85 46 78 46 71 52C64 46 57 46 50 52C43 46 36 46 29 52C22 46 15 46 8 52Z", "blue") + path("M50 12C38 18 31 34 29 52C36 46 43 46 50 52Z", "#5aa8ff", FLAT) + path("M50 12C62 18 69 34 71 52C78 46 85 46 92 52C90 26 72 12 50 12Z", "#1a3f9a55", FLAT) + line("M50 12C38 20 31 34 29 52M50 12V52M50 12C62 20 69 34 71 52", "#0d2a6e", 2) + line("M18 34C22 24 30 18 38 16", "#ffffffaa", 3) + ball(50, 9, 3.6, "gold")) + sparkle(84, 72, .6, "#d8f0ff"),  アイスソード: fade(.5, turn(36, path("M50 -6C64 14 66 44 58 66H42C34 44 36 14 50 -6Z", "#bfeaff", FLAT))) + turn(36, sword({ w: 9, top: 0, blade: "ice", guard: "water", grip: "#22304f", gem: "ice", gw: 17 }, path("M50 4L56 20L50 58Z", "#ffffffaa", FLAT), path("M34 62L30 52L38 58ZM66 62L70 52L62 58ZM40 70L36 78L44 72ZM60 70L64 78L56 72Z", "ice"))) + at(20, 26, .6, 0, line("M0 -12V12M-10 -6L10 6M-10 6L10 -6", "#e6f7ff", 2.6)) + at(84, 70, .45, 0, line("M0 -12V12M-10 -6L10 6M-10 6L10 -6", "#e6f7ff", 2.6)) + sparkle(78, 20, .7),
   ダイヤモンドソード: fade(.6, around(10, (deg) => `<g transform="translate(60 38) rotate(${deg})">${path("M-3 -18L0 -50L3 -18Z", "#c8f6ff", FLAT)}</g>`)) + turn(36, path("M50 -4L62 12L60 62H40L38 12Z", "#8fe6ff"), path("M50 -4L62 12L50 18L38 12Z", "#d8faff", FLAT), path("M38 12L50 18L50 62H40Z", "#5ccdf2", FLAT), path("M50 18L62 12L60 62H50Z", "#b5f0ff", FLAT), line("M50 18V62M38 12L50 18L62 12M44 36L50 18L56 36L50 52Z", "#ffffffcc", 1.6), path("M50 -4L62 12L60 62H40L38 12Z", "none"), path("M26 62H74L66 72H34Z", "light"), path("M50 58L58 67L50 76L42 67Z", "#8fe6ff"), rect(45.500, 72, 9, 20, "#2f5f8a", 2), line("M46 78L54 81M46 84L54 87", "#cfefff", 2), path("M50 92L56 98L50 104L44 98Z", "#d8faff")) + sparkle(20, 20, 1.1) + sparkle(84, 62, .8, "#d8faff") + sparkle(36, 86, .6),
   吸収の剣: turn(38, batWing(52, 66, .5, 1, "red"), batWing(48, 66, .5, -1, "red"), sword({ w: 7, blade: "red", guard: "dark", grip: "#2a1118", gem: "red", gw: 10 }, path("M50 14L46 40L50 54L54 40Z", "#5a0714", FLAT))) + drop(30, 50, .6, "red") + drop(42, 74, .75, "red") + drop(20, 72, .5, "red"),
   とても最強な剣: fade(.75, around(12, (deg) => `<g transform="translate(58 40) rotate(${deg})">${path("M-3 -20L0 -60L3 -20Z", "#fff3b0", FLAT)}</g>`)) + turn(35, path("M50 66L26 56L30 70L20 74L44 76Z", "gold"), path("M50 66L74 56L70 70L80 74L56 76Z", "gold"), sword({ w: 9, top: -4, blade: "gold", guard: "gold", grip: "red", gem: "red", gw: 14 }, path("M50 10L54 18V56H46V18Z", "#fffbe0", FLAT))) + sparkle(86, 14, 1.2) + sparkle(30, 30, .8),
@@ -2864,10 +2904,23 @@ function prepareArt() {
   </defs></svg>`;
   document.body.prepend(box);
 }
+// トランプ52枚の絵。数字の大きい札（11〜13）は、金色のふちと王冠で大当たりに見せる
+function trumpFace(suit, number) {
+  const isBig = number >= 11;
+  const color = ["♥", "♦"].includes(suit) ? "#d8342e" : "#1a1522";
+  const label = (x, y, deg) => `<text x="${x}" y="${y}" transform="rotate(${deg} ${x} ${y - 6})" text-anchor="middle" font-size="${number >= 10 ? 15 : 18}" font-weight="900" fill="${color}">${number}</text>`;
+  return (isBig ? fade(.8, around(12, (deg) => `<g transform="translate(50 50) rotate(${deg})">${path("M-4 -40L0 -56L4 -40Z", "#ffe27a", FLAT)}</g>`)) : "") +
+    rect(18, 6, 64, 88, isBig ? "#fff6d0" : "#fffdf6", 8, `stroke-width="${isBig ? 4 : 3}" stroke="${isBig ? "#c9971a" : "#1a1522"}"`) +
+    label(29, 26, 0) + SUIT_SHAPES[suit](29, 36, .5) + label(71, 80, 180) + SUIT_SHAPES[suit](71, 64, .5) +
+    SUIT_SHAPES[suit](50, 52, isBig ? 1.25 : 1.55) +
+    (isBig ? at(50, 30, .8, 0, path("M-14 6L-16 -8L-7 -1L0 -12L7 -1L16 -8L14 6Z", "gold")) + sparkle(78, 14, .7) + sparkle(22, 90, .6) : "");
+}
+for (const suit of TRUMP.suits) for (let number = 1; number <= 13; number++) ART[`トランプ${suit}${number}`] = trumpFace(suit, number);
 const ART_IDS = Object.fromEntries(Object.keys(ART).map((name, i) => [name, i]));
 
 // 背景の名前。属性のあるカードは属性、ないカードは種類で決める
 function backName(card) {
+  if (card.pickElement) return "all";
   if (isGuardMagic(card)) return "miracle";
   if (card.element && !["miracle", "mp"].includes(card.type)) return card.element; // 奇跡は、どの属性でも紫の背景
   return { heal: "heal", cure: "heal", mp: "mp", revive: "revive", miracle: "miracle" }[card.type] ?? "special";
@@ -3018,6 +3071,7 @@ async function takeTurn(side) {
 
   state.turnCount++;
   giveMaterials();
+  me.deckUses = 0; // トランプ山札は、ターンごとに2回まで
   if (state.turnCount === DELIVERY.raiseAfter + 1) addLog(`🦫「${DELIVERY.raiseAfter}ターンたったので、値上げしま〜す！ ごめんねぇ」（ビーバーイーツの注文が、どれも${materialLabel("gold")}＋${DELIVERY.raise}）`, "crowd");
   await changeWeather(me);
   openEyes(me);
@@ -3042,6 +3096,7 @@ async function takeTurn(side) {
     else if (me.isCpu) {
       await cpuCraft(me, foe); // 合成や注文をしても、そのまま行動できる
       if (!state.result) await cpuOrder(me);
+      if (!state.result) await cpuDeck(me);
     }
     // 合成の爆発で決着したら、行動はしない（null）
     const action = state.result ? null : isBound ? { kind: "skip" } : me.isCpu ? cpuChooseAction(me, foe) : await askPlayerAction(me);
@@ -3486,6 +3541,61 @@ function shootHeal(me, { name, aim }) {
   damage(me, aim.damage); // 相手からの攻撃ではないので、仲間には伝わらない
 }
 
+// 🃏 トランプ山札から1枚引く。番は終わらない。手札の上限は関係ない。4回目でなくなる
+async function performDeck(me, card) {
+  me.deckUses++;
+  if (card.uses > 1) card.uses--;
+  else useCards(me, [card]);
+  const drawn = drawTrump();
+  me.hand.push(drawn);
+  if (!me.isCpu) markAsDrawn([drawn]);
+  tidyHand(me);
+  const isJoker = drawn.pickElement;
+  const shown = me.isCpu && !isJoker ? "トランプ" : cardLabel(drawn); // CPUが引いた数字は、手札なので見えない
+  addLog(`🃏 ${me.name}はトランプ山札から${shown}を引いた！${card.uses > 0 && me.hand.includes(card) ? `（山札は残り${card.uses}回）` : "（山札はなくなった）"}`, isJoker ? "miracle" : "heal");
+  playSound(isJoker ? "summon" : "draw");
+  showPlay(me, [card], "🃏 1枚引く！", me.isCpu && !isJoker ? "？" : `攻${drawn.power}`);
+  render();
+  if (isJoker) {
+    playCutIn(`${me.name}が引き当てた！`, `${artHtml(drawn)}🤡 ジョーカー！`, "grand");
+    noteCrowd("joker", me);
+    await sleep(CONFIG.grandCutInDelay);
+  } else await sleep(playWait("playDelay") + CONFIG.cpuDelay);
+  clearStage();
+}
+
+// CPUのトランプ山札。つよい・ふつうは上限まで引く。よわいは、ときどき1枚だけ
+async function cpuDeck(me) {
+  while (!state.result && !hasStatusEffect(me, "hidesHand") && me.deckUses < TRUMP.perTurn) {
+    const card = me.hand.find((c) => c.type === "deck");
+    if (!card || (me.level === "easy" && (me.deckUses > 0 || chance(0.5)))) return;
+    await performDeck(me, card);
+  }
+}
+
+// CPUがジョーカーで攻撃するときの属性。大雨で強い属性と、相手が防げなさそうな属性を選ぶ
+function cpuPickElement(me, foe) {
+  const elements = TRUMP.elements;
+  const score = (element) => rainPower(element) * 3 - expectedGuards(foe, { element, total: 8, magic: false }).count * 4 + Math.random();
+  return elements.reduce((best, key) => (score(key) > score(best) ? key : best));
+}
+
+// ☂️ 傘で、手札のほかの武器1枚（ランダム）の攻撃力を、ずっと card.hone だけ上げる。武器がなければ何も起きない
+function honeWeapon(me, card, used) {
+  const weapons = me.hand.filter((c) => c.type === "attack" && typeof c.power === "number" && !used.includes(c));
+  if (weapons.length === 0) {
+    addLog(`${cardLabel(card)}：${me.name}の手札に、強化できる武器がなかった`);
+    return;
+  }
+  const weapon = pickRandom(weapons);
+  weapon.power += card.hone;
+  weapon.honed = (weapon.honed || 0) + card.hone;
+  const isSecret = me === state.cpu; // CPUの手札は見えないので、どの武器かは言わない
+  addLog(`☂️ 雨のしずくで手入れした！ ${me.name}の${isSecret ? "手札の武器1枚" : cardLabel(weapon)}の攻撃力が、ずっと＋${card.hone}！${isSecret ? "" : `（攻撃${weapon.power}）`}`, "heal");
+  showPopup(me, `☂️武器+${card.hone}`, "heal");
+  if (!isSecret) markAsDrawn([weapon]); // 強化された武器に、手札に入ってくる動きを付けて目立たせる
+}
+
 // 🦫 ビーバーイーツに注文する。番は終わらない。card は注文に使うカード、name は届くカードの名前
 // cracker（一緒に使ったクラッカー）があれば、お祝いの割引になる
 async function performOrder(me, card, name, cracker = null) {
@@ -3848,6 +3958,7 @@ async function performAction(me, foe, action) {
       showPopup(me, `MP+${card.mpGain}`, "mp");
     }
     const attack = calcAttack(action.cards, me);
+    if (card.pickElement) addLog(`🤡 ${me.name}は${cardLabel(card)}を、${elementLabel(card.element)}属性にして攻撃！`, "miracle");
     if (card.comeback) {
       me.boomerangs.push({ card, turns: card.comeback.turns, target, lethal: attack.lethal });
       addLog(`${cardLabel(card)}は、${card.comeback.turns}ターン後に${card.comeback.blast ? "爆風を起こす" : "戻ってくる"}…`, "miracle");
@@ -3869,6 +3980,11 @@ async function performAction(me, foe, action) {
       if (state.result) return;
       await sleep(playWait("playDelay"));
       await startWeather(me, setsSky);
+    }
+    if (card.hone) { // 傘は、外れても、防がれても武器を強化する
+      await checkWinner();
+      if (state.result) return;
+      honeWeapon(me, card, action.cards);
     }
     if (card.weather) {
       await checkWinner();
@@ -4186,13 +4302,21 @@ async function resolveAttack(me, foe, attack) {
     addLog(`連続攻撃で、合計${total}ダメージ！`, "damage");
     noteCrowd("combo", me);
   }
+  // 🤡 ジョーカーで倒したら、復活のカードを持っていても復活できない
+  if (main.breaksRevive && foe !== me && foe.hp <= 0 && foe.hand.some((c) => c.revive)) {
+    foe.noRevive = true;
+    addLog(`🤡 ジョーカーが復活を打ち破った！ ${foe.name}の${foe.hand.filter((c) => c.revive).map(cardLabel).join("・")}は発動しない！`, "damage");
+    playCutIn(`${me.name}の切り札`, `${artHtml(main)}🤡 ジョーカーが復活を打ち破った！`, "grand");
+    playSound("break");
+    await sleep(CONFIG.grandCutInDelay);
+  }
 }
 
 // 🖐️ 白刃取り。foe が鉄と金を使って、me の攻撃を止め、メインの武器を奪い取る
 async function catchWeapon(me, foe, attack) {
   const cost = catchCost(attack);
   const main = attack.cards[0];
-  const stolen = main.original ?? main; // ＋カードや、戻ってきたブーメランは、もとのカードに戻して渡す
+  const stolen = main.original ?? main.base ?? main; // ＋カードや、戻ってきたブーメランや、属性を選んだジョーカーは、もとのカードに戻して渡す
   if (stolen.fuel) setFuel(stolen, 0, 0);
   addMaterial(foe, "iron", -cost);
   addMaterial(foe, "gold", -cost);
@@ -4431,7 +4555,7 @@ async function triggerDeathCards() {
   // 倒れている人のうち、その種類のカードを持っている人と、そのカードを探す
   const findHolder = (type, condition = () => true) => {
     for (const fighter of fighters) {
-      const card = fighter.hp <= 0 && condition(fighter) && fighter.hand.find((c) => (type === "revive" ? c.revive : c.type === type));
+      const card = fighter.hp <= 0 && condition(fighter) && fighter.hand.find((c) => (type === "revive" ? c.revive && !fighter.noRevive : c.type === type)); // ジョーカーに倒されたら、復活しない
       if (card) return { fighter, card };
     }
     return null;
@@ -4508,6 +4632,9 @@ function cpuChooseAction(me, foe) {
     const lowest = Math.min(...Object.values(me.materials));
     return { ...action, material: pickRandom(Object.keys(MATERIALS).filter((key) => me.materials[key] === lowest)) };
   }
+  if (action.kind === "use" && action.cards[0].pickElement) { // ジョーカーは、攻撃する属性を選ぶ
+    action.cards = [{ ...action.cards[0], element: isBlind ? pickRandom(TRUMP.elements) : cpuPickElement(me, foe) }, ...action.cards.slice(1)];
+  }
   if (action.kind !== "use" || action.cards[0].type !== "gamble") return action;
   // 運試しは、使う相手と賭け方も決める。よわいCPUと暗闇のときは、当てずっぽう
   const options = gambleOptions(me, foe);
@@ -4570,6 +4697,7 @@ function craftScore(me, foe, option) {
 
 // カードのだいたいの価値（HP何点ぶんか）
 function cardValue(card) {
+  if (card.type === "deck") return 4 * card.uses; // 1回でトランプ1枚（平均で攻撃7）
   if (card.counter === "nullify") return 15 * (card.uses || 1);
   if (card.type === "buff") return buffScore({ buffs: {} }, card.buff);
   let value = card.type === "guard" ? card.power * (card.uses || 1) : worth(card) + guardPower(card) * 0.6;
@@ -4577,6 +4705,8 @@ function cardValue(card) {
   if (card.inflict) value += HARD.status[card.inflict.status] * card.inflict.chance * 0.5;
   if (card.counter) value += HARD.keep[card.counter];
   if (card.blessing) value += card.blessing.hp * card.blessing.chance;
+  if (card.pickElement) value += 6; // 属性を選べて、防具にもなり、復活も打ち破る
+  if (card.hone) value += card.hone * 2;
   if (card.setsSky) value += HARD.weather * 0.5;
   if (card.comeback) value += card.comeback.power;
   if (card.rush) value += card.power * 0.7;
@@ -5313,6 +5443,10 @@ async function askPlayerAction(me) {
       await performOrder(me, answer.card, answer.order, answer.cracker);
       continue;
     }
+    if (answer.deck) { // トランプ山札も、番は終わらない
+      await performDeck(me, answer.deck);
+      continue;
+    }
     if (answer.trash) { // 捨てるのも、番は終わらない
       throwAway(me, answer.trash);
       continue;
@@ -5337,7 +5471,7 @@ function throwAway(fighter, cards) {
 function canTrash() {
   if (state.player.hand.length === 0) return false;
   if (["action", "target", "discard", "trash"].includes(state.phase)) return true;
-  return ["gamble", "mine", "fuel"].includes(state.phase) && !isBlind(); // 暗闇では、選んだカードが分かったあとに戻れない
+  return ["gamble", "mine", "fuel", "element"].includes(state.phase) && !isBlind(); // 暗闇では、選んだカードが分かったあとに戻れない
 }
 
 // 「捨てる」ボタン。もう一度押すと、元の場面に戻る
@@ -5376,6 +5510,12 @@ function confirmCards() {
     render();
     return;
   }
+  if (state.selected[0].pickElement && !state.selected[0].base) { // ジョーカーは、先に属性を選ぶ
+    state.phase = "element";
+    targetOpenedAt = performance.now();
+    render();
+    return;
+  }
   if (!needsTarget(state.selected[0])) {
     answerPlayer({ cards: state.selected });
     return;
@@ -5383,6 +5523,14 @@ function confirmCards() {
   state.phase = "target";
   targetOpenedAt = performance.now();
   render();
+}
+
+// 🤡 ジョーカーで攻撃する属性を決める。選んだ属性にしたカード（base はもとのカード）を使う
+function chooseElement(element) {
+  if (performance.now() - targetOpenedAt < 300) return;
+  const main = state.selected[0];
+  state.selected[0] = { ...main, element, base: main };
+  confirmCards();
 }
 
 // 蒸気に足すMPか爆薬を、1ずつ増やしたり減らしたりする
@@ -5396,6 +5544,7 @@ function changeFuel(mp, powder) {
 // カードを選ぶ画面に戻る
 function backToAction() {
   state.phase = "action";
+  state.selected = state.selected.map((card) => card.base ?? card); // 選んだ属性は、やめたら元に戻す
   clearFuel(state.player);
   render();
 }
@@ -5508,7 +5657,7 @@ function fitsPhase(card, phase = state.phase) {
 const isBlind = () => hasStatusEffect(state.player, "hidesHand") && !state.result;
 
 function onCardClick(card) {
-  if (state.phase === "target" || (["gamble", "mine", "fuel"].includes(state.phase) && !isBlind())) backToAction(); // 相手を選ぶ前なら、カードを選びなおせる
+  if (["target", "element"].includes(state.phase) || (["gamble", "mine", "fuel"].includes(state.phase) && !isBlind())) backToAction(); // 相手を選ぶ前なら、カードを選びなおせる
   if (!isSelectable(card)) {
     // 暗闇では見た目で区別できないので、押してみて初めて使えないと分かる
     if (isBlind() && (state.phase === "action" || state.phase === "guard")) {
@@ -5852,7 +6001,7 @@ function previewChange() {
       cpu: dealt > 0 ? { hp: -dealt, lethal: incoming.lethal } : {},
     };
   }
-  if (selected.length === 0 || ["craft", "order"].includes(selected[0].type)) return {};
+  if (selected.length === 0 || ["craft", "order", "deck"].includes(selected[0].type)) return {};
   // 相手を選ぶ画面では、それぞれの欄に「その人に使ったときの変化」を出す
   if (phase === "target") return { player: previewUse(selected, "self").player, cpu: previewUse(selected, "foe").cpu };
   return phase === "action" ? previewUse(selected, usualTarget(selected[0])) : {};
@@ -5941,7 +6090,8 @@ function bonusTexts({ damage, hp, mp }) {
 function bandText(card) {
   if (card.type === "summon") return `🐾 召喚・${elementLabel(card.element)}`;
   if (card.type === "cure") return "💗 治療";
-  if (["buff", "gamble", "craft", "order"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
+  if (["buff", "gamble", "craft", "order", "deck"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
+  if (card.pickElement) return "🃏 属性を選べる・攻防";
   if (card.type === "dud") return "⭐ 特殊";
   if (card.type === "revive") return "🌅 復活";
   if (card.type === "miracle") return GUARDED_BY[card.element] ? `✨ 奇跡・${elementLabel(card.element)}` : "✨ 奇跡";
@@ -5961,6 +6111,8 @@ function powerText(card) {
   if (card.type === "gamble") return "3つの賭け";
   if (card.type === "craft") return "カードを強化";
   if (card.type === "order") return `${DELIVERY.turns}ターン後に配達`;
+  if (card.type === "deck") return `トランプを引く 残り${card.uses}回`;
+  if (card.name === "トランプ") return "攻撃 1〜13";
   if (card.type === "summon") return card.ally ? `仲間 HP${ALLIES[card.ally].hp}` : card.name;
   if (card.mpHeal && card.power === undefined) return `HP＋（MP÷${card.mpHeal.divide}＋${card.mpHeal.add}）`;
   if (BUFFS[card.buff]?.mpRegen) return `毎ターンMP＋${BUFFS[card.buff].mpRegen}`;
@@ -5982,14 +6134,15 @@ function powerText(card) {
   if (card.type === "mp") return `MP＋${card.power}`;
   if (card.canStack) return `攻${card.power} / ＋${card.power}`;
   if (card.guard) return `攻${card.power} / 防${card.guard}`;
-  return `攻撃 ${card.power}${card.hits ? `×${card.hits}` : ""}`;
+  return `攻撃 ${card.power}${card.hits ? `×${card.hits}` : ""}${card.honed ? `（☂️+${card.honed}）` : ""}`;
 }
 
 // カードの見た目を決めるCSSのクラス名（色とレア度）
 const cardColorClass = (card) => `${colorName(card)} r${card.rarity}`;
 
 function colorName(card) {
-  if (["attack", "plus", "buff", "gamble", "craft", "order", "summon"].includes(card.type)) return card.element;
+  if (card.pickElement) return "all"; // ジョーカーは虹色
+  if (["attack", "plus", "buff", "gamble", "craft", "order", "deck", "summon"].includes(card.type)) return card.element;
   if (card.type === "miracle" || isGuardMagic(card)) return "miracle"; // 防御奇跡も、奇跡と同じ見た目
   if (card.type === "guard") return `guard ${card.element || "special"}`;
   if (card.type === "dud") return "special";
@@ -6010,7 +6163,7 @@ function missingMp(card) {
 // 手札のカード1枚。見た目はイラストだけで、説明は renderDetail で出す
 function createCardElement(card) {
   const button = document.createElement("button");
-  const selected = state.selected.includes(card);
+  const selected = state.selected.some((c) => c === card || c.base === card); // 属性を選んだジョーカーも、選んだまま見せる
   button.type = "button";
   button.dataset.uid = card.uid;
   button.setAttribute("aria-pressed", selected);
@@ -6027,9 +6180,9 @@ function createCardElement(card) {
 
   // CPUの行動中は暗くしない（MP不足と、副作用で使えない回復は常に暗く）
   const isWaiting = ["busy", "over"].includes(state.phase);
-  const isChoosing = ["target", "gamble", "mine", "fuel"].includes(state.phase); // 相手などを選ぶ間も、選んだカードが目立つままにする
+  const isChoosing = ["target", "gamble", "mine", "fuel", "element"].includes(state.phase); // 相手などを選ぶ間も、選んだカードが目立つままにする
   const isBanned = isHealCard(card) && isHealBanned(state.player); // 副作用で、回復のカードが使えない
-  const dim = isWaiting ? missingMp(card) > 0 || isBanned : !isSelectable(card, isChoosing ? "action" : state.phase);
+  const dim = isWaiting ? missingMp(card) > 0 || isBanned : !selected && !isSelectable(card, isChoosing ? "action" : state.phase); // 選んだカードは暗くしない
   const inspected = state.inspected === card && !selected;
   // 今作れるレシピがあるときは、合成カードを光らせて知らせる
   const glows = card.type === "craft" && craftOptions(state.player).some((option) => option.recipe);
@@ -6057,13 +6210,20 @@ function shortRate(card) {
 }
 
 // イラストの上に出す短い文字（攻＝攻撃力、守＝防御力、回＝HP回復、復＝復活したときのHP）
+// 傘で強化された武器は「攻7(+1)」のように、強化した分も見せる
 function shortPower(card) {
+  return baseShortPower(card) + (card.honed ? `(+${card.honed})` : "");
+}
+function baseShortPower(card) {
   if (card.type === "cure") return card.cures ? "解毒" : "治療";
   if (card.effect === "closeEyes") return "瞑る";
   if (card.aura) return `×${BUFFS[card.aura].double}`;
   if (card.type === "gamble") return "運";
   if (card.type === "craft") return `合成${card.uses > 1 ? `×${card.uses}` : ""}`;
   if (card.type === "order") return `注文${card.uses > 1 ? `×${card.uses}` : ""}`;
+  if (card.type === "deck") return `残り${card.uses}`;
+  if (card.name === "トランプ") return "攻1〜13"; // 図鑑の見本
+  if (card.pickElement) return `攻${card.power}/防${card.guard}`; // ジョーカー
   if (card.type === "summon") return card.heal || card.aim || card.rest ? `回${card.heal ?? (card.aim?.heal || card.rest.hp)}` : card.shield ? `盾${card.shield}` : "仲間";
   if (card.mpHeal) return state || card.exact ? `回${settleCard(state?.player, card).power}` : "回？";
   if (card.blastPowder) return `+${card.power}`;
@@ -6106,7 +6266,7 @@ function addDrawnAnimation(button, card) {
 
 // 今そのカードを使えない理由。使えるときは空の文字
 function whyUnusable(card) {
-  if (["busy", "over", "target", "gamble", "mine", "fuel"].includes(state.phase) || isSelectable(card)) return "";
+  if (["busy", "over", "target", "gamble", "mine", "fuel", "element"].includes(state.phase) || isSelectable(card)) return "";
   if (!fitsSelection(card) && fitsPhase(card)) return "選んだカードとは一緒に使えない";
   if (state.phase === "guard") return card.mpCost && canDefendWith(card, state.incoming) ? "MP不足" : "この攻撃には使えない";
   const banned = card.bannedBy?.filter((key) => key in state.player.status) ?? [];
@@ -6154,7 +6314,7 @@ function keyPoints(card) {
   } else if (card.type === "attack" || ["attack", "trial"].includes(card.effect)) {
     for (const c of CARDS.filter((c) => isCombo([card, c]))) points.push(`${cardLabel(c)}と使うと${card.power + c.comboPower}ダメージ＋${BUFFS[c.comboBuff].turns}ターン防御＋${BUFFS[c.comboBuff].defense}`);
     const guards = blockersOf(card);
-    points.push(GUARDED_BY[card.element] ? (guards.length === Object.keys(ELEMENTS).length ? "どの防具でも防げる" : card.onlyGuard && guards.length === Object.keys(ELEMENTS).length - 1 && !guards.includes("none") ? `${ELEMENTS.none.icon}の防具を貫通` : `防げるのは${guards.map((e) => ELEMENTS[e].icon).join("")}`)
+    if (!card.pickElement) points.push(GUARDED_BY[card.element] ? (guards.length === Object.keys(ELEMENTS).length ? "どの防具でも防げる" : card.onlyGuard && guards.length === Object.keys(ELEMENTS).length - 1 && !guards.includes("none") ? `${ELEMENTS.none.icon}の防具を貫通` : `防げるのは${guards.map((e) => ELEMENTS[e].icon).join("")}`)
       : isMagic ? "防げるのは属性つき防具" : "どの防具でも防げる");
     if (card.perWeapon) points.push(trialText(settleCard(state.player, card)));
     if (card.blessing) points.push(`👈自分に使うと異常を全部治し、${percentText(card.blessing.chance)}でHP＋${card.blessing.hp}`);
@@ -6175,7 +6335,7 @@ function keyPoints(card) {
   if (card.counter === "reflect") points.push("🛡️物理を必ず跳ね返す");
   if (card.counter === "parry") points.push(`🛡️物理を${percentText(card.parryRate)}で無効`);
   if (card.counter === "half") points.push("🛡️物理を半減して反撃");
-  if (guardPower(card) > 0) {
+  if (guardPower(card) > 0 && !card.pickElement) { // ジョーカーは、下でまとめて書く
     points.push(`🛡️${targets}を防ぐ`, card.element === "none" ? `魔法は${elementLabel("dark")}だけ防げる`
       : ["light", "dark"].includes(card.element) ? "魔法は全部防げる" : "魔法も防げる");
     if (card.element === "light") points.push(`${CONFIG.lightGuardLimit}ダメージ以下は防げない`);
@@ -6183,6 +6343,8 @@ function keyPoints(card) {
   if (isGuardMagic(card)) points.push("使っても残る");
   if (card.bonus) points.push(`防ぐと${bonusTexts(card.bonus).join("・")}`);
 
+  if (card.hone) points.push(`手札の武器1枚が攻撃＋${card.hone}`, `☔大雨だと${card.rainDraw}倍引きやすい`);
+  if (card.honed) points.push(`☂️傘で攻撃＋${card.honed}（元は${card.power - card.honed}）`);
   if (card.setsSky) points.push(`${BUFFS[card.setsSky].icon}${BUFFS[card.setsSky].turns}ターン${BUFFS[card.setsSky].name}にする`);
   if (card.name === DELIVERY.party.card) points.push(`🦫と使うと白米が金${partyCost()}`);
   if (card.weather) points.push(`残り${card.uses}回（${card.uses > 1 ? "両足" : "片足"}）`, `${luckyText(state.player, card.weather.chance)}で${BUFFS.shoe.turns}ターン後に${BUFFS.sunny.icon}快晴（攻＋${BUFFS.sunny.attack}）`);
@@ -6194,6 +6356,9 @@ function keyPoints(card) {
     const { every, skills, armor } = ALLIES[card.ally];
     points.push(`${every}ターンごとに技を1つ使う`, ...(armor ? [`🛡️固有防御${armor}`] : []), skills.map((skill) => skill.name).join("・"), state.player.ally ? `今の${allyLabel(state.player.ally)}と入れかわる` : "相手から受けるダメージは仲間も受ける");
   }
+  if (card.type === "deck") points.push("トランプを1枚引く（攻1〜13）", `1ターンに${TRUMP.perTurn}回まで・番は終わらない`, `約${roundPercent(TRUMP.jokerRate)}でジョーカー`);
+  if (card.name === "トランプ") points.push("引いたときに1〜13が決まる");
+  if (card.pickElement) points.push("攻撃の属性を6つから選ぶ", "防御ならどんな攻撃も8減らす", "倒したら復活を打ち破る");
   if (card.type === "order") points.push("金で出前を頼む", "🎉クラッカーと使うと割引", "手札が満タンでも届く", "使ったあとも行動できる");
   if (card.mpHeal) points.push(`今のMP ${state.player.mp}÷${card.mpHeal.divide}＋${card.mpHeal.add}`, "MPは減らない");
   if (RICE_SET.cards.includes(card.name)) points.push(`${RICE_SET.cards.find((name) => name !== card.name)}と一緒に使うとお茶漬け（HP＋${RICE_SET.power}）`);
@@ -6443,6 +6608,11 @@ function renderPanel() {
       ["決定！", () => { if (performance.now() - targetOpenedAt >= 300) confirmCards(); }, true],
     ];
     if (!blind) buttons.push(["戻る", backToAction]);
+  } else if (phase === "element") {
+    message = "🤡 ジョーカーで攻撃する属性を選んでください";
+    forecast = forecastAction(selected);
+    buttons = TRUMP.elements.map((key) => [elementLabel(key), () => chooseElement(key), true]);
+    buttons.push(["戻る", backToAction]);
   } else if (phase === "mine") {
     message = "⛏️ どの素材を掘る？";
     buttons = Object.keys(MATERIALS).map((key) => [`${materialLabel(key)}＋${selected[0].power}`, () => chooseMaterial(key), true]);
@@ -6473,6 +6643,9 @@ function renderPanel() {
       const { name, icon, turns } = BUFFS[DELIVERY.party.sky];
       message = "🎉 クラッカーのお祝い割引！";
       forecast = [["heal", `${DELIVERY.party.name}（${materialLabel("gold")}）`, `${deliveryCost(DELIVERY.party.name)} → ${partyCost()}`], ["heal", `${icon}${name}`, `${turns}ターン`]];
+    } else if (main.type === "deck") {
+      message = `🃏 トランプを1枚引く（このターンはあと${TRUMP.perTurn - state.player.deckUses}回）`;
+      forecast = [];
     } else if (main.type === "order") {
       message = isRaised() ? "🦫「ちょっと値上げしたよ。なに食べる？」" : "🦫「ビーバーイーツです！ なに食べる？」";
       forecast = [];
@@ -6488,7 +6661,10 @@ function renderPanel() {
     } else if (forecast.length === 0) {
       message = `${cardLabel(main)}：${powerText(main)}`;
     }
-    if (isPartyOrder(selected)) {
+    if (main.type === "deck") {
+      const isFull = state.player.deckUses >= TRUMP.perTurn;
+      buttons = [[isFull ? `このターンは上限（残り${main.uses}回）` : `🃏 1枚引く（残り${main.uses}回）`, () => answerPlayer({ deck: main }), true, isFull], ["やめる", cancel]];
+    } else if (isPartyOrder(selected)) {
       buttons = [[`🎉 ${DELIVERY.party.name}を注文（${materialLabel("gold")}${partyCost()}）`, () => answerPlayer({ card: main, order: DELIVERY.party.name, cracker: selected[1] }), true, !canPartyOrder(selected)], ["やめる", cancel]];
     } else if (main.type === "order") {
       buttons = [...Object.keys(DELIVERY.menu).map((name) => [`${name}（${materialLabel("gold")}${deliveryCost(name)}）`, () => answerPlayer({ card: main, order: name }), true, !affordableOrders(state.player).includes(name)]), ["やめる", cancel]];
@@ -6599,7 +6775,7 @@ const BOOK_TABS = [
   { name: "すべて",     types: null },
   { name: "武器",       types: ["attack", "plus"] },
   { name: "防具",       types: ["guard"], also: (card) => card.guard || card.counter }, // 防御に使える武器も載せる
-  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "order", "gamble", "buff"] },
+  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "order", "deck", "gamble", "buff"] },
   { name: "仲間",       types: ["summon"] },
   { name: "奇跡",       types: ["miracle"], also: isGuardMagic },
   { name: "🔨 合成レシピ一覧", types: [], isRecipes: true }, // カードではなく、レシピを並べる
@@ -6607,7 +6783,7 @@ const BOOK_TABS = [
 const TYPE_NAMES = {
   attack: "武器", plus: "武器（＋カード）", guard: "防具",
   heal: "回復", cure: "雑貨（治療）", mp: "雑貨（MP回復）",
-  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", order: "雑貨（出前）", summon: "召喚（仲間）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
+  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", order: "雑貨（出前）", deck: "雑貨（トランプ）", summon: "召喚（仲間）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
 };
 const elementLabel = (element) => ELEMENTS[element].icon + ELEMENTS[element].name;
 
@@ -6676,7 +6852,7 @@ function bookKind(card) {
 function bookStats(card) {
   const powerNames = { attack: "攻撃力", plus: "追加攻撃力", guard: "防御力", heal: "HP回復", mp: "MP回復" };
   const { rarity } = card;
-  const stats = [["レア度", `${"★".repeat(rarity)}${"☆".repeat(4 - rarity)} ${RARITIES[rarity].name}`], ["属性", card.element ? elementLabel(card.element) : "なし"]];
+  const stats = [["レア度", `${"★".repeat(rarity)}${"☆".repeat(4 - rarity)} ${RARITIES[rarity].name}`], ["属性", card.pickElement ? "攻撃のたびに選ぶ（防御は全属性）" : card.element ? elementLabel(card.element) : "なし"]];
   if (card.type === "attack") stats.push(["攻撃の種類", "物理"]);
   if (["attack", "pierce", "catastrophe", "hourglass", "trial"].includes(card.effect)) stats.push(["攻撃の種類", "魔法"]);
   if (card.perWeapon) stats.push(["攻撃力", `相手の手札の物理武器の枚数×${card.perWeapon}`]);
@@ -6687,6 +6863,8 @@ function bookStats(card) {
     stats.push(["復活時のHP", card.revive.hp]);
     if (card.revive.mp) stats.push(["MP回復", card.revive.mp]);
   } else if (card.effect === "mine") stats.push(["増える素材", `1種類を＋${card.power}`]);
+  else if (card.name === "トランプ") stats.push(["攻撃力", "1〜13（引いたときに決まる）"]);
+  else if (card.type === "deck") stats.push(["1ターンに", `${TRUMP.perTurn}回まで`], ["出るカード", `トランプ（攻撃1〜13）約${roundPercent(1 - TRUMP.jokerRate)}・ジョーカー約${roundPercent(TRUMP.jokerRate)}`]);
   else if (card.power) stats.push([card.effect === "heal" ? "HP回復" : powerNames[card.type] || "攻撃力", card.power]);
   if (card.type === "gamble") for (const game of Object.values(GAMBLES)) stats.push([`${game.icon}${game.name}`, `成功${roundPercent(game.rate)}`]);
   if (card.type === "buff") {
@@ -6730,7 +6908,8 @@ function bookEffect(card) {
   if (card.blastPowder) {
     const sparks = CARDS.filter((c) => c.spark).map(cardLabel).join("・");
     texts.push(`武器に重ねると、攻撃力が${card.power}上がる（属性は変えない）。<br><b>【大爆発】</b>${sparks}のどれかと一緒に攻撃すると、2枚の攻撃力の代わりに${BLAST.power}ダメージの${elementLabel("fire")}属性の物理攻撃になり、1以上のダメージで相手を${statusLabel(BLAST.inflict.status)}にする。武器がなくても、この2枚だけで攻撃できる。ほかに重ねたカードの攻撃力は、さらに足される。連続攻撃の武器に重ねても、1発になる。奇跡を使うと、その消費MPもかかる。`);
-  } else if (card.type === "attack") texts.push(guardedBy, card.noPlus ? "＋カードや軽い奇跡は重ねられない。" : "＋カードを重ねて威力を上げられる（属性は、最後に重ねた＋カードのものに変わる）。");
+  } else if (card.pickElement) texts.push("＋カードを重ねて威力を上げられる。");
+  else if (card.type === "attack") texts.push(guardedBy, card.noPlus ? "＋カードや軽い奇跡は重ねられない。" : "＋カードを重ねて威力を上げられる（属性は、最後に重ねた＋カードのものに変わる）。");
   if (card.bannedBy) texts.push(`自分が${card.bannedBy.map(statusLabel).join("か")}のときは使えない。`);
   if (card.noKill) texts.push("闇属性だが、当たっても即死にはならない。");
   if (card.blessing) texts.push(`【自分に使ったとき】ダメージの代わりに、状態異常が必ず全部治り、${percentText(card.blessing.chance)}の確率でHPが${card.blessing.hp}回復する。`);
@@ -6760,7 +6939,7 @@ function bookEffect(card) {
       half: "受けるダメージを半分（切り捨て）減らし、減らした分と同じダメージを相手に与える。",
     }[card.counter]);
   }
-  if (card.guard) {
+  if (card.guard && !card.guardsAll) {
     texts.push(`【防御のとき】防具としても使える。${guardTargets(card).map(elementLabel).join("と")}の攻撃のダメージを${card.guard}減らす。${card.element === "none" ? `魔法は、${elementLabel("dark")}属性だけ防げる。` : "魔法にも使える。"}ほかの防具と重ねられる。`);
   }
   if (card.type === "plus") texts.push(`武器（物理攻撃）に重ねると、攻撃力が${card.power}上がり、攻撃全体が${elementLabel(card.element)}属性に変わる（＋カードを何枚も重ねたときは、最後に重ねたカードの属性になる）。何枚でも重ねられる。武器がなくても、このカード1枚だけで${card.power}ダメージの物理攻撃ができる。奇跡（魔法）だけの攻撃には重ねられない。`);
@@ -6782,6 +6961,10 @@ function bookEffect(card) {
       "<b>【属性の変更】</b>手札の無属性の武器・防具に魔石を合成すると、その魔石の属性に変わる（魔石はなくなる）。");
   }
   if (card.type === "order") texts.push(deliveryText(), partyText());
+  if (card.type === "deck") texts.push(deckText());
+  if (card.name === "トランプ") texts.push(`<br><b>【トランプ】</b>トランプ山札から引いたときに、マーク（${TRUMP.suits.join("")}）と数字（1〜13）が決まる。数字がそのまま攻撃力になる物理武器（例：♠7のトランプなら攻撃7）。11〜13は大当たり。＋カードも重ねられる。`);
+  if (card.pickElement) texts.push(`<br><b>【属性を選ぶ】</b>攻撃するたびに、${TRUMP.elements.map(elementLabel).join("・")}の6つから、好きな属性を選べる（＋カードを重ねても、選んだ属性のまま）。<br><b>【攻防一体】</b>防具としても出せる。どんな属性の攻撃でも、物理でも魔法でも、ダメージを${card.guard}減らす（防具を貫通する攻撃だけは防げない）。防御に使うとなくなる。<br><b>【復活を打ち破る】</b>この攻撃で相手のHPを0にしたときは、相手が${CARDS.filter((c) => c.type === "revive").map(cardLabel).join("や")}などの復活のカードを持っていても、復活できずに倒れる。`);
+  if (card.hone) texts.push(`<br><b>【武器の手入れ】</b>この傘で攻撃すると、自分の手札に残っているほかの武器（物理攻撃カード）から1枚をランダムに選び、その攻撃力をずっと＋${card.hone}する（カードには「攻7(+1)」のように、強化した分も出る）。外れても、防がれても強化する。手札にほかの武器がなければ、何も起きない。合成で進化させると、強化はなくなる。<br><b>【雨の日】</b>水属性なので、${BUFFS.rain.icon}${BUFFS.rain.name}の間は攻撃力が＋${BUFFS.rain.elements.water}される。さらに${BUFFS.rain.name}の間は、このカードが${card.rainDraw}倍引きやすくなる。`);
   if (card.setsSky) texts.push(`<br><b>【お祝い】</b>使うと必ず、すぐに${weatherText()}外れても、防がれても快晴になる。もう自分の快晴なら、残りが${BUFFS[card.setsSky].turns}ターンに戻る。`);
   if (card.name === DELIVERY.party.card) texts.push(partyText());
   if (card.type === "summon") {
@@ -6911,6 +7094,8 @@ const ALLY_NOTE = () => "仲間は1人1体まで。もういるときに呼ぶ�
 const deliveryText = () => `${materialLabel("gold")}を払って、${Object.entries(DELIVERY.menu).map(([name, gold]) => `${name}（${gold}個）`).join("か")}を注文できる。注文しても番は終わらず、続けて攻撃などができる。${DELIVERY.turns}ターン後の自分のターンの最初に、ビーバーが届けてくれる（手札が満タンでも届く）。バトルが始まって${DELIVERY.raiseAfter}ターンたつと、どれも${materialLabel("gold")}${DELIVERY.raise}個ぶん値上がりする（ターンは、お互いの番を合わせて数える）。暗闇の間は注文できない。`;
 // クラッカーとビーバーイーツの連携の説明（図鑑とルール説明で使う）
 const partyText = () => `<br><b>【🎉お祝い割引】</b>${DELIVERY.party.card}とビーバーイーツを一緒に使うと、攻撃の代わりに、${DELIVERY.party.name}を${materialLabel("gold")}${DELIVERY.party.discount}個引き（ふつうは${DELIVERY.menu[DELIVERY.party.name]}個 → ${DELIVERY.menu[DELIVERY.party.name] - DELIVERY.party.discount}個）で注文できて、すぐに${BUFFS[DELIVERY.party.sky].icon}${BUFFS[DELIVERY.party.sky].name}になる。番は終わらない。${DELIVERY.party.card}は1枚につき1回でなくなり、ビーバーイーツは1回分だけ使う。`;
+// トランプ山札の説明（図鑑とルール説明で使う）
+const deckText = () => `使うと、トランプを1枚引いて手札に加える（手札の上限を超えても持てる）。番は終わらず、引いたトランプですぐに攻撃もできる。1ターンに${TRUMP.perTurn}回まで。全部で${findCard("トランプ山札").uses}回使え、${findCard("トランプ山札").uses}回目でなくなる。約${roundPercent(1 - TRUMP.jokerRate)}は数字のトランプ（攻撃1〜13）、約${roundPercent(TRUMP.jokerRate)}で🤡ジョーカー。暗闇の間は使えない。`;
 // 天候の決まり（図鑑とルール説明で使う）
 const SKY_NOTE = () => `天候は${BUFFS.sunny.icon}${BUFFS.sunny.name}と${BUFFS.rain.icon}${BUFFS.rain.name}のどちらか1つだけ。新しい天候になると、前の天候は終わる（${BUFFS.shoe.icon}${BUFFS.shoe.name}は消えない）。`;
 // 好調とチャージの説明（図鑑とルール説明で使う）
@@ -7145,6 +7330,8 @@ function renderRules() {
       ...CARDS.filter((card) => card.mpHeal).map((card) => `${cardLabel(card)}は、自分のMP÷${card.mpHeal.divide}（切り捨て）＋${card.mpHeal.add}だけHPを回復する。MPは減らない`),
       `${RICE_SET.cards.join("と")}を両方選んで使うと、「${RICE_SET.name}」になってHPが${RICE_SET.power}回復する`,
     ])}
+    <h3>🃏 トランプ山札</h3>
+    ${list([deckText(), `${cardLabel(findCard("ジョーカー"))}は、攻撃するたびに属性を選べて、防具としてもどんな攻撃でも${findCard("ジョーカー").guard}減らせる。ジョーカーで倒した相手は、復活のカードを持っていても復活できない`])}
     <h3>状態異常</h3>
     ${list([
       ...Object.keys(STATUSES).map((key) => `<b>${statusLabel(key)}</b>：${statusEffectText(key)}`),
@@ -7160,6 +7347,7 @@ function renderRules() {
     <h3>${BUFFS.sunny.icon}${BUFFS.rain.icon} 天候</h3>
     ${list([
       `${CARDS.filter((card) => card.weather).map(cardLabel).join("・")}が表向きに着地すると、${BUFFS.shoe.turns}ターン後に${weatherText()}`,
+      `${BUFFS.rain.icon}${BUFFS.rain.name}の間は、${CARDS.filter((card) => card.rainDraw).map(cardLabel).join("・")}が引きやすくなる（${CARDS.find((card) => card.rainDraw).rainDraw}倍）`,
       `${CARDS.filter((card) => card.setsSky).map(cardLabel).join("・")}を使うと、すぐに${BUFFS.sunny.icon}${BUFFS.sunny.name}になる`,
       `${CARDS.filter((card) => card.sky).map(cardLabel).join("・")}を使うと、${rainText()}`,
       SKY_NOTE(),
@@ -7615,6 +7803,15 @@ const LAB_PRESETS = [
     cpu: { hand: ["デカコウモリ", "木の棒", "小石投げ", "鉄の鎧", "浴衣"] },
   },
   {
+    name: "🃏 トランプ実験", text: "山札を引いて、ジョーカーで復活を打ち破ろう",
+    player: { mp: 12, hand: ["トランプ山札", "トランプ山札", "ジョーカー", "ツヨクナール", "左ジャブ", "鉄の鎧"] },
+    cpu: { hp: 12, hand: ["不死鳥の羽根", "エリクサーの指輪", "鉄の鎧"] },
+  },
+  {
+    name: "☂️ 傘＆大雨実験", text: "雨乞いで大雨にして、傘で武器を手入れしよう",
+    player: { mp: 12, hand: ["傘", "傘", "雨乞い", "木の棒", "日本刀", "ツインダガー", "鉄の鎧"] },
+  },
+  {
     name: "💪 強い武器実験", text: "日本刀やダイヤモンドソードに、ツヨクナールとダブルオーラ",
     player: { mp: 20, hand: ["日本刀", "アイスソード", "ダイヤモンドソード", "ツヨクナール", "ダブルオーラ", "左ジャブ", "ツインダガー", "闇の魔石"] },
     cpu: { hand: ["鉄の鎧", "身代わり人形", "大樹の守り", "浴衣"] },
@@ -7654,7 +7851,7 @@ function setUpFighter(fighter, { hp, mp, materials, status, hand }) {
   fighter.mp = mp;
   fighter.materials = { ...materials };
   if (hand.length > 0) {
-    fighter.hand = hand.map((name) => ({ ...findCard(name), uid: nextUid++ }));
+    fighter.hand = hand.map((name) => (name === "トランプ" ? drawTrump(false) : { ...findCard(name), uid: nextUid++ }));
     markAsDrawn(fighter.hand);
     for (const element of Object.keys(fighter.maybeGuard)) fighter.maybeGuard[element] = hand.length;
   }
