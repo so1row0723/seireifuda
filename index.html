@@ -206,6 +206,7 @@
     cursor: pointer;
   }
   #buttons button.main { background: var(--gold); border-color: var(--gold); color: #2b2000; }
+  #buttons button.catch { width: 100%; border: 2px solid #8fdcff; background: linear-gradient(100deg, #0f3a80, #1f7fd6); color: #fff; } /* 白刃取り */
   #buttons.fuel { flex-wrap: nowrap; gap: 5px; width: 100%; } /* 蒸気に足す量。6個のボタンを1列に並べる */
   #buttons.fuel button { padding: 9px 0; flex: 1; max-width: 90px; font-size: 14px; white-space: nowrap; }
   #buttons button:disabled { opacity: .45; cursor: default; }
@@ -696,6 +697,8 @@
   #cutin.grand small { font-size: 22px; }
   #cutin.grand .art { display: block; width: 120px; height: 120px; margin: 0 auto 8px; text-shadow: none; animation: gavel-hit .5s .15s ease-in backwards; }
   #cutin.grand::before { content: ""; position: absolute; z-index: -1; inset: -100vmax; margin: auto; width: 200vmax; height: 200vmax; background: repeating-conic-gradient(#ffd75e44 0 9deg, transparent 9deg 18deg); animation: spin-rays 8s linear infinite; }
+  #cutin.catch { font-size: clamp(30px, 9.5vw, 76px); color: #fff; text-shadow: 0 0 20px #4fc3ff, 0 4px 0 #0b2f6b; background: linear-gradient(100deg, #0a2558, #1f7fd6 45%, #0a2558); }
+  #cutin.catch em { display: block; margin-top: 4px; font-size: .62em; font-style: normal; color: #ffe27a; }
   @keyframes spin-rays { to { rotate: 1turn; } }
   @keyframes gavel-hit { 0% { opacity: 0; transform: scale(3) rotate(-25deg); } 70% { opacity: 1; transform: scale(.85); } 100% { transform: none; } }
   @keyframes grand-cutin {
@@ -991,6 +994,7 @@ const CONFIG = {
   maxHand: 12,              // 手札の上限
   startMaterial: 6,         // 素材ストック（鉄・金・爆薬）の、最初の数
   materialTurns: 9,         // 素材が自動で配られるのは、バトルの何ターンごとか（お互いの番を合わせて数える）
+  catchCost: 4,             // 白刃取りで使う鉄と金の数。相手の攻撃力1につき、この数ずつ
   materialGift: 1,          // そのとき配られる、それぞれの素材の数
   weaponBoost: 1.07,        // 武器（物理攻撃）の出やすさ（1でふつう。小さいほど出にくい）
   startWeaponBoost: 0.88,   // 最初に配るときだけ、武器の出やすさをさらに変える（1で変えない。weaponBoost と掛け算になる）
@@ -1012,7 +1016,7 @@ const CONFIG = {
   gambleDelay: 1900,        // 運試しのコインやサイコロを振っている時間（ミリ秒）
   gambleResultDelay: 1500,  // 運試しの結果を見せておく時間（ミリ秒）
   cutInDelay: 1300,         // カットインを見せる時間（ミリ秒）
-  grandCutInDelay: 2400,    // 「提訴成立！」の派手なカットインを見せる時間（ミリ秒）
+  grandCutInDelay: 2400,    // 「提訴成立！」「白刃取り成功！」の派手なカットインを見せる時間（ミリ秒）
   comboDelay: 450,          // 連続攻撃の、1発ごとの間（ミリ秒）
   phone: { playDelay: 1000, comboDelay: 650 }, // スマホでは、上の2つの代わりにこの数字を使う（ゆっくり見せる）
   bigDamage: 10,            // このダメージ以上で画面が揺れる
@@ -1441,6 +1445,7 @@ const CROWD_LINES = {
   combo:     ["おおっ！エグいの入ったー！", "容赦なさすぎて草", "連続攻撃だー！ 目が追いつかない！", "まだ続くの！？"],
   vaccine:   ["えらい！ 手洗いもしてね！", "{n}、泣かずに打てたね！"],
   dope:      ["その注射、中身なに！？", "{n}の筋肉がヤバいことに！", "それ、あとで絶対くるやつ…"],
+  catch:     ["うおおお白刃取りきたーー！！", "素手で止めたｗｗ", "{n}、達人すぎるだろ！！", "武器とられてるーー！！", "いま何が起きた！？ もう一回見せて！"],
   bound:     ["つかまったー！！", "{n}、身動きとれてないよ！？", "これはもう、なすがまま…"],
   suit:      ["訴えられちゃうの！？", "{n}、わざとくらう気か…！？", "書類がそろったみたいだよ！"],
   rejected:  ["棄却されてるｗ", "{n}、元気すぎて負け！", "裁判長、きびしい〜！"],
@@ -1728,6 +1733,15 @@ function calcDrawCount(usedCount, destroyedCount, handSize, growth) {
   return Math.max(0, Math.min(count, space));
 }
 
+// 白刃取りに使う、鉄と金の数（それぞれこの数ずつ使う）
+const catchCost = (attack) => attack.total * CONFIG.catchCost;
+// 白刃取りできるか？ 武器の物理攻撃だけ。連続攻撃は1発目だけ。爆発と、自分への攻撃はつかめない
+function canCatch(fighter, attack) {
+  if (attack.magic || attack.blast || attack.selfHit || attack.step !== 1 || attack.total <= 0) return false;
+  if (attack.cards[0].type !== "attack" || attack.cards[0].isBlast) return false;
+  return fighter.materials.iron >= catchCost(attack) && fighter.materials.gold >= catchCost(attack);
+}
+
 // 手札の中から、この攻撃の防御に使えるカードだけを取り出す
 function usableGuards(fighter, attack) {
   return fighter.hand.filter((c) => canDefendWith(c, attack));
@@ -1765,7 +1779,7 @@ function hpGap(fighter, { turns }) {
 // 砂時計は、今のHPの差で攻撃力が決まったカードにする。差が1以上なら、稲妻と同じ「貫通する魔法」になる
 // exact … 強化やチャージを足さず、差とぴったり同じダメージにする印。ほかのカードは、そのまま返す
 function settleCard(fighter, card) {
-  if (card.type === "plus") return { ...card, type: "attack", noKill: true }; // ＋カードだけで使うと、その攻撃力の武器になる（闇でも即死にはならない）
+  if (card.type === "plus") return { ...card, type: "attack", noKill: true, original: card }; // ＋カードだけで使うと、その攻撃力の武器になる（闇でも即死にはならない）
   if (card.perWeapon && !card.exact) { // 裁判は、相手の手札の武器の枚数で攻撃力が決まる。0枚なら攻撃にはならず、弁護だけがつく
     const weapons = countWeapons(fighter === state.player ? state.cpu : state.player);
     return { ...card, effect: weapons > 0 ? "attack" : "trial", power: weapons * card.perWeapon, weapons, exact: true };
@@ -2189,6 +2203,9 @@ const ART = {
     turn(-5, path("M22 12H68V70H22Z", "#fffaf0"), line("M29 21H50M29 29H61M29 37H61", "#7c8496", 3)) + turn(7, path("M44 8H84V62H44Z", "#ffffff"), rect(49, 14, 30, 26, "dark", 1), ball(64, 24, 5, "#f3d3b0", 'stroke-width="1.6"'), path("M54 40C54 30 74 30 74 40Z", "red", 'stroke-width="1.6"')) +
     path("M4 46H82C86 46 88 48 89 51L96 88C97 92 95 94 91 94H14C10 94 8 92 8 89Z", "gold") + line("M14 53H79", "#ffffffaa", 3) +
     at(52, 71, 1, -10, rect(-25, -12, 50, 24, "#fff3e0", 3, 'stroke="#c2181f" stroke-width="4"'), path("M-3 -8H3L2 2H-2Z", "#c2181f", FLAT), ball(0, 6, 2.6, "#c2181f", FLAT), line("M-17 -4H-9M-17 3H-9M9 -4H17M9 3H17", "#c2181f", 3)) + sparkle(91, 20, 1) + sparkle(12, 10, .8, "#fff4b8"),
+  白刃取り: path("M50 0L59 14V70H41V14Z", "steel") + line("M50 10V66", "#ffffffcc", 3) + rect(32, 68, 36, 8, "gold", 3) + rect(45, 76, 10, 20, "#5a3418", 3) +
+    [1, -1].map((side) => `<g transform="translate(50 46) scale(${side} 1)">` + path("M-9 -22C-14 -26 -19 -22 -20 -14L-24 4L-46 26L-32 44L-12 24C-8 18 -8 10 -8 2Z", "#f3c79a") + line("M-14 -14L-15 2M-20 -8L-21 6", "#b97a4a", 2.4) + path("M-46 26L-32 44L-42 54L-58 36Z", "red") + "</g>").join("") +
+    line("M28 14L20 4M72 14L80 4M20 28L6 24M80 28L94 24", "#ffe27a", 4) + sparkle(50, 22, 1.3),
   拘束: [-45, 45].map((deg) => turn(deg, ...[-12, 8, 28, 48, 68, 88].map((x) => rect(x, 43, 25, 14, "none", 7, 'stroke="#1a1522" stroke-width="10"') + rect(x, 43, 25, 14, "none", 7, 'stroke="url(#ink-steel)" stroke-width="5"')))).join("") +
     path("M36 46V36C36 18 64 18 64 36V46H56V37C56 28 44 28 44 37V46Z", "steel") + rect(28, 45, 44, 36, "gold", 6) + line("M34 52H58", "#ffffffaa", 3) + ball(50, 60, 5.5, "#1a1522", FLAT) + path("M47.500 62H52.500L54.500 74H45.500Z", "#1a1522", FLAT),
   裁判: around(12, (deg) => turn(deg, path("M50 50L42 -70H58Z", "#ffe98a2e", FLAT))) + rect(46.5, 18, 7, 62, "gold", 2) + path("M32 88C32 80 42 78 50 78C58 78 68 80 68 88Z", "gold") + rect(26, 87, 48, 7, "gold", 3) +
@@ -2318,6 +2335,17 @@ async function startGame(autoPlay = false) {
 let crowdEvents = [];
 const noteCrowd = (kind, fighter) => crowdEvents.push({ kind, name: fighter.name });
 
+// 大騒ぎ。すごいことが起きたとき、観客が必ず3人続けてさけぶ
+function crowdRoar(kind, fighter) {
+  const people = [...CROWD];
+  const lines = [...CROWD_LINES[kind]];
+  shuffle(people);
+  shuffle(lines);
+  lines.slice(0, 3).forEach((line, i) => {
+    addLog(`${people[i]}「${line.replace("{n}", fighter.name)}」`, "crowd");
+  });
+}
+
 // ときどき、観客が説明らん（ログ）に野次や応援を飛ばす。ゲームの結果には関係しない
 let lastCrowdLine = "";
 function crowdTalk() {
@@ -2426,10 +2454,10 @@ async function returnBoomerangs(me) {
   me.boomerangs = me.boomerangs.filter((thrown) => thrown.turns > 0);
   for (const { card, target, lethal } of returning) {
     if (state.result) return;
-    const back = { ...card, power: card.comeback.power, comeback: null }; // 戻りの攻撃力にしたカード
+    const { blast } = card.comeback;
+    const back = { ...card, power: card.comeback.power, comeback: null, isBlast: blast, original: card }; // 戻りの攻撃力にしたカード
     state.player.hpBefore = state.player.hp;
     state.cpu.hpBefore = state.cpu.hp;
-    const { blast } = card.comeback;
     addLog(blast ? `${me.name}の${cardLabel(card)}の爆風が広がった！` : `${me.name}の${cardLabel(card)}が戻ってきた！`, "miracle");
     if (!blast) noteCrowd("boomerang", target);
     const attack = { ...calcAttack([back], { ...me, charge: 0 }), lethal, returning: true }; // チャージは使わない
@@ -3067,6 +3095,10 @@ async function resolveAttack(me, foe, attack) {
     // この1発だけの攻撃として、防御する側に渡す。step は何発目か、steps は全部で何発か
     const oneHit = { ...attack, hits: 1, step: i + 1, steps: attack.hits, selfHit: me === foe };
     const guards = await chooseGuards(foe, oneHit);
+    if (guards === "catch") { // 武器を奪ったので、連続攻撃の残りも来ない
+      await catchWeapon(me, foe, oneHit);
+      return;
+    }
     lungePlay(me);
     total += applyHit(me, foe, oneHit, guards);
   }
@@ -3076,12 +3108,47 @@ async function resolveAttack(me, foe, attack) {
   }
 }
 
-// 攻撃1発に対して、防御する側（foe）が使うカードを決める。使ったカードは手札からなくなる
+// 🖐️ 白刃取り。foe が鉄と金を使って、me の攻撃を止め、メインの武器を奪い取る
+async function catchWeapon(me, foe, attack) {
+  const cost = catchCost(attack);
+  const main = attack.cards[0];
+  const stolen = main.original ?? main; // ＋カードや、戻ってきたブーメランは、もとのカードに戻して渡す
+  if (stolen.fuel) setFuel(stolen, 0, 0);
+  addMaterial(foe, "iron", -cost);
+  addMaterial(foe, "gold", -cost);
+  me.boomerangs = me.boomerangs.filter(({ card }) => card.uid !== stolen.uid); // 奪われたブーメランは、もう戻ってこない
+  removePlay(foe, ".guarding");
+  lungePlay(me);
+  addLog(`🖐️ ${foe.name}は${materialLabel("iron")}と${materialLabel("gold")}を${cost}個ずつ使って、素手で受け止めた！`, "miracle");
+  const owner = foe === state.player ? "相手" : "あなた";
+  playCutIn(`${foe.name}の`, `${pictureHtml("白刃取り", "light")}🖐️白刃取り成功！<em>${owner}の武器を奪い取った！</em>`, "grand catch");
+  playSound("catch");
+  restartAnimation($("app"), "quake");
+  render();
+  await sleep(CONFIG.grandCutInDelay);
+  foe.hand.push(stolen); // 上限の枚数を超えても持てる
+  markAsDrawn([stolen]);
+  tidyHand(foe);
+  showPlay(foe, [stolen], "白刃取り", "うばった！", true);
+  showPopup(foe, "0ダメージ", "guard");
+  addLog(`${foe.name}は0ダメージ！ ${me.name}の${cardLabel(stolen)}を奪い取って、手札に加えた！`, "heal");
+  crowdRoar("catch", foe);
+  render();
+}
+
+// 攻撃1発に対して、防御する側（foe）が使うカードを決める。使ったカードは手札からなくなる。白刃取りをするなら "catch" を返す
 async function chooseGuards(foe, attack) {
   removePlay(foe, ".guarding"); // 前の1発で出した防具を片付ける
+  let answer = null; // 白刃取りできるときに、先に聞いたプレイヤーの答え
+  if (canCatch(foe, attack)) {
+    if (foe.isCpu) answer = cpuCatches(foe, attack) ? "catch" : null;
+    else answer = await askPlayerGuards(attack);
+    state.acceptedAttack = attack.cards;
+    if (answer === "catch") return answer;
+  }
   if (usableGuards(foe, attack).length === 0) {
     // プレイヤーのときは、使える防具がなくても一度止まって、攻撃を見てもらう。連続攻撃では、残りの発では止まらない
-    if (!foe.isCpu && (attack.step === 1 || state.acceptedAttack !== attack.cards)) {
+    if (!foe.isCpu && !answer && (attack.step === 1 || state.acceptedAttack !== attack.cards)) {
       state.acceptedAttack = attack.cards;
       await askPlayerGuards(attack);
     }
@@ -3097,7 +3164,7 @@ async function chooseGuards(foe, attack) {
     return [];
   }
 
-  const guards = foe.isCpu ? cpuChooseGuards(foe, attack) : await askPlayerGuards(attack);
+  const guards = foe.isCpu ? cpuChooseGuards(foe, attack) : answer ?? await askPlayerGuards(attack);
   if (guards.length === 0) {
     addLog(`${foe.name}は防御しなかった`);
     return guards;
@@ -3454,6 +3521,12 @@ function gambleOptions(me, foe) {
   return options.sort((a, b) => b.score - a.score);
 }
 
+// CPUが白刃取りをするか。倒れそうな攻撃なら必ず、そうでなければ強さごとの確率で決める
+function cpuCatches(me, attack) {
+  const isDeadlyHit = finalDamage(attack, defendWith(me, attack, []).taken, me.hp) >= me.hp;
+  return (isDeadlyHit && me.level !== "easy") || chance(CPU.catchRate[me.level]);
+}
+
 function cpuChooseGuards(me, attack) {
   return DIFFICULTIES[me.level].guards(me, attack);
 }
@@ -3469,6 +3542,7 @@ const CPU = {
   mpRate: 0.4,       // MP不足の奇跡があるとき、MP回復を使う確率
   inflictRate: 0.5,  // 相手がまだかかっていない状態異常を狙う確率
   suitRate: 0.6,     // HPに余裕があるとき、証拠2で提訴の準備をする確率
+  catchRate: { easy: 0.3, normal: 0.7, hard: 1 }, // 白刃取りできるときに、する確率
   proofRate: 0.4,    // ガベルを持っていないとき、証拠を1枚だけで使う確率
   trialMin: 4,       // 裁判は、ダメージがこれ以上のときに使う
   mealRate: 0.4,     // HPが減っているとき、カップ麺（あとで回復するカード）を使う確率
@@ -4312,7 +4386,7 @@ function playCutIn(small, text, className = "") {
   void box.offsetWidth; // 続けて出たときも、動きを最初からやり直す
   box.hidden = false;
   clearTimeout(cutInTimer);
-  cutInTimer = setTimeout(() => { box.hidden = true; }, className === "grand" ? CONFIG.grandCutInDelay : CONFIG.cutInDelay);
+  cutInTimer = setTimeout(() => { box.hidden = true; }, className.startsWith("grand") ? CONFIG.grandCutInDelay : CONFIG.cutInDelay);
 }
 
 function render() {
@@ -4902,6 +4976,10 @@ function renderPanel() {
       ["🛡️防御する！", decide, true, selected.length === 0],
       ["防具を使わず受ける", () => answerPlayer([])],
     ];
+    if (canCatch(state.player, incoming)) {
+      const cost = catchCost(incoming);
+      buttons.unshift([`🖐️ 鉄・金でキャッチする（鉄${cost}個・金${cost}個消費）`, () => answerPlayer("catch"), "catch"]);
+    }
   } else if (phase === "discard") {
     const noHand = state.player.hand.length === 0;
     const canUse = state.player.hand.some((c) => canUseAsMain(state.player, c)); // 「休む」を選んだとき
@@ -4984,7 +5062,7 @@ function renderPanel() {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = text;
-    button.className = isMain ? "main" : "";
+    button.className = isMain === "catch" ? "catch" : isMain ? "main" : "";
     button.disabled = Boolean(disabled);
     button.onclick = onClick;
     return button;
@@ -5481,6 +5559,14 @@ function renderRules() {
       `お互いの番を合わせて${CONFIG.materialTurns}ターンごと（${[1, 2, 3].map((n) => n * CONFIG.materialTurns).join("・")}…ターン目）の最初に、お互いの素材が全部${CONFIG.materialGift}ずつ増える`,
       ...CARDS.filter((card) => card.effect === "mine").map((card) => `${cardLabel(card)}を使うと、好きな素材を1つ選んで${card.power}増やせる`),
     ])}
+    <h3>🖐️ 白刃取り（キャッチ）</h3>
+    ${list([
+      `武器の物理攻撃を受けたとき、${materialLabel("iron")}と${materialLabel("gold")}がどちらも「攻撃力×${CONFIG.catchCost}個」以上あれば、防御の画面に「🖐️ 鉄・金でキャッチする」が出る（例：攻撃力2なら${2 * CONFIG.catchCost}個ずつ）`,
+      "成功率は100%。使うと鉄と金が減り、受けるダメージは0。さらに、相手のメインの武器を奪って自分の手札に加える（重ねた＋カードは奪えない）",
+      `奪ったときだけは、手札が${CONFIG.maxHand}枚を超えてもよい`,
+      "連続攻撃は、1発目だけキャッチできる。1発の攻撃力で数え、成功すると残りの攻撃も止まる",
+      "魔法、爆発（大爆発と爆風）、自分への攻撃はキャッチできない。CPUも白刃取りを使う",
+    ])}
     <h3>${cardLabel(findCard("合成・進化"))}</h3>
     ${list([
       `${cardLabel(findCard("合成・進化"))}のカードを選ぶとクラフト画面が開く。1枚で${findCard("合成・進化").uses}回合成でき、合成しても番は終わらず、続けて攻撃などができる`,
@@ -5706,6 +5792,13 @@ const SOUNDS = {
   fever(ctx, output, at) {
     SOUNDS.heat(ctx, output, at);
     [500, 400, 500, 400].forEach((from, i) => playTone(ctx, output, { from, to: from * 0.8, at: at + 0.3 + i * 0.16, length: 0.16, volume: 0.35 }));
+  },
+  // 白刃取り：「パシィッ！ …キラーン！」
+  catch(ctx, output, at) {
+    playNoise(ctx, output, { at, length: 0.07, cutoff: 6000, volume: 1 });
+    playTone(ctx, output, { from: 320, to: 70, at, length: 0.25, volume: 0.9 });
+    playNoise(ctx, output, { at: at + 0.02, length: 0.3, cutoff: 2500, to: 300, volume: 0.6 });
+    [1760, 2217, 2637, 3520].forEach((from, i) => playTone(ctx, output, { type: "triangle", from, at: at + 0.35 + i * 0.08, length: 0.7, volume: 0.26 }));
   },
   // 拘束された：「ジャラジャラ…ガチャン！」
   bound(ctx, output, at) {
