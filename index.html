@@ -473,6 +473,51 @@
   #levelButtons input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
   #levelText { margin: 6px 0 0; font-size: 12px; color: #d9cfee; }
 
+  /* ===== 🧪 シミュレーション ===== */
+  #lab { max-width: 1000px; margin: 0 auto; padding: 0 12px; }
+  #lab > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; }
+  #lab h2 { margin: 0; font-size: 20px; color: var(--gold); white-space: nowrap; }
+  #lab h3 { margin: 6px 0; font-size: 15px; }
+  #lab button:not(.card), #labBar button, #labTabs button { min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; background: #3a435c; color: var(--text); font: inherit; font-weight: bold; cursor: pointer; }
+  #labPresets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #lab #labPresets button { padding: 8px 10px; border-color: #8d7a45; background: #4b2a8c; text-align: left; }
+  #labPresets small { display: block; font-weight: normal; color: #d9cfee; }
+  #labSides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .lab-side { min-width: 0; padding: 10px; border: 2px solid var(--line); border-radius: 10px; }
+  .lab-side.player { background: #243a5c; }
+  .lab-side.cpu { background: #52293a; }
+  .lab-side h3 { margin-top: 0; font-size: 17px; }
+  .lab-row { display: grid; grid-template-columns: 66px 1fr 62px; align-items: center; gap: 8px; min-height: 38px; font-weight: bold; }
+  .lab-row input { min-width: 0; width: 100%; accent-color: var(--gold); }
+  .lab-row input[type="number"], #labSearch, #labLevel { padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #10131d; color: #fff; font: inherit; font-size: 16px; } /* 16pxより小さいと、iPhoneで画面が勝手に拡大される */
+  .lab-checks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .lab-checks label { display: flex; align-items: center; gap: 5px; min-height: 34px; padding: 2px 9px; border: 1px solid var(--line); border-radius: 8px; background: #10131d88; font-weight: bold; cursor: pointer; }
+  .lab-checks label:has(:checked) { border-color: var(--gold); background: #5a4a1c; }
+  .lab-checks input { margin: 0; accent-color: var(--gold); }
+  .lab-hand-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: bold; }
+  .lab-hand { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; min-height: 76px; margin-top: 6px; align-items: start; }
+  .lab-hand p { grid-column: 1 / -1; margin: 12px 0; text-align: center; color: var(--sub); }
+  .lab-hand .card, #labList .card { width: 100%; height: 76px; border-width: 3px; }
+  .lab-hand .card .tag { font-size: 12px; overflow: hidden; }
+  .lab-hand .card::after { content: "✕"; position: absolute; right: 0; bottom: 0; width: 17px; border-radius: 6px 0 0; background: #c2181f; color: #fff; font-size: 11px; line-height: 17px; text-align: center; }
+  #lab > footer { position: sticky; z-index: 6; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; background: var(--bg); border-top: 1px solid var(--line); }
+  #lab #labStart { flex: 1; max-width: 420px; min-height: 48px; border-color: var(--gold); background: var(--gold); color: #2b2000; font-size: 16px; }
+  #labDialog { width: min(760px, calc(100vw - 20px)); }
+  #labPicked { margin: 0; padding: 8px 12px; background: #10131d; }
+  #labTools { padding: 8px 12px 0; }
+  #labSearch { width: 100%; }
+  #labTabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #labTabs button { min-height: 32px; padding: 2px 10px; font-size: 13px; }
+  #labTabs button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold); color: #2b2000; }
+  #labList { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px 6px; align-content: start; }
+  #labList > button { display: block; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; }
+  #labList > button:disabled { opacity: .4; cursor: default; }
+  #labList .card { height: 88px; }
+  #labList .card .tag { font-size: 13px; overflow: hidden; }
+  #labList small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
+  #labBar { display: flex; justify-content: flex-end; gap: 6px; }
+  #labBar button { min-height: 30px; padding: 1px 10px; border-color: #8d7a45; background: #4b2a8c; font-size: 12px; }
+
   /* ===== バトル画面の一番上 ===== */
   #topbar { display: flex; align-items: center; gap: 8px; }
   #affinity { flex: 1; }
@@ -850,6 +895,10 @@
     .ailment:is(.proof, .lawyer) { padding: 0 5px; font-size: 10px; line-height: 18px; white-space: nowrap; }
     #topbar button { padding: 2px 7px; font-size: 12px; }
     #topButtons { flex-direction: column; gap: 4px; }
+    #labPresets, #labSides { grid-template-columns: 1fr; }
+    #lab h2 { font-size: 17px; }
+    #lab > footer select { width: 92px; }
+    #labBar button { flex: 1; }
     #bookList { grid-template-columns: 1fr; }
     .dialog-body { padding: 10px; }
     #bookTabs { padding: 10px 10px 0; }
@@ -880,14 +929,36 @@
       <p id="levelText" aria-live="polite"></p>
     </fieldset>
     <button type="button" class="primary" id="startButton">⚔️ バトル開始</button>
+    <button type="button" id="labButton">🧪 シミュレーション（実験室）</button>
     <button type="button" data-open="bookDialog">📖 カード図鑑</button>
     <button type="button" data-open="rulesDialog">📜 ルール説明</button>
     <button type="button" data-open="ideasDialog">💡 カードアイデア</button>
   </nav>
 </main>
 
+<!-- シミュレーションの設定画面（中身は renderLab が作る） -->
+<main id="lab" hidden>
+  <header>
+    <button type="button" id="labBack">← タイトル</button>
+    <h2>🧪 シミュレーション</h2>
+    <button type="button" id="labReset">↺ リセット</button>
+  </header>
+  <h3>おもしろ実験プリセット</h3>
+  <div id="labPresets"></div>
+  <div id="labSides"></div>
+  <footer>
+    <label>CPUの強さ <select id="labLevel"></select></label>
+    <button type="button" id="labStart">⚔️ この設定でバトル！</button>
+  </footer>
+</main>
+
 <!-- バトル画面 -->
 <div id="app" hidden>
+  <!-- シミュレーションのときだけ出る -->
+  <div id="labBar" hidden>
+    <button type="button" id="labRetry">🔄 同じ設定でやり直す</button>
+    <button type="button" id="labEdit">⚙️ 設定画面に戻る</button>
+  </div>
   <div id="topbar">
     <div id="affinity"></div>
     <div id="topButtons">
@@ -941,6 +1012,18 @@
   </header>
   <div id="bookTabs"></div>
   <div id="bookList" class="dialog-body" tabindex="-1"></div>
+</dialog>
+<dialog id="labDialog" aria-labelledby="labHeading">
+  <header>
+    <h2 id="labHeading"></h2>
+    <button type="button" data-close aria-label="閉じる">✕</button>
+  </header>
+  <div id="labPicked" class="lab-hand"></div>
+  <div id="labTools">
+    <input type="search" id="labSearch" placeholder="🔍 カードの名前でさがす" aria-label="カードの名前でさがす">
+    <div id="labTabs"></div>
+  </div>
+  <div id="labList" class="dialog-body" tabindex="-1"></div>
 </dialog>
 <dialog id="craftDialog" aria-labelledby="craftHeading">
   <header>
@@ -1019,6 +1102,7 @@ const CONFIG = {
   grandCutInDelay: 2400,    // 「提訴成立！」「白刃取り成功！」の派手なカットインを見せる時間（ミリ秒）
   comboDelay: 450,          // 連続攻撃の、1発ごとの間（ミリ秒）
   phone: { playDelay: 1000, comboDelay: 650 }, // スマホでは、上の2つの代わりにこの数字を使う（ゆっくり見せる）
+  lab: { hp: [1, 100], mp: [0, 50], material: [0, 20], hand: 8 }, // シミュレーションで選べる数の範囲と、手札の枚数
   bigDamage: 10,            // このダメージ以上で画面が揺れる
   volume: 0.5,              // 効果音の大きさ（0〜1）
 };
@@ -2274,9 +2358,12 @@ const playWait = (name) => (phoneScreen.matches ? CONFIG.phone[name] : CONFIG[na
 
 // 少し待つ。図鑑などを開いている間は、閉じるまでゲームを止めておく
 async function sleep(ms) {
+  const game = state;
   await new Promise((resolve) => setTimeout(resolve, ms));
   const dialog = document.querySelector("dialog[open]");
   if (dialog) await new Promise((resolve) => dialog.addEventListener("close", resolve, { once: true }));
+  // 待っている間に、やり直したり設定画面に戻ったりしたら、前の試合の続きはもう進めない
+  if (game !== state) await new Promise(() => {});
 }
 const cardLabel = (card) => card.name;
 const cardLabels = (cards) => cards.map(cardLabel).join("＋");
@@ -2284,7 +2371,8 @@ const materialLabel = (key) => MATERIALS[key].icon + MATERIALS[key].name; // 例
 const statusLabel = (key) => STATUSES[key].icon + STATUSES[key].name; // 例：🤧風邪
 
 // startGame(true) とすると、CPU同士の自動対戦になります（テスト用）
-async function startGame(autoPlay = false) {
+// setup は、シミュレーションの設定（labSetup）。ふつうのバトルのときは null
+async function startGame(autoPlay = false, setup = null) {
   state = {
     player: createFighter("あなた", autoPlay, selectedLevel),
     cpu: createFighter("CPU", true, selectedLevel),
@@ -2299,7 +2387,15 @@ async function startGame(autoPlay = false) {
     notice: "",      // 暗闇で使えないカードを押したときのお知らせ
     answer: null,    // プレイヤーの決定を進行側に伝える関数
     result: null,    // player / cpu / draw
+    isLab: Boolean(setup), // シミュレーションのバトルか
   };
+  if (setup) {
+    setUpFighter(state.player, setup.player);
+    setUpFighter(state.cpu, setup.cpu);
+  }
+  $("labBar").hidden = !setup;
+  $("toss").hidden = true; // 前の試合の途中でやり直したときのために、出ていたものを片付ける
+  $("gamble").hidden = true;
   recordHp();
   // 前の試合のダメージ演出が残っていたら消す
   document.querySelectorAll(".fighter").forEach((box) => box.classList.remove("hit", "healed"));
@@ -2310,7 +2406,7 @@ async function startGame(autoPlay = false) {
   $("log").innerHTML = "";
   crowdEvents = [];
   clearStage();
-  addLog(`バトル開始！ 相手は${levelLabel(state.cpu.level)}CPU`);
+  addLog(`${setup ? "🧪 シミュレーション" : "バトル"}開始！ 相手は${levelLabel(state.cpu.level)}CPU`);
 
   tidyHand(state.player);
   render();
@@ -4695,6 +4791,7 @@ function shortPower(card) {
   if (card.type === "buff") return BUFFS[card.buff].suit ? "提訴" : BUFFS[card.buff].name;
   if (card.type === "revive") return `復${card.revive.hp}`;
   if (card.effect === "mine") return `素材+${card.power}`;
+  if (!state && (card.effect === "hourglass" || card.perWeapon)) return "攻？"; // 試合が始まるまで、数字が決まらないもの
   if (card.effect === "hourglass") {
     const gap = card.power ?? hpGap(state.player, card);
     return gap === null ? `あと${card.turns - state.turnCount}` : `差${gap}`;
@@ -4948,7 +5045,7 @@ function renderPanel() {
     message = state.turn && hasStatusEffect(state[state.turn], "skipsTurn") ? `${statusLabel("bound")}中… ${state[state.turn].name}は動けない！` : state.turn === "cpu" ? "CPUのターン…" : state.turn ? "……" : "先攻・後攻を決めています…";
   } else if (phase === "over") {
     message = { player: "🎉 あなたの勝ち！", cpu: "💀 あなたの負け…", draw: "🤝 引き分け！" }[state.result];
-    buttons = [["もう一度遊ぶ", () => startGame(), true], ["タイトルへ戻る", () => showScreen("title")]];
+    buttons = state.isLab ? [["🔄 同じ設定でやり直す", retryLab, true], ["⚙️ 設定画面に戻る", openLab], ["タイトルへ戻る", backToTitle]] : [["もう一度遊ぶ", () => startGame(), true], ["タイトルへ戻る", backToTitle]];
   } else if (phase === "guard") {
     const total = totalGuard(state.player, incoming, selected);
     const counter = selected.length > 0 ? selected[0].counter : null;
@@ -5394,13 +5491,14 @@ function recipeBookHtml() {
 
 let bookTab = BOOK_TABS[0]; // 今選んでいるタブ
 
-function renderBook() {
-  const cardsOf = (tab) => CARDS.filter((card) => !tab.types || tab.types.includes(card.type) || tab.also?.(card));
+// そのタブに入るカード
+const cardsOfTab = (tab) => CARDS.filter((card) => !tab.types || tab.types.includes(card.type) || tab.also?.(card));
 
+function renderBook() {
   $("bookTabs").replaceChildren(...BOOK_TABS.map((tab) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = `${tab.name} ${tab.isRecipes ? RECIPES.length + 1 : cardsOf(tab).length}`; // ＋1は、魔石での属性変更
+    button.textContent = `${tab.name} ${tab.isRecipes ? RECIPES.length + 1 : cardsOfTab(tab).length}`; // ＋1は、魔石での属性変更
     button.setAttribute("aria-pressed", tab === bookTab);
     button.onclick = () => {
       bookTab = tab;
@@ -5415,7 +5513,7 @@ function renderBook() {
     $("bookList").innerHTML = recipeBookHtml();
     return;
   }
-  $("bookList").innerHTML = cardsOf(bookTab).map((card) => `
+  $("bookList").innerHTML = cardsOfTab(bookTab).map((card) => `
     <article class="entry ${cardColorClass(card)}">
       <div class="book-icon">${artHtml(card)}</div>
       <h3>${card.name}</h3>
@@ -5464,6 +5562,11 @@ function renderRules() {
       `お互いにHP${CONFIG.startHp}・MP${CONFIG.startMp}、手札${CONFIG.startHand}枚で始まる`,
       "先攻・後攻は、試合のたびにコイントスで決まる（確率は半々）",
       "先に相手のHPを0にしたほうの勝ち。同時に0になったら引き分け",
+    ])}
+    <h3>🧪 シミュレーション</h3>
+    ${list([
+      "タイトル画面から入れる実験用のモード。お互いのHP・MP・素材・手札・状態異常を、自由に決めてバトルできる",
+      `手札は${CONFIG.lab.hand}枚まで選べる。1枚も選ばなかった人には、いつもと同じ${CONFIG.startHand}枚がランダムに配られる`,
     ])}
     <h3>自分のターン</h3>
     ${list([
@@ -5918,16 +6021,208 @@ document.addEventListener("click", prepareAudio, { once: true, capture: true });
 setMuted(false);
 
 /* =========================================================
+   🧪 シミュレーション：手札やHPを自由に決めて、バトルを試すモード
+   ========================================================= */
+// 最初からつけられる状態。lucky だけは BUFFS、ほかは STATUSES の名前
+const LAB_STATUS = ["lucky", "cold", "poison", "dark", "fog"];
+
+/* おもしろ実験プリセット。1つ足すと、設定画面のボタンが増える。
+     player / cpu … その人の設定。書かなかったものは、ふつうのバトルと同じ（手札がなければランダムに配る） */
+const LAB_PRESETS = [
+  {
+    name: "🔨 クラフト＆進化実験セット", text: "素材10個ずつ。合成でいろいろ作ろう",
+    player: { materials: { iron: 10, gold: 10, powder: 10 }, hand: ["合成・進化", "木の棒", "さびたナイフ", "鉄の鎧", "浴衣", "浴衣", "ガベル", "証拠"] },
+  },
+  {
+    name: "🎲 ギャンブル＆好調コンボ実験", text: "好調で始めて、運試しに挑戦",
+    player: { status: ["lucky"], hand: ["運試し", "死神の鎌", "不発弾😋", "不死鳥の羽根"] },
+  },
+  {
+    name: "🖐️ 白刃取り＆法廷逆転実験", text: "鉄と金12個。弱い攻撃をつかみ取れ",
+    player: { mp: 20, materials: { iron: 12, gold: 12, powder: CONFIG.startMaterial }, hand: ["証拠2", "砂時計", "鏡の聖剣"] },
+    cpu: { hand: ["ガベル", "木の棒", "小石投げ", "小石投げ"] }, // キャッチできる、攻撃力3以下の武器
+  },
+];
+
+const newLabSide = (changes = {}) => ({
+  hp: CONFIG.startHp,
+  mp: CONFIG.startMp,
+  status: [],
+  ...changes,
+  materials: { ...Object.fromEntries(Object.keys(MATERIALS).map((key) => [key, CONFIG.startMaterial])), ...changes.materials },
+  hand: [...(changes.hand ?? [])], // カードの名前
+});
+const newLabSetup = ({ player, cpu } = {}) => ({ player: newLabSide(player), cpu: newLabSide(cpu) });
+let labSetup = newLabSetup();      // 今の設定。バトルを始めても変わらないので、同じ設定でやり直せる
+const LAB_NAMES = { player: "🧙 あなた", cpu: "🤖 CPU" };
+
+// 設定どおりの人にする（startGame から呼ぶ）
+function setUpFighter(fighter, { hp, mp, materials, status, hand }) {
+  fighter.hp = hp;
+  fighter.hpBefore = hp;
+  fighter.mp = mp;
+  fighter.materials = { ...materials };
+  if (hand.length > 0) {
+    fighter.hand = hand.map((name) => ({ ...findCard(name), uid: nextUid++ }));
+    markAsDrawn(fighter.hand);
+    for (const element of Object.keys(fighter.maybeGuard)) fighter.maybeGuard[element] = hand.length;
+  }
+  for (const key of status) {
+    if (key === "lucky") fighter.buffs.lucky = { turns: BUFFS.lucky.turns };
+    else fighter.status[key] = STATUSES[key].turns && Math.max(...STATUSES[key].turns); // null は、治すまで続く
+  }
+  if (hasStatusEffect(fighter, "hidesHand")) shuffle(fighter.hand); // 並び順で中身が分からないようにする
+}
+
+function openLab() {
+  state = null; // 途中のバトルは、ここで終わりにする
+  renderLab();
+  showScreen("lab");
+}
+const retryLab = () => startGame(false, labSetup);
+
+const labCardHtml = (card) => `<span class="card ${cardColorClass(card)}">${iconHtml(card)}</span>`;
+
+// 選んだ手札。押すと外れる
+function labHandHtml(side) {
+  const { hand } = labSetup[side];
+  if (hand.length === 0) return `<p>カードを選ばないと、ランダムに${CONFIG.startHand}枚配ります</p>`;
+  return hand.map((name, i) => {
+    const card = findCard(name);
+    return `<button type="button" class="card ${cardColorClass(card)}" data-remove="${i}" data-side="${side}" aria-label="${name}を外す" title="${name}">${iconHtml(card)}</button>`;
+  }).join("");
+}
+
+// 設定画面を作る
+function renderLab() {
+  const row = (side, key, label, value, [min, max]) => `
+    <div class="lab-row"><span>${label}</span>
+      <input type="range" data-side="${side}" data-key="${key}" min="${min}" max="${max}" value="${value}" aria-label="${LAB_NAMES[side]}の${label}">
+      <input type="number" inputmode="numeric" data-side="${side}" data-key="${key}" min="${min}" max="${max}" value="${value}" aria-label="${LAB_NAMES[side]}の${label}（数字で入力）">
+    </div>`;
+  $("labPresets").innerHTML = LAB_PRESETS.map(({ name, text }, i) => `<button type="button" data-preset="${i}">${name}<small>${text}</small></button>`).join("");
+  $("labSides").innerHTML = Object.entries(labSetup).map(([side, { hp, mp, materials, status, hand }]) => `
+    <section class="lab-side ${side}">
+      <h3>${LAB_NAMES[side]}</h3>
+      ${row(side, "hp", "HP", hp, CONFIG.lab.hp)}
+      ${row(side, "mp", "MP", mp, CONFIG.lab.mp)}
+      ${Object.keys(MATERIALS).map((key) => row(side, key, materialLabel(key), materials[key], CONFIG.lab.material)).join("")}
+      <div class="lab-checks">${LAB_STATUS.map((key) => {
+        const { icon, name } = STATUSES[key] ?? BUFFS[key];
+        return `<label><input type="checkbox" data-side="${side}" data-status="${key}" ${status.includes(key) ? "checked" : ""}>${icon}${name}</label>`;
+      }).join("")}</div>
+      <div class="lab-hand-head"><span>最初の手札 ${hand.length}／${CONFIG.lab.hand}枚</span><button type="button" data-pick="${side}">＋ カードを選ぶ</button></div>
+      <div class="lab-hand">${labHandHtml(side)}</div>
+    </section>`).join("");
+  $("labLevel").innerHTML = Object.keys(DIFFICULTIES).map((key) => `<option value="${key}" ${key === selectedLevel ? "selected" : ""}>${levelLabel(key)}</option>`).join("");
+}
+
+// HP・MP・素材の数を変える。範囲の外の数字は、一番近い数に直す
+function setLabNumber(input) {
+  const { side, key } = input.dataset;
+  const isMaterial = key in MATERIALS;
+  const [min, max] = CONFIG.lab[isMaterial ? "material" : key];
+  const value = Math.min(max, Math.max(min, Math.round(Number(input.value) || 0)));
+  if (isMaterial) labSetup[side].materials[key] = value;
+  else labSetup[side][key] = value;
+  for (const other of $("labSides").querySelectorAll(`[data-side="${side}"][data-key="${key}"]`)) if (other !== input) other.value = value;
+  return value;
+}
+
+// --- カードを選ぶポップアップ ---
+let labPickSide = "player";  // だれの手札を選んでいるか
+let labTab = BOOK_TABS[0];   // 種類のしぼりこみ（図鑑のタブと同じ）
+// さがすときは、ひらがなとカタカナ、大文字と小文字を区別しない
+const searchText = (text) => text.normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+function renderLabPicker() {
+  const { hand } = labSetup[labPickSide];
+  const word = searchText($("labSearch").value.trim());
+  const cards = cardsOfTab(labTab).filter((card) => searchText(card.name).includes(word));
+  $("labHeading").textContent = `${LAB_NAMES[labPickSide]}の手札 ${hand.length}／${CONFIG.lab.hand}枚`;
+  $("labPicked").innerHTML = hand.length > 0 ? labHandHtml(labPickSide) : "<p>下のカードを押すと、手札に入ります</p>";
+  $("labTabs").innerHTML = BOOK_TABS.map((tab, i) => tab.isRecipes ? "" : `<button type="button" data-tab="${i}" aria-pressed="${tab === labTab}">${tab.name}</button>`).join("");
+  $("labList").innerHTML = cards.map((card) => `
+    <button type="button" data-add="${CARDS.indexOf(card)}" ${hand.length >= CONFIG.lab.hand ? "disabled" : ""}>${labCardHtml(card)}<small>${card.name}</small></button>`).join("")
+    || "<p>見つかりませんでした</p>";
+}
+
+function removeLabCard(button) {
+  labSetup[button.dataset.side].hand.splice(Number(button.dataset.remove), 1);
+  playSound("select");
+}
+
+$("lab").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const { preset, pick, remove } = button.dataset;
+  if (preset) {
+    labSetup = newLabSetup(LAB_PRESETS[preset]);
+    playSound("select");
+    renderLab();
+  } else if (remove) {
+    removeLabCard(button);
+    renderLab();
+  } else if (pick) {
+    labPickSide = pick;
+    $("labSearch").value = "";
+    labTab = BOOK_TABS[0];
+    renderLabPicker();
+    $("labDialog").showModal();
+    $("labList").scrollTop = 0;
+    $("labList").focus(); // スマホで、いきなり文字の入力画面が出ないようにする
+  }
+};
+$("labSides").oninput = ({ target }) => { if (target.dataset.key) setLabNumber(target); };
+$("labSides").onchange = ({ target }) => {
+  const { side, key, status } = target.dataset;
+  if (key) target.value = setLabNumber(target);
+  if (status) labSetup[side].status = LAB_STATUS.filter((name) => (name === status ? target.checked : labSetup[side].status.includes(name)));
+};
+$("labDialog").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const { add, remove, tab } = button.dataset;
+  if (add && labSetup[labPickSide].hand.length < CONFIG.lab.hand) {
+    labSetup[labPickSide].hand.push(CARDS[add].name);
+    playSound("select");
+  } else if (remove) removeLabCard(button);
+  else if (tab) {
+    labTab = BOOK_TABS[tab];
+    $("labList").scrollTop = 0;
+  } else return;
+  renderLabPicker();
+};
+$("labDialog").addEventListener("close", renderLab);
+$("labSearch").oninput = renderLabPicker;
+$("labReset").onclick = () => {
+  labSetup = newLabSetup();
+  renderLab();
+};
+// タイトル画面へ戻る（シミュレーションで変えたCPUの強さも反映する）
+function backToTitle() {
+  renderLevels();
+  showScreen("title");
+}
+$("labBack").onclick = backToTitle;
+$("labLevel").onchange = (event) => { selectedLevel = event.target.value; };
+$("labStart").onclick = retryLab;
+$("labRetry").onclick = retryLab;
+$("labEdit").onclick = openLab;
+
+/* =========================================================
    12. 画面の切り替えと、最初の準備
    ========================================================= */
-// id が "title" ならタイトル画面、"app" ならバトル画面を出す
+// id が "title" ならタイトル画面、"app" ならバトル画面、"lab" ならシミュレーションの設定画面を出す
 function showScreen(id) {
   $("title").hidden = id !== "title";
   $("app").hidden = id !== "app";
+  $("lab").hidden = id !== "lab";
   window.scrollTo(0, 0);
 }
 
 $("startButton").onclick = () => startGame();
+$("labButton").onclick = openLab;
 // 使う相手を選ぶときは、HPの欄を直接押してもよい
 $("craftButton").onclick = confirmCraft;
 $("playerBox").onclick = () => chooseTarget("self");
@@ -5945,7 +6240,7 @@ document.querySelectorAll("[data-open]").forEach((button) => {
 // ✕ボタンか、ポップアップの外側を押すと閉じる（Escキーでも閉じる）
 document.querySelectorAll("dialog").forEach((dialog) => {
   dialog.querySelector("[data-close]").onclick = () => dialog.close();
-  dialog.onclick = (event) => { if (event.target === dialog) dialog.close(); };
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 });
 
 // 難易度の選択ボタンを DIFFICULTIES から作る
