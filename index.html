@@ -263,19 +263,19 @@
   .card .art { border-radius: 0 0 5px 5px; }
   .card.hidden .art { border-radius: 5px; }
   .card.guard .art { border-radius: 0 0 50% 50% / 0 0 24% 24%; }
-  :is(.card, .entry).miracle { --c: #a95cf5; } /* 奇跡は、どの属性でも紫 */
-  :is(.card, .entry).none  { --c: #8a7d70; }
-  :is(.card, .entry).fire  { --c: var(--fire); }
-  :is(.card, .entry).water { --c: var(--water); }
-  :is(.card, .entry).wood  { --c: var(--wood); }
-  :is(.card, .entry).light { --c: var(--light); }
-  :is(.card, .entry).dark  { --c: var(--dark); }
-  :is(.card, .entry).heal  { --c: var(--heal); }
-  :is(.card, .entry).mp    { --c: var(--mp); }
-  :is(.card, .entry).plus  { --c: var(--plus); }
-  :is(.card, .entry).all { --c: #a8479b; }
-  :is(.card, .entry).special { --c: #8a5a3c; }
-  :is(.card, .entry).revive { --c: #c2501a; }
+  :is(.card, .entry, .idea).miracle { --c: #a95cf5; } /* 奇跡は、どの属性でも紫 */
+  :is(.card, .entry, .idea).none  { --c: #8a7d70; }
+  :is(.card, .entry, .idea).fire  { --c: var(--fire); }
+  :is(.card, .entry, .idea).water { --c: var(--water); }
+  :is(.card, .entry, .idea).wood  { --c: var(--wood); }
+  :is(.card, .entry, .idea).light { --c: var(--light); }
+  :is(.card, .entry, .idea).dark  { --c: var(--dark); }
+  :is(.card, .entry, .idea).heal  { --c: var(--heal); }
+  :is(.card, .entry, .idea).mp    { --c: var(--mp); }
+  :is(.card, .entry, .idea).plus  { --c: var(--plus); }
+  :is(.card, .entry, .idea).all { --c: #a8479b; }
+  :is(.card, .entry, .idea).special { --c: #8a5a3c; }
+  :is(.card, .entry, .idea).revive { --c: #c2501a; }
   /* 防具は盾の形にして、ほかのカードと見分けやすくする */
   .card.guard { border-radius: 9px 9px 50% 50% / 9px 9px 22% 22%; --tint: color-mix(in srgb, var(--c) 30%, #e6ecf6); }
   .card.guard.all { --face: linear-gradient(90deg, #f3b7ae, #f0dcae, #b5e3c4, #b4d3f3, #d2c3f2); }
@@ -502,7 +502,7 @@
     color: var(--text);
     overflow: hidden;
   }
-  #rulesDialog { width: min(680px, calc(100vw - 20px)); }
+  #rulesDialog, #ideasDialog { width: min(680px, calc(100vw - 20px)); }
   /* 🔨 クラフト画面 */
   #craftDialog { width: min(620px, calc(100vw - 20px)); }
   #craftStock { padding: 8px 14px; font-weight: bold; background: #10131d; }
@@ -581,6 +581,20 @@
   .ailment .art { display: inline-block; width: 18px; height: 18px; border-radius: 4px; vertical-align: -4px; }
   .entry .flavor { color: var(--gold); }
 
+  /* カードアイデア（押すと詳細が開く） */
+  #ideasBody > p { margin: 0 0 10px; font-size: 13px; color: var(--sub); }
+  .idea { --c: var(--none); margin-bottom: 8px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .idea[open] { border-color: var(--c); }
+  .idea summary { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; font-size: 16px; font-weight: bold; list-style: none; cursor: pointer; }
+  .idea summary::-webkit-details-marker { display: none; }
+  .idea summary::after { content: "▼"; margin-left: auto; font-size: 12px; color: var(--sub); }
+  .idea[open] summary::after { content: "▲"; }
+  .idea .idea-icon { flex: none; width: 56px; height: 56px; border: 3px solid var(--c); border-radius: 8px; transition: width .2s, height .2s; }
+  .idea[open] .idea-icon { width: 96px; height: 96px; }
+  .idea .idea-icon .art { border-radius: 5px; }
+  .idea .idea-text { margin: 0; padding: 2px 12px 12px; font-size: 15px; }
+  .idea small { display: block; font-size: 12px; font-weight: normal; color: var(--sub); }
+
   /* ルール説明 */
   #rulesBody h3 { margin: 18px 0 4px; font-size: 15px; color: var(--gold); }
   #rulesBody h3:first-child { margin-top: 0; }
@@ -590,7 +604,7 @@
   /* ===== 音の切り替えボタン ===== */
   #topButtons { display: flex; gap: 6px; }
   #title { position: relative; }
-  #title .sound-toggle { position: absolute; top: 12px; right: 12px; }
+  #title .sound-toggle { position: absolute; z-index: 1; top: 12px; right: 12px; }
 
   /* ===== バトル演出 ===== */
   body { overflow-x: clip; } /* 画面が揺れたときに横スクロールを出さない */
@@ -835,6 +849,7 @@
     <button type="button" class="primary" id="startButton">⚔️ バトル開始</button>
     <button type="button" data-open="bookDialog">📖 カード図鑑</button>
     <button type="button" data-open="rulesDialog">📜 ルール説明</button>
+    <button type="button" data-open="ideasDialog">💡 カードアイデア</button>
   </nav>
 </main>
 
@@ -921,6 +936,13 @@
     <button type="button" data-close aria-label="閉じる">✕</button>
   </header>
   <div id="rulesBody" class="dialog-body" tabindex="-1"></div>
+</dialog>
+<dialog id="ideasDialog" aria-labelledby="ideasHeading">
+  <header>
+    <h2 id="ideasHeading">💡 カードアイデア</h2>
+    <button type="button" data-close aria-label="閉じる">✕</button>
+  </header>
+  <div id="ideasBody" class="dialog-body" tabindex="-1"></div>
 </dialog>
 
 <script>
@@ -2083,6 +2105,10 @@ const ART = {
   // --- カード以外で使う絵 ---
   大爆発: burst(50, 50, 2.4, "red", 12) + burst(50, 50, 1.7, "fire", 10) + burst(50, 50, .95, "#fff6b8", 8),
   属性の変更: path("M50 8C22 8 6 28 8 52C10 78 34 94 50 90C60 86 48 74 56 68C64 62 92 74 92 48C92 24 74 8 50 8Z", "#e2b27a") + [[30, 34, "fire"], [52, 24, "water"], [73, 38, "leaf"], [24, 58, "gold"], [38, 76, "violet"]].map(([x, y, color]) => ball(x, y, 8, color)).join(""),
+  // --- 💡 カードアイデア（IDEAS）の絵 ---
+  不思議な白米: steam(36, 28, .75) + steam(52, 24, .8) + steam(67, 28, .75) + path("M20 54C16 42 26 38 30 36C34 27 44 28 48 27C56 24 64 30 68 34C78 36 84 44 80 54Z", "#ffffff") +
+    line("M33 44L38 42M46 36L51 37M60 41L65 43M44 47L49 46M57 49L62 48M70 47L73 48", "#b9c2d6", 2.6) + path("M12 52H88C88 70 76 82 64 86H36C24 82 12 70 12 52Z", "violet") +
+    path("M36 86H64L66 94H34Z", "violet") + line("M19 60C22 70 28 76 35 79", "#ffffff99", 3) + star(50, 69, .85) + sparkle(14, 30, .9, "#f3dfff") + sparkle(87, 26, 1.1, "#fff4b8") + sparkle(82, 12, .6),
   "？": `<text x="50" y="74" text-anchor="middle" font-size="66" font-weight="900" fill="#e8ecf8" stroke="#1a1522" stroke-width="7" paint-order="stroke">?</text>`,
 };
 
@@ -5106,6 +5132,25 @@ function renderBook() {
 }
 
 /* =========================================================
+   💡 カードアイデア：まだゲームには出ない、考え中のカード
+   1行足すと、タイトル画面の「カードアイデア」に増える。
+     type … カードの種類（CARDS と同じ。枠と背景の色が決まる）
+     kind … 種類の名前として出す文字   text … 押したときに出る詳細
+   絵は ART に「カードの名前: 絵」を足す（なければ ？ の絵）
+   ========================================================= */
+const IDEAS = [
+  { type: "heal", name: "不思議な白米", kind: "回復", text: "自分のMPの数だけ、HPを回復できる。" },
+];
+
+function renderIdeas() {
+  $("ideasBody").innerHTML = `<p>考え中のカードです。まだバトルには出ません。カードを押すと、詳細が出ます。</p>` + IDEAS.map((idea) => `
+    <details class="idea ${colorName(idea)}">
+      <summary><span class="idea-icon">${artHtml(idea)}</span><span>${idea.name}<small>${idea.kind}</small></span></summary>
+      <p class="idea-text">${idea.text}</p>
+    </details>`).join("");
+}
+
+/* =========================================================
    10. 📜 ルール説明（数字は CONFIG や STATUSES から入れる）
    ========================================================= */
 function renderRules() {
@@ -5557,6 +5602,7 @@ $("cpuBox").onclick = () => chooseTarget("foe");
 document.querySelectorAll("[data-open]").forEach((button) => {
   button.onclick = () => {
     if (button.dataset.open === "bookDialog") renderBook();
+    else if (button.dataset.open === "ideasDialog") renderIdeas();
     else renderRules();
     $(button.dataset.open).showModal();
   };
