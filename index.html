@@ -213,7 +213,10 @@
   button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
   /* ===== 手札 ===== */
+  .hand-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #handInfo { font-size: 13px; color: var(--sub); }
+  #trashButton { flex: none; min-height: 34px; padding: 3px 12px; border: 1px solid #b0605a; border-radius: 8px; background: #5a2c30; color: #fff; font: inherit; font-size: 13px; font-weight: bold; cursor: pointer; }
+  #trashButton:disabled { opacity: .4; cursor: default; }
   #hand {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
@@ -1051,7 +1054,10 @@
   </div>
 
   <section class="hand-box">
-    <div id="handInfo"></div>
+    <div class="hand-top">
+      <div id="handInfo"></div>
+      <button type="button" id="trashButton">🗑️ 捨てる</button>
+    </div>
     <div id="hand"></div>
   </section>
 </div>
@@ -2785,6 +2791,7 @@ const ART_IDS = Object.fromEntries(Object.keys(ART).map((name, i) => [name, i]))
 
 // 背景の名前。属性のあるカードは属性、ないカードは種類で決める
 function backName(card) {
+  if (isGuardMagic(card)) return "miracle";
   if (card.element && !["miracle", "mp"].includes(card.type)) return card.element; // 奇跡は、どの属性でも紫の背景
   return { heal: "heal", cure: "heal", mp: "mp", revive: "revive", miracle: "miracle" }[card.type] ?? "special";
 }
@@ -2827,10 +2834,11 @@ async function startGame(autoPlay = false, setup = null) {
     turn: null,      // 今の番。player か cpu（先攻が決まるまでは null）
     turnCount: 0,    // バトルの経過ターン（お互いの番を合わせて数える）
     hpLog: [],       // HPの履歴。hpLog[3].cpu は、3ターン目が終わったときのCPUのHP（hpLog[0] はバトル開始時）
-    phase: "busy",   // busy:待ち action:カード選び target:相手選び gamble:賭け方選び mine:素材選び guard:防御 discard:捨てる over:終了
+    phase: "busy",   // busy:待ち action:カード選び target:相手選び gamble:賭け方選び mine:素材選び guard:防御 discard:1枚捨ててパス trash:好きなカードを捨てる over:終了
     selected: [],    // 選んでいるカード（攻撃のときは先頭がメイン）
     inspected: null, // 説明を表示しているカード
     gambleTarget: null, // 運試しを使う相手（self か foe）
+    trashFrom: "action", // 「捨てる」をやめたときに戻る場面
     incoming: null,  // 受けている攻撃
     notice: "",      // 暗闇で使えないカードを押したときのお知らせ
     answer: null,    // プレイヤーの決定を進行側に伝える関数
@@ -5185,10 +5193,47 @@ async function askPlayerAction(me) {
       await performOrder(me, answer.card, answer.order);
       continue;
     }
+    if (answer.trash) { // 捨てるのも、番は終わらない
+      throwAway(me, answer.trash);
+      continue;
+    }
     if (answer !== "rest") return { kind: "use", ...answer };
     break; // 「休む」を選んだときは、下の「捨ててパス」へ進む
   }
-  return { kind: "pass", cards: await askPlayer("discard") };
+  while (true) {
+    const answer = await askPlayer("discard"); // 捨ててパスするカード か { trash }
+    if (!answer.trash) return { kind: "pass", cards: answer };
+    throwAway(me, answer.trash);
+  }
+}
+
+// 手札を捨てる。使ったことにはならないので、次に引く枚数（usedCount）は増えない
+function throwAway(fighter, cards) {
+  fighter.hand = fighter.hand.filter((card) => !cards.includes(card));
+  addLog(`🗑️ ${fighter.name}は${cards.map(cardLabel).join("・")}を捨てた（使った枚数には入らない）`);
+}
+
+// 今「捨てる」ボタンを押せるか？ 自分のターンで、カードや相手を選んでいる間だけ
+function canTrash() {
+  if (state.player.hand.length === 0) return false;
+  if (["action", "target", "discard", "trash"].includes(state.phase)) return true;
+  return ["gamble", "mine", "fuel"].includes(state.phase) && !isBlind(); // 暗闇では、選んだカードが分かったあとに戻れない
+}
+
+// 「捨てる」ボタン。もう一度押すと、元の場面に戻る
+function toggleTrash() {
+  if (!canTrash()) return;
+  playSound("select");
+  if (state.phase === "trash") state.phase = state.trashFrom;
+  else {
+    state.trashFrom = state.phase === "discard" ? "discard" : "action";
+    clearFuel(state.player);
+    state.phase = "trash";
+  }
+  state.selected = [];
+  state.inspected = null;
+  state.notice = "";
+  render();
 }
 
 // 「使う！」を押したとき。使う相手を選ぶカードなら、選ぶ画面に進む
@@ -5301,6 +5346,7 @@ async function askPlayerGuards(attack) {
 function fitsSelection(card, phase = state.phase) {
   const { selected } = state;
   const main = selected[0];
+  if (phase === "trash") return true;                              // 何枚でも捨てられる
   if (!main || selected.includes(card)) return true;               // 選んだカード自身は、もう一度押すと外せる
   if (phase === "discard") return false;                           // 捨てるのは1枚だけ
   if (phase === "guard" && guardLimit(state.player) === 1) return true; // 閃光のときは、押したカードと入れかわる
@@ -5318,7 +5364,7 @@ const isSelectable = (card, phase = state.phase) => (isBlind() || fitsSelection(
 // 今の場面で使えるカードか？
 function fitsPhase(card, phase = state.phase) {
   const { selected, player } = state;
-  if (phase === "discard") return true;
+  if (phase === "discard" || phase === "trash") return true;
   if (phase === "guard") {
     if (!canDefendWith(card, state.incoming)) return false;
     const others = guardLimit(player) === 1 ? [] : selected; // 閃光のときは入れかわるので、足さない
@@ -5360,7 +5406,9 @@ function onCardClick(card) {
   const { phase, selected } = state;
   const isSelected = selected.includes(card);
 
-  if (phase === "guard" && !isSelected && (card.counter || selected.some((c) => c.counter) || guardLimit(state.player) === 1)) {
+  if (phase === "trash") {
+    state.selected = isSelected ? selected.filter((c) => c !== card) : [...selected, card];
+  } else if (phase === "guard" && !isSelected && (card.counter || selected.some((c) => c.counter) || guardLimit(state.player) === 1)) {
     state.selected = [card]; // 反射や弾きの武器は1枚だけで使うので、ほかのカードと入れかえる（閃光のときは、どのカードも）
   } else if (phase === "action" && isRiceSet([...selected, card])) {
     state.selected = [...selected, card]; // 白米と緑茶で、お茶漬けにする
@@ -5715,11 +5763,14 @@ function previewUse(selected, target) {
 function renderHand() {
   const { player, selected } = state;
   // 選んでいるカードも「使った」とみなして、次に引く枚数を予告する（奇跡は捨てるとき以外は残る）
-  const consumed = selected.filter((c) => state.phase === "discard" || ((c.type !== "miracle" || c.once) && !(c.uses > 1) && !isGuardMagic(c))).length;
+  const consumed = selected.filter((c) => ["discard", "trash"].includes(state.phase) || ((c.type !== "miracle" || c.once) && !(c.uses > 1) && !isGuardMagic(c))).length;
   const drawCount = calcDrawCount(
-    player.usedCount + consumed, player.destroyedCount, player.hand.length - consumed, growthAt(player.turnCount + 1));
+    player.usedCount + (state.phase === "trash" ? 0 : consumed), player.destroyedCount, player.hand.length - consumed, growthAt(player.turnCount + 1));
   const hideCount = isBlind() && selected.length > 0; // 暗闇では、奇跡かどうかが枚数で分からないようにする
   $("handInfo").textContent = `手札：${player.hand.length}枚 ／ 次のターンに${hideCount ? "？" : drawCount}枚引く`;
+
+  $("trashButton").disabled = !canTrash();
+  $("trashButton").textContent = state.phase === "trash" ? "↩ 捨てるのをやめる" : "🗑️ 捨てる";
 
   const focusedUid = document.activeElement?.dataset?.uid; // キーボード操作の位置を覚える
   $("hand").replaceChildren(...player.hand.map(createCardElement));
@@ -5791,7 +5842,7 @@ const cardColorClass = (card) => `${colorName(card)} r${card.rarity}`;
 
 function colorName(card) {
   if (["attack", "plus", "buff", "gamble", "craft", "order", "summon"].includes(card.type)) return card.element;
-  if (card.type === "miracle") return "miracle";
+  if (card.type === "miracle" || isGuardMagic(card)) return "miracle"; // 防御奇跡も、奇跡と同じ見た目
   if (card.type === "guard") return `guard ${card.element || "special"}`;
   if (card.type === "dud") return "special";
   if (card.type === "cure") return "heal"; // 治療カードは回復と同じピンク
@@ -6200,6 +6251,9 @@ function renderPanel() {
       const cost = catchCost(incoming);
       buttons.unshift([`🖐️ 鉄・金でキャッチする（鉄${cost}個・金${cost}個消費）`, () => answerPlayer("catch"), "catch"]);
     }
+  } else if (phase === "trash") {
+    message = "捨てるカードを選んでください（何枚でもOK）";
+    buttons = [[selected.length ? `🗑️ ${selected.length}枚捨てる` : "🗑️ 捨てる", () => answerPlayer({ trash: selected }), true, selected.length === 0], ["やめる", toggleTrash]];
   } else if (phase === "discard") {
     const noHand = state.player.hand.length === 0;
     const canUse = state.player.hand.some((c) => canUseAsMain(state.player, c)); // 「休む」を選んだとき
@@ -6798,6 +6852,7 @@ function renderRules() {
       `最初に、前のターンから使った枚数と同じだけ引く。自分の${CONFIG.growthTurns}ターンごと（${[1, 2, 3].map((n) => n * CONFIG.growthTurns).join("・")}…ターン目）は、さらに＋${CONFIG.handGrowth}枚（手札は${CONFIG.maxHand}枚まで。最初のターンは引かない。手札に残る奇跡は、使った枚数に数えない）`,
       "攻撃・回復・奇跡などから1つ使う。攻撃には＋カードを何枚でも重ねられる",
       "使えるカードがないときは、1枚捨ててパスする",
+      "手札の右上の「🗑️ 捨てる」で、自分のターンならいつでも、好きなカードを何枚でも捨てられる。番は終わらない。使ったことにはならないので、その分は次のターンに引けない",
     ])}
     <h3>カードを使う相手</h3>
     ${list([
@@ -7556,6 +7611,7 @@ function backToTitle() {
   showScreen("title");
 }
 $("labBack").onclick = backToTitle;
+$("trashButton").onclick = toggleTrash;
 $("labLevel").onchange = (event) => { selectedLevel = event.target.value; };
 $("labStart").onclick = retryLab;
 $("labRetry").onclick = retryLab;
