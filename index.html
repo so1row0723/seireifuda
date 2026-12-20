@@ -655,6 +655,7 @@
   .ailment.field { background: #5b3fb0; }
   .ailment.cloak { background: #7a2f8f; }
   .ailment.rocket { background: #c8381c; color: #fff; }
+  .ailment.chase { background: #2f6f78; }
   /* 🐾 仲間の枠（HPとMPの下に出る） */
   .ally { --c: var(--water); grid-column: 1 / -1; display: grid; grid-template-columns: 46px 1fr; gap: 0 8px; align-items: center; padding: 4px 8px 4px 4px; border: 2px solid var(--c); border-radius: 9px; background: #10131d; font-size: 13px; font-weight: bold; line-height: 1.35; }
   .ally:empty { display: none; }
@@ -950,8 +951,8 @@
     .play-label b { font-size: 25px; }
     .play.cpu.attacking { --label: 150px; }
     .ailment:is(.suit, .sunny, .rain) { padding: 1px 6px; font-size: 10px; line-height: 1.35; }
-    .ailment:is(.proof, .lawyer, .roar, .grace, .rocket, .leaf, .nap, .field, .cloak) { padding: 0 5px; font-size: 10px; line-height: 18px; white-space: nowrap; }
-    .ailment:is(.roar, .leaf, .rocket, .field, .cloak) { padding: 0 4px; letter-spacing: -.7px; } /* 長いので、枠からはみ出さないように詰める */
+    .ailment:is(.proof, .lawyer, .roar, .grace, .rocket, .chase, .leaf, .nap, .field, .cloak) { padding: 0 5px; font-size: 10px; line-height: 18px; white-space: nowrap; }
+    .ailment:is(.roar, .leaf, .rocket, .chase, .field, .cloak) { padding: 0 4px; letter-spacing: -.7px; } /* 長いので、枠からはみ出さないように詰める */
     #topbar button { padding: 2px 7px; font-size: 12px; }
     #topButtons { flex-direction: column; gap: 4px; }
     #labPresets, #labSides { grid-template-columns: 1fr; }
@@ -1145,7 +1146,7 @@ const CONFIG = {
   healDecay: 0.85,          // 回復系を1回使うたびに、その人の回復系の出やすさを何倍にするか（1で変わらない）
   startGuardBoost: 1.14,    // 最初に配るときだけ、防具の出やすさをさらに変える（1で変えない。guardBoost と掛け算になる）
   startCraftBoost: 1.5,     // 最初に配るときだけ、合成・進化の出やすさをさらに変える（1で変えない）
-  guardBoost: 1.43,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
+  guardBoost: 1.49,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
   guardRarityBoost: { 1: 1.03, 2: 1.06, 3: 1.19, 4: 1.25 }, // 防具だけ、レア度ごとにさらに掛ける倍率（出にくいものほど多めに上げる）
   miscBoost: 1.12,          // 雑貨の出やすさの倍率
   pinchHp: 10,              // HPがこれ以下になると、観客が「ピンチ」のセリフを言う
@@ -1473,6 +1474,8 @@ const RICE_SET = { cards: ["不思議な白米", "あったかい緑茶"], name:
    healOnHit … 攻撃に書くと、1以上のダメージを与えたときに、自分のHPがその数だけ回復する
    noPlus  … attack に true と書くと、＋カードや軽い奇跡を重ねられない
    bannedBy … 使う人がこの状態異常のときは、使えなくなる。例：["cold", "fog"]
+   rush    … plus に true と書くと「強制連続攻撃」。重ねた単発の武器が2回連続攻撃になり、2撃目はこの＋カードの攻撃力だけになる
+   chase   … plus に書くと、時間差の追撃をする。{ power: 1, times: 3, every: 2 } なら、1ターン後から2ターンごとに、1ダメージを3回（icon と label は画面に出す文字）
    mpSteal … attack に true と書くと、与えたダメージと同じだけ相手のMPを奪う。足りない分は、相手のHPを直接減らして自分のHPが回復する
    mpGain  … attack に書くと、使ったときに自分のMPがその数だけ回復する（外れても、防がれても）
    drain   … 攻撃に true と書くと、実際に与えたダメージと同じだけ、自分のHPが回復する
@@ -1615,6 +1618,12 @@ const CARDS = [
   { type: "plus", name: "短剣", element: "none", power: 3, rarity: 1, weight: 3.5 },
   { type: "plus", name: "斧",   element: "none", power: 5, rarity: 2, weight: 2.3 },
   { type: "plus", name: "爆弾", element: "none", power: 8, rarity: 3, weight: 1.2, explosive: true },
+  { type: "plus", name: "長いムチ",   element: "none", power: 1, rarity: 1, weight: 1.5, flavor: "ピシッといい音がする" },
+  { type: "plus", name: "投げナイフ", element: "none", power: 2, rarity: 2, weight: 1.2, chase: { power: 2, times: 1, every: 1, icon: "🗡️", label: "投げナイフ待機中" } },
+  { type: "plus", name: "追撃剣",     element: "none", power: 6, rarity: 3, weight: 0.8 },
+  { type: "plus", name: "左ジャブ",   element: "none", power: 4, rarity: 3, weight: 0.8, rush: true, flavor: "世界をねらえるかもしれない" },
+  { type: "plus", name: "両手剣",     element: "none", power: 3, rarity: 3, weight: 0.8, rush: true },
+  { type: "plus", name: "ドローン",   element: "none", power: 1, rarity: 4, chase: { power: 1, times: 3, every: 2, icon: "🛸", label: "ドローン待機中" }, flavor: "充電は自分でしてくれる、かしこい子" },
   { type: "plus", name: "炎の魔石",   element: "fire",  power: 2, rarity: 2, weight: 0.8, stone: true, spark: true },
   { type: "plus", name: "水の魔石",   element: "water", power: 2, rarity: 2, weight: 0.8, stone: true },
   { type: "plus", name: "森の魔石",   element: "wood",  power: 2, rarity: 2, weight: 0.8, stone: true },
@@ -1930,7 +1939,10 @@ function calcAttack(cards, attacker = null) {
   const heat = attacker && element === "fire"
     ? Object.keys(attacker.status).reduce((sum, key) => sum + (STATUSES[key].fireBoost || 0), 0) : 0;
   const rain = rainPower(element);
+  // 強制連続攻撃（左ジャブなど）。単発の武器だけが2回連続攻撃になり、2撃目は rush の＋カードの攻撃力だけになる
+  const rushes = main.type === "attack" && !main.hits && !blast ? cards.slice(1).filter((card) => card.rush) : [];
   return {
+    second: rushes.length > 0 ? sumPower(rushes) : null, // 2撃目のダメージ。強制連続攻撃でなければ null
     double,                            // 防具で減らしたあとのダメージを、何倍にするか（天使の加護）
     boost,
     charge,
@@ -1940,13 +1952,19 @@ function calcAttack(cards, attacker = null) {
     blast: Boolean(blast),             // 爆粉の大爆発か
     element,
     total: Math.max(0, power + boost + charge + heat + rain), // 1発ぶんのダメージ（＋カードや強化も含む）
-    hits: blast ? 1 : main.hits || 1,              // 連続攻撃の回数
+    hits: blast ? 1 : rushes.length > 0 ? 2 : main.hits || 1,              // 連続攻撃の回数
     magic: main.type === "miracle",    // 奇跡は魔法攻撃、武器は物理攻撃
     pierce: main.effect === "pierce",  // 防具を貫通する攻撃
     only: main.onlyGuard && element === main.element ? main.onlyGuard : null, // この属性の防具でしか防げない
     lethal: isDeadly(main) && cards.length === 1, // 当たれば即死（闇のカードに何か重ねると、なくなる）
   };
 }
+
+// 1発ごとのダメージの一覧。例：3回連続攻撃なら [4, 4, 4]、強制連続攻撃なら [7, 4]
+const hitTotals = (attack) => (attack.second === null ? Array(attack.hits).fill(attack.total) : [attack.total, attack.second]);
+const sumTotals = (attack) => hitTotals(attack).reduce((sum, total) => sum + total, 0);
+// 画面に出す、攻撃のダメージの文字。例：8、4×3、7＋4
+const totalText = (attack) => (attack.second !== null ? `${attack.total}＋${attack.second}` : attack.hits > 1 ? `${attack.total}×${attack.hits}` : `${attack.total}`);
 
 // その属性の防具で、この攻撃を防げるか？（物理・魔法のルールも考える）
 function canElementGuard(attack, guardElement) {
@@ -2119,7 +2137,7 @@ const catchCost = (attack) => attack.total * CONFIG.catchCost;
 // 白刃取りできるか？ 武器の物理攻撃だけ。連続攻撃は1発目だけ。爆発と、自分への攻撃はつかめない
 function canCatch(fighter, attack) {
   if (attack.magic || attack.blast || attack.selfHit || attack.step !== 1 || attack.total <= 0) return false;
-  if (attack.cards[0].type !== "attack" || attack.cards[0].isBlast || attack.cards[0].isAlly) return false; // 仲間の技は、武器ではないので奪えない
+  if (attack.cards[0].type !== "attack" || attack.cards[0].isBlast || attack.cards[0].isChase || attack.cards[0].isAlly) return false; // 仲間の技は、武器ではないので奪えない
   return fighter.materials.iron >= catchCost(attack) && fighter.materials.gold >= catchCost(attack);
 }
 
@@ -2290,6 +2308,7 @@ function createFighter(name, isCpu, level) {
     // 防具の属性ごとに「持っているかもしれない枚数」。つよいCPUが、相手の防具を推理するのに使う
     maybeGuard: Object.fromEntries(Object.keys(ELEMENTS).map((element) => [element, CONFIG.startHand])),
     rockets: [],        // 発射を予約したロケット。例：[{ skill, left: 2, by: "🤖普通なロボット" }]
+    chasers: [],        // 時間差の追撃（投げナイフ・ドローン）。例：[{ card, target, turns: 1, left: 3 }]
     boomerangs: [],     // 投げて、まだ戻っていないブーメラン。例：[{ card, turns: 2, target, lethal }]
     meals: [],          // できあがり待ちのカップ麺など。例：[{ card, turns: 3 }]
     deliveries: [],     // ビーバーイーツで届くもの。例：[{ name: "不思議な白米", turns: 1 }]
@@ -2428,6 +2447,12 @@ const ART = {
 
   // --- 剣 ---
   短剣: turn(42, dagger("steel", "iron", "brown")),
+  投げナイフ: line("M4 60L34 44M2 78L30 64M14 92L40 74", "#ffffffcc", 3.2) + fade(.4, move(-22, 14, .72, 62, dagger("ice", "blue", "dark"))) + move(10, -6, .92, 62, dagger("steel", "red", "dark", path("M50 8L57 24L55.500 62H50Z", "#1a152222", FLAT)), cord("M50 92C46 98 56 100 52 106", "#d8342e", 3)) + sparkle(86, 22, 1),
+  左ジャブ: line("M2 34L22 38M0 52H20M4 72L22 66", "#ffffffdd", 3.6) + fade(.4, move(-16, 2, .72, 62, glove("red", "#fff"))) + move(8, 0, .92, 62, glove("red", "#fff")) + burst(88, 42, .7, "#ffe95c") + sparkle(82, 78, .7),
+  追撃剣: turn(-40, sword({ w: 8, blade: "ice", guard: "blue", grip: "#22304f", gem: "ice" })) + turn(40, sword({ w: 8, blade: "steel", guard: "gold", grip: "brown", gem: "red" })) + sparkle(50, 20, 1.1) + sparkle(16, 56, .7) + sparkle(86, 56, .7),
+  両手剣: turn(38, path("M38 8L50 -4L62 8V62H38Z", "steel"), path("M50 -4L62 8V62H50Z", "#1a152226", FLAT), line("M50 10V56", "#5a6478", 3.4), path("M24 60H76L70 70H30Z", "gold"), ball(50, 65, 4, "red"), rect(45.500, 70, 9, 25, "brown", 2), line("M46 77L54 74M46 84L54 81M46 91L54 88", "#2c1a0e", 2), ball(50, 97, 5, "gold")) + line("M10 30C14 18 24 10 36 8M90 62C86 76 76 86 62 90", "#ffffffcc", 3.2) + sparkle(24, 24, .8),
+  長いムチ: cord("M22 84C40 78 46 64 36 56C22 46 22 26 42 20C64 14 84 24 80 42C77 56 56 54 58 42C60 34 70 36 70 42", "#a8612c", 5) + line("M36 56C22 46 22 26 42 20C64 14 84 24 80 42", "#e0a56a", 1.8) + cord("M70 42C76 52 86 54 94 48", "#a8612c", 2.6) + move(-29, 32, .5, 58, rect(42, 14, 16, 60, "#3a2412", 6), rect(40, 10, 20, 10, "gold", 3), rect(40, 68, 20, 10, "gold", 3), line("M42 30L58 36M42 42L58 48M42 54L58 60", "#8a5a30", 3)) + line("M88 34L94 28M94 40L100 38M84 30L85 22", "#ffe95c", 3),
+  ドローン: cord("M30 42L14 30M70 42L86 30", "#59606f", 5) + cord("M32 56L18 66M68 56L82 66", "#59606f", 4) + oval(14, 26, 17, 4.500, "#bfeaffcc") + oval(86, 26, 17, 4.500, "#bfeaffcc") + ball(14, 28, 4, "dark") + ball(86, 28, 4, "dark") + oval(18, 65, 13, 3.500, "#bfeaffcc") + oval(82, 65, 13, 3.500, "#bfeaffcc") + path("M28 48C28 34 38 28 50 28C62 28 72 34 72 48C72 60 62 66 50 66C38 66 28 60 28 48Z", "steel") + path("M33 41C36 33 43 31 50 31C57 31 64 33 67 41Z", "blue") + ball(50, 50, 9.500, "dark") + ball(50, 50, 5.500, "red") + ball(48, 48, 1.800, "#fff", FLAT) + rect(45, 66, 10, 7, "iron", 2) + path("M50 74L40 94H60Z", "#ff4d4d66", FLAT) + ball(34, 54, 2.200, "#7dff9a") + ball(66, 54, 2.200, "#7dff9a") + sparkle(50, 14, .8),
   咳: turn(38, sword({ blade: "poison", guard: "leaf", grip: "#375a1c", gem: "poison" }, line("M50 18L46 26L54 34L47 44L52 54", "#2c5a1088", 2.4))) + virus(24, 26, .85) + virus(78, 62, .72) + virus(40, 78, .5) + ball(82, 36, 2.6, "poison") + ball(16, 54, 2.4, "poison"),
   鏡の聖剣: turn(38, sword({ w: 10, top: 2, blade: "mirror", guard: "steel", grip: "blue", gem: "ice", gw: 18 }, path("M42 44L58 30V38L42 52Z", "#ffffffcc", FLAT), path("M42 24L55 13L58 17L42 31Z", "#ffffffaa", FLAT))) + sparkle(82, 20, 1.2) + sparkle(54, 30, .8) + line("M80 44L94 50M72 56L84 66", "#ffffffcc", 2.6),
   吸収の剣: turn(38, batWing(52, 66, .5, 1, "red"), batWing(48, 66, .5, -1, "red"), sword({ w: 7, blade: "red", guard: "dark", grip: "#2a1118", gem: "red", gw: 10 }, path("M50 14L46 40L50 54L54 40Z", "#5a0714", FLAT))) + drop(30, 50, .6, "red") + drop(42, 74, .75, "red") + drop(20, 72, .5, "red"),
@@ -2923,6 +2948,7 @@ async function takeTurn(side) {
   await sufferReaction(me);
   await returnBoomerangs(me);
   await launchRockets(me, foe);
+  await launchChasers(me);
   if (!state.result) {
     if (me.isCpu) await sleep(CONFIG.cpuDelay);
 
@@ -3003,6 +3029,30 @@ async function returnBoomerangs(me) {
   }
 }
 // 🚀 予約したロケットを、自分のターンの最初に1発ずつ撃つ。ロボットがいなくなっていても飛んでいく
+// 投げナイフやドローンの、時間差の追撃。強化やチャージは足さない。ふつうの攻撃と同じように防御できる
+async function launchChasers(me) {
+  for (const chaser of me.chasers) chaser.turns--;
+  for (const chaser of me.chasers.filter(({ turns }) => turns <= 0)) {
+    if (state.result) return;
+    const { card, target } = chaser;
+    const { power, every, icon } = card.chase;
+    chaser.left--;
+    chaser.turns = every;
+    state.player.hpBefore = state.player.hp;
+    state.cpu.hpBefore = state.cpu.hp;
+    addLog(`${icon} ${me.name}の${cardLabel(card)}の追撃！（${chaser.left > 0 ? `残り${chaser.left}回` : "最後の1回"}）`, "miracle");
+    const shot = { ...card, type: "attack", element: "none", power, chase: null, rush: false, isChase: true };
+    const attack = calcAttack([shot]);
+    showPlay(me, [shot], `時間差の追撃${target === me ? "<br>→ 自分へ" : ""}`, attack.total);
+    await resolveAttack(me, target, attack);
+    await checkWinner();
+    render();
+    await sleep(CONFIG.cpuDelay);
+    clearStage();
+  }
+  me.chasers = me.chasers.filter(({ left }) => left > 0);
+}
+
 async function launchRockets(me, foe) {
   for (const volley of me.rockets) {
     if (state.result) return;
@@ -3663,8 +3713,9 @@ async function performAction(me, foe, action) {
   if (isHealCard(card) || mealHeal) me.healUses++;
   const isAttack = !mealHeal && (card.type === "attack" || ["attack", "pierce"].includes(card.effect));
   if (isAttack) {
-    const { total, hits, element, double } = calcAttack(action.cards, me);
-    showPlay(me, action.cards, (element ? ELEMENTS[element].icon : "") + (card.type === "miracle" ? "魔法" : "攻撃") + note, (hits > 1 ? `${total}×${hits}` : total) + (double > 1 ? `<small>👼${double}倍</small>` : ""));
+    const shown = calcAttack(action.cards, me);
+    const { element, double } = shown;
+    showPlay(me, action.cards, (element ? ELEMENTS[element].icon : "") + (card.type === "miracle" ? "魔法" : "攻撃") + note, totalText(shown) + (double > 1 ? `<small>👼${double}倍</small>` : ""));
   } else {
     showPlay(me, action.cards, (card.type === "miracle" ? "奇跡" : "カード") + note, mealHeal ? `HP＋${mealHeal}` : powerText(card));
     render();
@@ -3700,6 +3751,10 @@ async function performAction(me, foe, action) {
     if (card.comeback) {
       me.boomerangs.push({ card, turns: card.comeback.turns, target, lethal: attack.lethal });
       addLog(`${cardLabel(card)}は、${card.comeback.turns}ターン後に${card.comeback.blast ? "爆風を起こす" : "戻ってくる"}…`, "miracle");
+    }
+    for (const c of action.cards.filter((c) => c.chase)) { // 外れても、防がれても追撃する
+      me.chasers.push({ card: c, target, turns: 1, left: c.chase.times });
+      addLog(`${c.chase.icon} ${cardLabel(c)}は、${c.chase.times > 1 ? `1ターン後から${c.chase.every}ターンごとに、${c.chase.times}回` : "1ターン後に"}追撃する…`, "miracle");
     }
     await resolveAttack(me, target, attack);
     if (card.recoil) {
@@ -3954,7 +4009,7 @@ function attackSound({ cards, element, magic, returning }) {
 
 // 攻撃 → 防御 → ダメージ の流れ。自分を攻撃するときは、me と foe が同じ人になる
 async function resolveAttack(me, foe, attack) {
-  addLog(`${attack.by ?? me.name}の${cardLabels(attack.cards)}！${attack.pierce ? " 防具を貫通する" : ""}${attack.total}ダメージ${attack.hits > 1 ? ` × ${attack.hits}回連続！` : ""}`, "damage");
+  addLog(`${attack.by ?? me.name}の${cardLabels(attack.cards)}！${attack.pierce ? " 防具を貫通する" : ""}${attack.second !== null ? `1撃目${attack.total}・2撃目${attack.second}ダメージの2回連続攻撃！` : `${attack.total}ダメージ${attack.hits > 1 ? ` × ${attack.hits}回連続！` : ""}`}`, "damage");
   const main = attack.cards[0];
   playSound(attackSound(attack));
   if (attack.charge > 0) {
@@ -4005,7 +4060,7 @@ async function resolveAttack(me, foe, attack) {
       continue; // 外れた1発には、防御しなくてよい
     }
     // この1発だけの攻撃として、防御する側に渡す。step は何発目か、steps は全部で何発か
-    const oneHit = { ...attack, hits: 1, step: i + 1, steps: attack.hits, selfHit: me === foe };
+    const oneHit = { ...attack, total: hitTotals(attack)[i], second: null, hits: 1, step: i + 1, steps: attack.hits, selfHit: me === foe };
     const guards = await chooseGuards(foe, oneHit);
     if (guards === "catch") { // 武器を奪ったので、連続攻撃の残りも来ない
       await catchWeapon(me, foe, oneHit);
@@ -4029,6 +4084,7 @@ async function catchWeapon(me, foe, attack) {
   addMaterial(foe, "iron", -cost);
   addMaterial(foe, "gold", -cost);
   me.boomerangs = me.boomerangs.filter(({ card }) => card.uid !== stolen.uid); // 奪われたブーメランは、もう戻ってこない
+  me.chasers = me.chasers.filter(({ card }) => card.uid !== stolen.uid); // 奪われた投げナイフやドローンも、もう追撃しない
   removePlay(foe, ".guarding");
   lungePlay(me);
   addLog(`🖐️ ${foe.name}は${materialLabel("iron")}と${materialLabel("gold")}を${cost}個ずつ使って、素手で受け止めた！`, "miracle");
@@ -4404,6 +4460,8 @@ function cardValue(card) {
   if (card.counter) value += HARD.keep[card.counter];
   if (card.blessing) value += card.blessing.hp * card.blessing.chance;
   if (card.comeback) value += card.comeback.power;
+  if (card.rush) value += card.power * 0.7;
+  if (card.chase) value += card.chase.power * card.chase.times * HARD.chase;
   if (card.revive) value += card.revive.hp;
   if (card.fuelable) value += 6;
   if (card.mp) value += card.mp * 0.5;
@@ -4598,7 +4656,7 @@ function easyAction(me) {
 function isSafeMistake(me, { kind, cards }) {
   if (kind !== "use" || cards[0].type !== "attack") return false;
   const attack = calcAttack(cards, me);
-  return !attack.lethal && attack.total * attack.hits * attack.double < me.hp;
+  return !attack.lethal && sumTotals(attack) * attack.double < me.hp;
 }
 
 // 4割は防御を忘れる。防御しても1枚だけ
@@ -4813,6 +4871,7 @@ const HARD = {
   suitHp: 22,       // HPがこれ以上のときだけ、提訴の準備をする（15減っても倒れないように）
   defense: 0.7,     // 弁護の、基礎防御力1・1ターンあたりの点数
   dopeHp: 18,       // HPがこれ以下なら、副作用がこわいので怪しい注射器を使わない
+  chase: 0.6,       // 投げナイフやドローンの、あとからの追撃1ダメージあたりの点数
   comeback: 5,      // ブーメランが戻ってきて、もう一度攻撃できる点数
   mine: 0.5,        // 素材を1つ掘る点数（素材の使い道ができたら、上げるとよい）
   destroy: 2,       // 相手の手札を1枚壊す点数
@@ -4849,6 +4908,12 @@ function atLeastHits(need, hits, rate) {
 
 // 攻撃の見込みを計算する。防具の枚数の確率はポアソン分布という式で近似する
 function forecastAttack(foe, foeHp, attack, hitRate) {
+  if (attack.second !== null) { // 強制連続攻撃は、1撃目と2撃目を別々に計算して合わせる
+    const [first, second] = hitTotals(attack).map((total) => forecastAttack(foe, foeHp, { ...attack, total, second: null, hits: 1 }, hitRate));
+    const open = Math.exp(-expectedGuards(foe, attack).count) * hitRate ** 2; // 2発とも当たって、防具もない確率
+    const all = hitTotals(attack).reduce((sum, total) => sum + Math.max(0, (total - baseDefense(foe, attack, false)) * (attack.double ?? 1) - allyShield(foe)), 0);
+    return { damage: first.damage + second.damage, hit: Math.max(first.hit, second.hit), kill: Math.max(first.kill, second.kill, all >= foeHp ? open : 0) };
+  }
   const { count: average, power } = expectedGuards(foe, attack);
   const result = { damage: 0, hit: 0, kill: 0 }; // 平均ダメージ、防具を超えて当たる確率、倒せる確率
   let probability = Math.exp(-average); // 防具が0枚の確率
@@ -4927,6 +4992,7 @@ function scoreAction(me, foe, cards) {
     const forecast = forecastAttack(foe, foeHp, attack, hitRate);
     kill = forecast.kill;
     if (card.comeback) score += HARD.comeback;
+    for (const { chase } of cards.filter((c) => c.chase)) score += chase.power * chase.times * HARD.chase;
   if (card.weather && !hasWeather()) score += HARD.weather * luckyRate(me, card.weather.chance);
     if (card.recoil) {
       hpChange = -card.recoil;
@@ -5504,6 +5570,7 @@ function renderStatus(side) {
     (state[side].charge > 0 ? `<span class="ailment charge">🔥攻撃力チャージ：＋${state[side].charge}</span>` : "") +
     state[side].meals.map(({ card, turns }) => `<span class="ailment meal">${cardLabel(card)} あと${turns}</span>`).join("") +
     (state[side].deliveries.length > 0 ? `<span class="ailment delivery">🦫 ビーバーが${state[side].deliveries.map((order) => order.name).join("と")}を配達中…（次のターンに到着！）</span>` : "") +
+    state[side].chasers.filter(({ left }) => left > 0).map(({ card, left }) => `<span class="ailment chase">${card.chase.icon} ${card.chase.label}（残り${left}回）</span>`).join("") +
     // ロケットとブーメランの予告は、ねらわれている人の欄に出す
     state[side === "player" ? "cpu" : "player"].rockets.map(({ left }) => `<span class="ailment rocket">🚀 ロケットあと${left}発（毎ターン1発）</span>`).join("") +
     [...state.player.boomerangs, ...state.cpu.boomerangs].filter(({ target }) => target === state[side]).map(({ card, turns }) =>
@@ -5612,8 +5679,10 @@ function previewUse(selected, target) {
     mine.hp += healAmount(player, mealHeal);
   } else if (main.type === "attack" || ["attack", "pierce"].includes(main.effect)) {
     const attack = calcAttack(selected, player);
-    const taken = defendWith(fighter, attack, []).taken; // 防具なしで受ける、1発ぶんのダメージ
-    aimed.hp -= finalDamage(attack, taken * attack.hits, fighter.hp);
+    const isRush = attack.second !== null;
+    // 防具なしで受ける、1発ぶんのダメージ（強制連続攻撃は、2発の合計）
+    const taken = hitTotals(attack).slice(0, isRush ? 2 : 1).reduce((sum, total) => sum + defendWith(fighter, { ...attack, total }, []).taken, 0);
+    aimed.hp -= finalDamage(attack, taken * (isRush ? 1 : attack.hits), fighter.hp);
     aimed.lethal = attack.lethal && taken > 0;
     mine.hp += target === "self" ? selfHeal(main, -mine.hp, player.hp) : healAmount(player, hitHeal(main, taken));
     if (main.recoil) mine.hp -= main.recoil;
@@ -5812,7 +5881,7 @@ function shortPower(card) {
   if (card.effect === "weather") return BUFFS[card.sky].name;
   if (card.counter === "nullify") return `無効${card.uses > 1 ? `×${card.uses}` : ""}`;
   if (card.type === "guard") return `守${card.power}${card.uses > 1 ? `×${card.uses}` : ""}`;
-  if (card.type === "plus") return `+${card.power}`;
+  if (card.type === "plus") return `+${card.power}${card.rush ? "連" : card.chase ? "追" : ""}`;
   if (card.type === "heal" || card.effect === "heal") return `回${card.power}`;
   if (card.type === "mp") return `MP${card.power}`;
   const counterText = { reflect: "反射", parry: "弾", half: "反撃" }[card.counter] ?? "";
@@ -5928,6 +5997,8 @@ function keyPoints(card) {
   if (RICE_SET.cards.includes(card.name)) points.push(`${RICE_SET.cards.find((name) => name !== card.name)}と一緒に使うとお茶漬け（HP＋${RICE_SET.power}）`);
   const goals = [...new Set(RECIPES.filter((recipe) => recipe.from === card.name || isPartner(recipe, card)).map(recipeGoal))]; // 同じものができるレシピは、1種類と数える
   if (goals.length > 0) points.push(goals.length > 1 ? `🔨${goals.length}種類の合成に使える` : `🔨合成で${goals[0]}`);
+  if (card.rush) points.push("単発の武器を2回連続攻撃に", `2撃目は${card.power}ダメージ`);
+  if (card.chase) points.push(card.chase.times > 1 ? `1・3・5ターン後に${card.chase.power}ダメージの追撃` : `1ターン後に${card.chase.power}ダメージの追撃`);
   if (card.type === "plus") points.push("武器に重ねて使う", `1枚だけでも${card.power}ダメージ`, `攻撃が${elementLabel(card.element)}属性になる`, ...(card.element === "dark" ? ["即死にはならない"] : []));
   if (card.canStack) points.push(`武器に重ねると＋${card.power}`);
   if (card.delay) points.push(`${card.delay}ターン後に回復`);
@@ -6002,9 +6073,10 @@ function forecastAction(cards) {
   const cost = sumMpCost(cards);
   const list = [];
   if (main.type === "attack" || ["attack", "pierce"].includes(main.effect)) {
-    const { total, hits, element, lethal: isLethal, double } = calcAttack(cards, state.player);
+    const attack = calcAttack(cards, state.player);
+    const { total, hits, element, lethal: isLethal, double } = attack;
     const lethal = isLethal ? " 💀即死" : "";
-    list.push(["attack", main.perWeapon ? "予想ダメージ" : "与えるダメージ", (hits > 1 ? `${total}×${hits} ＝ ${total * hits}` : total) + lethal]);
+    list.push(["attack", main.perWeapon ? "予想ダメージ" : "与えるダメージ", (hits > 1 ? `${totalText(attack)} ＝ ${sumTotals(attack)}` : total) + lethal]);
     const base = baseDefense(state.cpu, calcAttack(cards), false);
     if (base > 0) list.push(["hp", "相手の🛡️防御", `−${base}`]);
     if (double > 1) list.push(["heal", `${BUFFS.grace.icon}加護`, `${double}倍`]);
@@ -6033,6 +6105,7 @@ function forecastAction(cards) {
   } else if (main.type === "dud") {
     list.push(["attack", `${luckyText(state.player, main.useRate)}で与えるダメージ`, main.power]);
   }
+  for (const { chase } of cards.filter((card) => card.chase)) list.push(["attack", `${chase.icon}1ターン後から追撃`, chase.times > 1 ? `${chase.power}×${chase.times}` : chase.power]);
   if (mealHealOf(state.player, main)) list.push(["heal", "🍜自分に使うとHP", `+${healAmount(state.player, main.mealHeal)}`]);
   if (main.luckyMiss) list.push(["heal", "👈自分に使って外れると", `${BUFFS.lucky.icon}${BUFFS.lucky.name}`]);
   if (main.weather && !hasWeather()) list.push(["heal", "👟表なら快晴を予約", luckyText(state.player, main.weather.chance)]);
@@ -6419,6 +6492,8 @@ function bookStats(card) {
   if (card.type === "summon") stats.push(["仲間のHP", ALLIES[card.ally].hp], ["技を使う間かく", `${ALLIES[card.ally].every}ターンごと`], ...(ALLIES[card.ally].armor ? [["固有の防御力", ALLIES[card.ally].armor]] : []));
   if (card.type === "order") for (const [name, gold] of Object.entries(DELIVERY.menu)) stats.push([name, `${materialLabel("gold")}${gold}`]);
   if (card.weight === 0) stats.push(["入手", card.source ?? (card.name in DELIVERY.menu ? "ビーバーイーツの配達だけ" : "合成だけ")]);
+  if (card.rush) stats.push(["強制連続攻撃", `2撃目${card.power}`]);
+  if (card.chase) stats.push(["時間差の追撃", `${card.chase.power}ダメージ×${card.chase.times}回`]);
   if (card.hits) stats.push(["攻撃回数", `${card.hits}回`]);
   if (card.guard) stats.push(["防御力", card.guard]);
   if (card.sureHit) stats.push(["命中率", "必中"]);
@@ -6474,6 +6549,8 @@ function bookEffect(card) {
     texts.push(`【防御のとき】防具としても使える。${guardTargets(card).map(elementLabel).join("と")}の攻撃のダメージを${card.guard}減らす。${card.element === "none" ? `魔法は、${elementLabel("dark")}属性だけ防げる。` : "魔法にも使える。"}ほかの防具と重ねられる。`);
   }
   if (card.type === "plus") texts.push(`武器（物理攻撃）に重ねると、攻撃力が${card.power}上がり、攻撃全体が${elementLabel(card.element)}属性に変わる（＋カードを何枚も重ねたときは、最後に重ねたカードの属性になる）。何枚でも重ねられる。武器がなくても、このカード1枚だけで${card.power}ダメージの物理攻撃ができる。奇跡（魔法）だけの攻撃には重ねられない。`);
+  if (card.rush) texts.push(`<br><b>【強制連続攻撃】</b>単発の武器に重ねると、2回連続攻撃に変わる。1撃目は「武器の攻撃力＋重ねた＋カード全部」、2撃目は「${cardLabel(card)}の${card.power}」だけのダメージになる（例：攻撃力3の武器なら、1撃目${3 + card.power}・2撃目${card.power}）。相手は1発ごとに防御する。強化やチャージの分は、1撃目にだけ足される。もともと連続攻撃の武器や大爆発では、回数は増えない。${CARDS.filter((c) => c.rush).map(cardLabel).join("と")}を両方重ねても2回で、2撃目はその合計になる。このカード1枚だけで使うと、1回の攻撃になる。`);
+  if (card.chase) texts.push(`<br><b>【時間差の追撃】</b>攻撃したあと、${card.chase.times > 1 ? `1ターンずつ間をあけて、合計${card.chase.times}回（${Array.from({ length: card.chase.times }, (_, i) => 1 + i * card.chase.every).join("・")}ターン後の自分のターンの最初）` : "1ターン後の自分のターンの最初"}に、同じ人へ${card.chase.power}ダメージ（${elementLabel("none")}属性・物理）の追撃をする。攻撃が外れても防がれても、追撃は飛んでいく。追撃も防御できる。強化やチャージの分は足されない。`);
   if (card.type === "guard" && !card.counter) {
     texts.push(`${guardTargets(card).map(elementLabel).join("と")}の攻撃を受けたとき、ダメージを${card.power}減らす。${card.element === "none" ? `物理攻撃に使える。魔法は、${elementLabel("dark")}属性だけ防げる。`
       : ["light", "dark"].includes(card.element) ? "魔法なら、どの属性でも防げる。" : "物理にも魔法にも使える。"}何枚でも重ねられる。`);
@@ -6768,6 +6845,8 @@ function renderRules() {
       "武器に＋カードを重ねると、攻撃全体が「最後に重ねた＋カード」の属性に変わる",
       `例：${elementLabel("none")}の武器に${elementLabel("fire")}の＋カードを重ねると、${elementLabel("fire")}属性の攻撃になる`,
       `例：${elementLabel("fire")}の武器に${elementLabel("none")}の＋カード（短剣など）を重ねると、${elementLabel("none")}属性の攻撃になり、防がれやすくなる`,
+      `<b>強制連続攻撃</b>（${CARDS.filter((card) => card.rush).map(cardLabel).join("・")}）：単発の武器に重ねると、2回連続攻撃になる。1撃目は全部の合計、2撃目はそのカードの攻撃力だけ。相手は1発ごとに防御する`,
+      `<b>時間差の追撃</b>（${CARDS.filter((card) => card.chase).map(cardLabel).join("・")}）：攻撃したあと、自分のターンの最初に、あとから追撃が飛んでいく。追撃も防御できる`,
       "＋カードは、武器がなくても1枚だけで攻撃できる。＋カードどうしだけを重ねることはできない",
       "カードを選ぶと、いっしょに使えないカードは暗くなって選べなくなる。選んだカードをもう一度押すと、元に戻る",
       "カードを押した順に重なる。順番を変えたいときは、もう一度押して外し、選びなおす",
@@ -7290,6 +7369,11 @@ const LAB_PRESETS = [
     name: "🐾 仲間バトル実験", text: "全部で8体の仲間、だれを相棒にする？",
     player: { mp: 20, hand: ["ミニサメ", "デカコウモリ", "プチライオン", "普通なロボット", "普通の天使", "動く大樹", "火炎の騎士", "闇の悪魔", "雨乞い", "木の棒", "鉄の鎧", "浴衣"] },
     cpu: { hand: ["デカコウモリ", "木の棒", "小石投げ", "鉄の鎧", "浴衣"] },
+  },
+  {
+    name: "🥊 連撃＆追撃実験", text: "＋カードを重ねて、2連撃とドローンを試そう",
+    player: { hand: ["木の棒", "小石投げ", "さびたナイフ", "左ジャブ", "両手剣", "追撃剣", "長いムチ", "投げナイフ", "ドローン"] },
+    cpu: { hand: ["身代わり人形", "浴衣", "鉄の鎧", "木の棒"] },
   },
   {
     name: "💠 魔力＆MP実験", text: "MPをためて、ブラックホールを撃て",
