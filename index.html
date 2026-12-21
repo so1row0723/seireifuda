@@ -1815,11 +1815,11 @@ const CARDS = [
   { type: "miracle", name: "スパーク",     effect: "attack", element: "none", power: 3, mpCost: 3, canStack: true, rarity: 3, weight: 0.65 },
   { type: "miracle", name: "プチファイア",     effect: "attack", element: "fire",  power: 2, mpCost: 3, canStack: true, rarity: 3, weight: 0.65, spark: true },
   { type: "miracle", name: "ウォータードロップ", effect: "attack", element: "water", power: 2, mpCost: 3, canStack: true, rarity: 3, weight: 0.65 },
-  { type: "miracle", name: "プチメテオ",   effect: "attack", element: "none", power: 8, mpCost: 7, rarity: 3, weight: 0.65 },
+  { type: "miracle", name: "プチメテオ",   effect: "attack", element: "none", power: 8, mpCost: 5, rarity: 3, weight: 0.65 },
   { type: "miracle", name: "眩しい光",     effect: "attack", element: "light", power: 5, mpCost: 5, healOnHit: 3, rarity: 3, weight: 0.65, inflict: { status: "flash", chance: 1, needsDamage: true } },
   { type: "miracle", name: "フラッシュ",   effect: "attack", element: "light", power: 3, mpCost: 4, rarity: 3, weight: 0.65, inflict: { status: "flash", chance: 0.3, needsDamage: true } },
   { type: "miracle", name: "吸収",         effect: "attack", element: "light", power: 10, mpCost: 6, drain: true, rarity: 4 },
-  { type: "miracle", name: "睨む",         effect: "attack", element: "dark",  power: 5, mpCost: 20, rarity: 3, weight: 0.4 },
+  { type: "miracle", name: "睨む",         effect: "attack", element: "dark",  power: 5, mpCost: 16, rarity: 3, weight: 0.4 },
   { type: "miracle", name: "ダブルオーラ", effect: "aura", element: "none", aura: "aura", mpCost: 10, rarity: 4, weight: 0.6, sound: "buff" },
   { type: "miracle", name: "ブラックホール", effect: "attack", element: "dark", power: 12, mpCost: 20, rarity: 4, onlyGuard: ["fire", "water", "wood", "light", "dark", "all"], sound: "blackhole" }, // 無属性の防具を貫通する
   { type: "miracle", name: "稲妻",         effect: "pierce",      power: 15, mpCost: 10, rarity: 3, weight: 0.65 },
@@ -1828,14 +1828,14 @@ const CARDS = [
   { type: "miracle", name: "砂時計",       effect: "hourglass", element: "none", turns: 10, zeroHeal: 5, mpCost: 12, rarity: 4 },
   { type: "miracle", name: "裁判",         effect: "trial", element: "none", perWeapon: 2, selfBuff: "lawyer", mpCost: 5, rarity: 4, weight: 0, once: true }, // 合成だけで作れる
   // --- 状態異常を与える奇跡 ---
-  { type: "miracle", name: "風邪",           effect: "attack", element: "none", power: 2, mpCost: 6, rarity: 3, weight: 0.65, inflict: { status: "cold",   chance: 0.7, needsDamage: false } },
+  { type: "miracle", name: "風邪",           effect: "attack", element: "none", power: 2, mpCost: 5, rarity: 3, weight: 0.65, inflict: { status: "cold",   chance: 0.7, needsDamage: false } },
   { type: "miracle", name: "ポイズンミスト", effect: "pierce",                  power: 1, mpCost: 5, rarity: 3, weight: 0.65,         inflict: { status: "poison", chance: 1,   needsDamage: false } },
-  { type: "miracle", name: "暗闇",           effect: "attack", element: "none", power: 3, mpCost: 6, rarity: 3, weight: 0.65, inflict: { status: "dark",   chance: 1,   needsDamage: true } },
-  { type: "miracle", name: "濃霧",           effect: "attack", element: "none", power: 3, mpCost: 6, rarity: 3, weight: 0.65, inflict: { status: "fog",    chance: 1,   needsDamage: true } },
+  { type: "miracle", name: "暗闇",           effect: "attack", element: "none", power: 3, mpCost: 5, rarity: 3, weight: 0.65, inflict: { status: "dark",   chance: 1,   needsDamage: true } },
+  { type: "miracle", name: "濃霧",           effect: "attack", element: "none", power: 3, mpCost: 5, rarity: 3, weight: 0.65, inflict: { status: "fog",    chance: 1,   needsDamage: true } },
   // --- 素材を増やす奇跡 ---
   { type: "miracle", name: "熱風",           effect: "status", element: "fire", power: 0, mpCost: 4, rarity: 3, weight: 0.65, inflict: { status: "heat", chance: 1, needsDamage: false, worsen: 0.2 } },
-  { type: "miracle", name: "目を瞑る",       effect: "closeEyes", element: "none", power: 0, mpCost: 4, rarity: 2, weight: 0.6 },
-  { type: "miracle", name: "雨乞い",         effect: "weather", element: "water", power: 0, sky: "rain", mpCost: 4, rarity: 2, weight: 0.8 },
+  { type: "tool", name: "目を瞑る",       effect: "closeEyes", element: "none", power: 0, rarity: 2, weight: 0.6 }, // 雑貨（道具）。MPはいらないが、使うとなくなる
+  { type: "tool", name: "雨乞い",         effect: "weather", element: "water", power: 0, sky: "rain", rarity: 2, weight: 0.8 }, // 雑貨（道具）。MPはいらないが、使うとなくなる
   { type: "miracle", name: "採掘",           effect: "mine", element: "none", power: 1, mpCost: 3, rarity: 2, weight: 0.8 },
   // --- おまけ（図鑑の一番最後に載せたいので、ここに書く） ---
   { type: "guard", name: "浴衣", element: "none", power: 1, rarity: 1, weight: 0.5, flavor: "夏祭りとかできるやつ、防御には全く使えない、中古" },
@@ -1843,7 +1843,7 @@ const CARDS = [
 
 // 1枚引いたときに、そのカードが出る確率（0〜1）を計算して、drawRate に入れておく
 // 同じレア度の中での出やすさ。武器は weaponBoost 倍、防具は guardBoost × guardRarityBoost 倍、雑貨は miscBoost 倍にする
-const MISC_TYPES = ["cure", "mp", "buff", "gamble", "craft", "smith", "order", "deck", "dud", "revive"]; // 雑貨の種類
+const MISC_TYPES = ["cure", "mp", "buff", "tool", "gamble", "craft", "smith", "order", "deck", "dud", "revive"]; // 雑貨の種類
 const typeBoost = { attack: CONFIG.weaponBoost, guard: CONFIG.guardBoost, ...Object.fromEntries(MISC_TYPES.map((type) => [type, CONFIG.miscBoost])) };
 const startBoost = { attack: CONFIG.startWeaponBoost, guard: CONFIG.startGuardBoost, craft: CONFIG.startCraftBoost }; // 最初に配るときだけ、さらに掛ける
 const cardWeight = (card) => (card.weight ?? 1) * (typeBoost[card.type] ?? 1) * (card.type === "guard" ? CONFIG.guardRarityBoost[card.rarity] : 1);
@@ -2280,6 +2280,7 @@ function canUseAsMain(fighter, card) {
   if (card.effect === "closeEyes" && (!("flash" in fighter.status) || "shut" in fighter.buffs)) return false; // 閃光のときだけ。もう瞑っていたら使えない
   if (card.aura && card.aura in fighter.buffs) return false; // ダブルオーラは、攻撃して消えるまで重ねられない
   if (card.type === "miracle") return fighter.mp >= card.mpCost;
+  if (card.type === "tool") return true; // 目を瞑る・雨乞い（使える場面は、上で調べてある）
   if (BUFFS[card.buff]?.suit) return canBuff(fighter, card); // 提訴は自分だけ。準備中は、もう1つ始められない
   if (card.type === "buff") return canBuff(fighter, card) || (!fighter.isCpu && canBuff(state.cpu, card));
   if (card.type === "cure") { // 治す人がいないときは使えない。CPUは自分のためだけに使う
@@ -2398,7 +2399,7 @@ function drawTrump(canJoker = true) {
   return { ...findCard("トランプ"), name: `${suit}${number}のトランプ`, power: number, rarity: number >= 11 ? 3 : number >= 6 ? 2 : 1, art: `トランプ${suit}${number}`, uid: nextUid++ };
 }
 // 手札を並べる順番。左に書いた種類ほど前に来る（武器 → ＋カード → 防具 → 魔法 → 特殊 → 回復）
-const HAND_ORDER = ["attack", "plus", "guard", "miracle", "summon", "dud", "revive", "craft", "smith", "order", "deck", "gamble", "buff", "heal", "cure", "mp"];
+const HAND_ORDER = ["attack", "plus", "guard", "miracle", "summon", "dud", "revive", "craft", "smith", "order", "deck", "gamble", "buff", "tool", "heal", "cure", "mp"];
 
 // 手札を種類ごとに並べかえる。同じ種類の中では、数字の大きい順 → 属性順（無・火・水・木・全）
 function sortHand(hand) {
@@ -4242,7 +4243,7 @@ async function performAction(me, foe, action) {
       noteCrowd("dud", me);
       showPopup(target, "不発…", "miss");
     }
-  } else if (card.type === "miracle") {
+  } else if (card.type === "miracle" || card.type === "tool") { // 道具（目を瞑る・雨乞い）も、奇跡と同じ流れで効果を出す
     await performMiracle(me, foe, card, target, action.material);
   }
   // 裁判や、ガベル＋証拠を使ったら、自分に弁護がつく
@@ -4384,8 +4385,10 @@ function gambleText(effect, isSelf) {
 
 // target は使う相手（me か foe）。大噴火だけは、target に関係なく全員に効く。material は、採掘で選んだ素材
 async function performMiracle(me, foe, card, target, material) {
-  me.mp -= card.mpCost;
-  addLog(`✨ ${me.name}は奇跡を起こした！（MP −${card.mpCost}）`, "miracle");
+  if (card.type === "miracle") {
+    me.mp -= card.mpCost;
+    addLog(`✨ ${me.name}は奇跡を起こした！（MP −${card.mpCost}）`, "miracle");
+  }
   if (card.perWeapon) {
     addLog(`⚖️ 開廷！ ${foe.name}の手札の物理武器は${card.weapons}枚！`, "miracle");
     if (card.weapons === 0) addLog(`${foe.name}は無罪…。ダメージはない`);
@@ -5136,7 +5139,7 @@ function normalAction(me, foe) {
   const foeHp = hasStatusEffect(me, "hidesFoeHp") ? Infinity : (foe.hp + allyShield(foe)) / grace; // 飛び回る仲間が引き受ける分も入れる
   const use = (...cards) => ({ kind: "use", cards: addCombo(me, cards.flatMap((c) => c.parts ?? c)) });
   const ofType = (type) => me.hand.filter((c) => c.type === type);
-  const usableMiracles = ofType("miracle").filter((c) => canUseAsMain(me, c)).map((c) => settleCard(me, c))
+  const usableMiracles = [...ofType("miracle"), ...ofType("tool")].filter((c) => canUseAsMain(me, c)).map((c) => settleCard(me, c))
     .filter((c) => !c.exact || c.power >= Math.min(c.perWeapon ? CPU.trialMin : CPU.hourglassMin, foeHp));
   // 状態異常の奇跡はダメージ目的では選ばず、curse として別に考える
   const miracle = (effect) => strongest(usableMiracles.filter((c) => c.effect === effect && !c.inflict));
@@ -6346,7 +6349,7 @@ function bonusTexts({ damage, hp, mp }) {
 function bandText(card) {
   if (card.type === "summon") return `🐾 召喚・${elementLabel(card.element)}`;
   if (card.type === "cure") return "💗 治療";
-  if (["buff", "gamble", "craft", "smith", "order", "deck"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
+  if (["buff", "tool", "gamble", "craft", "smith", "order", "deck"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
   if (card.pickElement) return "🃏 属性を選べる・攻防";
   if (card.type === "dud") return "⭐ 特殊";
   if (card.type === "revive") return "🌅 復活";
@@ -6399,7 +6402,7 @@ const cardColorClass = (card) => `${colorName(card)} r${card.rarity}`;
 
 function colorName(card) {
   if (card.pickElement) return "all"; // ジョーカーは虹色
-  if (["attack", "plus", "buff", "gamble", "craft", "smith", "order", "deck", "summon"].includes(card.type)) return card.element;
+  if (["attack", "plus", "buff", "tool", "gamble", "craft", "smith", "order", "deck", "summon"].includes(card.type)) return card.element;
   if (card.type === "miracle" || isGuardMagic(card)) return "miracle"; // 防御奇跡も、奇跡と同じ見た目
   if (card.type === "guard") return `guard ${card.element || "special"}`;
   if (card.type === "dud") return "special";
@@ -7042,7 +7045,7 @@ const BOOK_TABS = [
   { name: "すべて",     types: null },
   { name: "武器",       types: ["attack", "plus"] },
   { name: "防具",       types: ["guard"], also: (card) => card.guard || card.counter }, // 防御に使える武器も載せる
-  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "smith", "order", "deck", "gamble", "buff"] },
+  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "smith", "order", "deck", "gamble", "buff", "tool"] },
   { name: "仲間",       types: ["summon"] },
   { name: "奇跡",       types: ["miracle"], also: isGuardMagic },
   { name: "🔨 合成レシピ一覧", types: [], isRecipes: true }, // カードではなく、レシピを並べる
@@ -7050,7 +7053,7 @@ const BOOK_TABS = [
 const TYPE_NAMES = {
   attack: "武器", plus: "武器（＋カード）", guard: "防具",
   heal: "回復", cure: "雑貨（治療）", mp: "雑貨（MP回復）",
-  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", order: "雑貨（出前）", deck: "雑貨（トランプ）", smith: "雑貨（鍛冶屋）", summon: "召喚（仲間）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
+  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", order: "雑貨（出前）", deck: "雑貨（トランプ）", smith: "雑貨（鍛冶屋）", tool: "雑貨（道具）", summon: "召喚（仲間）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
 };
 const elementLabel = (element) => ELEMENTS[element].icon + ELEMENTS[element].name;
 
@@ -7236,6 +7239,7 @@ function bookEffect(card) {
   if (card.type === "order") texts.push(deliveryText(), partyText());
   if (card.type === "deck") texts.push(deckText());
   if (card.type === "smith") texts.push(smithText());
+  if (card.type === "tool") texts.push("MPはいらない。1回使うとなくなる。"); // 目を瞑る・雨乞い
   if (card.name === "トランプ") texts.push(`<br><b>【トランプ】</b>トランプ山札から引いたときに、マーク（${TRUMP.suits.join("")}）と数字（1〜13）が決まる。数字がそのまま攻撃力になる物理武器（例：♠7のトランプなら攻撃7）。11〜13は大当たり。＋カードも重ねられる。`);
   if (card.pickElement) texts.push(`<br><b>【属性を選ぶ】</b>攻撃するたびに、${TRUMP.elements.map(elementLabel).join("・")}の6つから、好きな属性を選べる（＋カードを重ねても、選んだ属性のまま）。<br><b>【攻防一体】</b>防具としても出せる。どんな属性の攻撃でも、物理でも魔法でも、ダメージを${card.guard}減らす（防具を貫通する攻撃だけは防げない）。防御に使うとなくなる。<br><b>【復活を打ち破る】</b>この攻撃で相手のHPを0にしたときは、相手が${CARDS.filter((c) => c.type === "revive").map(cardLabel).join("や")}などの復活のカードを持っていても、復活できずに倒れる。`);
   if (card.hone) texts.push(`<br><b>【武器の手入れ】</b>この傘で攻撃すると、自分の手札に残っているほかの武器（物理攻撃カード）から1枚をランダムに選び、その攻撃力をずっと＋${card.hone}する（カードには「攻7(+1)」のように、強化した分も出る）。外れても、防がれても強化する。手札にほかの武器がなければ、何も起きない。合成で進化させると、強化はなくなる。<br><b>【雨の日】</b>水属性なので、${BUFFS.rain.icon}${BUFFS.rain.name}の間は攻撃力が＋${BUFFS.rain.elements.water}される。さらに${BUFFS.rain.name}の間は、このカードが${card.rainDraw}倍引きやすくなる。`);
