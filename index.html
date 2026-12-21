@@ -586,6 +586,21 @@
   #craftDialog footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); font-weight: bold; }
   #craftButton { flex: none; padding: 9px 16px; border: 0; border-radius: 8px; background: var(--gold); color: #2b2000; font: inherit; font-weight: bold; cursor: pointer; }
   #craftButton:disabled { opacity: .4; cursor: default; }
+  /* 👾 ドット鍛冶屋の画面 */
+  #smithDialog { width: min(620px, calc(100vw - 20px)); }
+  #smithStock { padding: 8px 14px; font-weight: bold; background: #10131d; line-height: 1.5; }
+  #smithTabs { display: flex; gap: 6px; padding: 8px 14px 0; }
+  #smithTabs button { flex: 1; min-height: 40px; border: 2px solid var(--line); border-radius: 8px 8px 0 0; background: #343c54; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+  #smithTabs button[aria-selected="true"] { border-color: var(--gold); background: #5a4a1c; }
+  #smithBody { display: grid; gap: 5px; align-content: start; }
+  #smithBody p { margin: 0 0 4px; font-size: 13px; color: var(--sub); }
+  #smithBody button { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 8px; background: #343c54; color: #fff; font: inherit; text-align: left; line-height: 1.4; cursor: pointer; }
+  #smithBody button:disabled { opacity: .45; cursor: default; }
+  #smithBody button .art { flex: none; width: 44px; height: 44px; border-radius: 6px; }
+  #smithBody small { color: #dfe5f5; }
+  #smithDialog footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); font-weight: bold; }
+  #smithInfo { min-width: 0; font-size: 14px; }
+  #smithClose { flex: none; padding: 9px 16px; border: 0; border-radius: 8px; background: var(--gold); color: #2b2000; font: inherit; font-weight: bold; cursor: pointer; }
   dialog[open] { display: flex; flex-direction: column; }
   dialog::backdrop { background: #080a12cc; }
   dialog header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
@@ -1123,6 +1138,22 @@
   </div>
   <div id="labList" class="dialog-body" tabindex="-1"></div>
 </dialog>
+<dialog id="smithDialog" aria-labelledby="smithHeading">
+  <header>
+    <h2 id="smithHeading">👾 ドット鍛冶屋</h2>
+    <button type="button" data-close aria-label="鍛冶屋を閉じる">✕</button>
+  </header>
+  <div id="smithStock"></div>
+  <div id="smithTabs" role="tablist">
+    <button type="button" role="tab" data-tab="forge">① 装備を鍛える</button>
+    <button type="button" role="tab" data-tab="craft">② 合成・進化</button>
+  </div>
+  <div id="smithBody" class="dialog-body" tabindex="-1"></div>
+  <footer>
+    <div id="smithInfo" aria-live="polite"></div>
+    <button type="button" id="smithClose">鍛冶屋を閉じる</button>
+  </footer>
+</dialog>
 <dialog id="craftDialog" aria-labelledby="craftHeading">
   <header>
     <h2 id="craftHeading">🔨 合成・進化</h2>
@@ -1182,7 +1213,7 @@ const CONFIG = {
   healDecay: 0.85,          // 回復系を1回使うたびに、その人の回復系の出やすさを何倍にするか（1で変わらない）
   startGuardBoost: 1.14,    // 最初に配るときだけ、防具の出やすさをさらに変える（1で変えない。guardBoost と掛け算になる）
   startCraftBoost: 1.5,     // 最初に配るときだけ、合成・進化の出やすさをさらに変える（1で変えない）
-  guardBoost: 1.53,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
+  guardBoost: 1.55,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
   guardRarityBoost: { 1: 1.03, 2: 1.06, 3: 1.19, 4: 1.25 }, // 防具だけ、レア度ごとにさらに掛ける倍率（出にくいものほど多めに上げる）
   miscBoost: 1.12,          // 雑貨の出やすさの倍率
   pinchHp: 10,              // HPがこれ以下になると、観客が「ピンチ」のセリフを言う
@@ -1273,7 +1304,10 @@ const STATUSES = {
    blind    … つけた人は、この数のターンの間、暗闇になる
    heals    … 自分のターンの最初に残りを数え、0になったら、この状態異常が治る
    becomes  … 天候の予約。自分のターンの最初に残りを数え、0になったら、この名前の持続効果に変わる
-   side     … 副作用。after ターン過ぎてから終わるまで、ターン終了時に damage ダメージ＋HPが回復しない */
+    side     … 副作用。after ターン過ぎてから終わるまで、ターン終了時に damage ダメージ＋HPが回復しない
+   tears    … 1以上のダメージを受けると終わる（tearText は、そのときのメッセージ）
+   cheer    … 応援団。every ターンごとの自分のターンの最初に、HPを hp、MPを mp 回復する
+   flashTurns … 閃光になっても、このターン数で治る   lightCut … 光属性の攻撃のダメージを、毎回この数だけ減らす */
 const BUFFS = {
   vaccine: { name: "免疫", icon: "💉", turns: 8, blocks: ["cold", "fever", "poison"], reaction: { after: 4, chance: 0.2, damage: 2 } },
   dope:    { name: "強化", icon: "🧪", turns: 10, attack: 2, defense: 4, side: { after: 6, damage: 3 } },
@@ -1292,7 +1326,9 @@ const BUFFS = {
   field:   { name: "MPフィールド", icon: "💠", turns: 3, mpRegen: 4 }, // マジックフィールド。自分のターンの最初に、MPが mpRegen 回復する
   cloak:   { name: "マジックマント", icon: "🧥", turns: null, mpRegen: 2, tears: true }, // tears … 1以上のダメージを受けるまで続く
   proof:   { name: "弁護", icon: "⚖️", turns: 2, defense: 1 }, // 証拠を1枚だけで使ったとき
-  lawyer:  { name: "弁護", icon: "⚖️", turns: 3, defense: 3 }, // ガベル＋証拠や、裁判を使ったとき（proof と両方効いていれば、足し算で＋4）
+  lawyer:  { name: "弁護", icon: "⚖️", turns: 3, defense: 3 },
+  cheer:   { name: "応援団応援中", icon: "📣", turns: null, defense: 1, tears: true, cheer: { every: 2, hp: 2, mp: 1 }, tearText: "応援団が驚いて逃げてしまった！" }, // ドット応援団。every ターンごとに応援。1以上のダメージで解散
+  shades:  { name: "サングラス", icon: "🕶️", turns: 10, flashTurns: 1, lightCut: 1 }, // 閃光は flashTurns ターンで治り、光の攻撃のダメージが lightCut 減る // ガベル＋証拠や、裁判を使ったとき（proof と両方効いていれば、足し算で＋4）
 };
 
 // 素材ストック。カードではなく、数だけを fighter.materials に入れておく（クラフトと進化で使う予定）
@@ -1487,6 +1523,8 @@ const DELIVERY = {
   party: { card: "クラッカー", name: "不思議な白米", discount: 1, sky: "sunny" },
   comments: ["値上げしてごめんねぇ。丸太が高くって…", "最近、ダムの家賃が上がっちゃってさぁ…", "物価高だよねぇ。ぼくの前歯もすり減ってるよ…"], // 値上がりしたあとの注文で、ビーバーが言うこと
 };
+// 👾 ドット鍛冶屋。cost … 1回に使う鉄 rate … 鍛える成功率 rainRate … 大雨のときの成功率（合成・進化は必ず成功）
+const SMITH = { cost: 1, rate: 0.75, rainRate: 0.5 };
 // 🃏 トランプ山札。suits … マーク jokerRate … ジョーカーが出る確率 perTurn … 1ターンに引ける回数
 const TRUMP = { suits: ["♠", "♥", "♦", "♣"], jokerRate: 0.08, perTurn: 2, elements: ["none", "fire", "water", "wood", "light", "dark"] }; // elements … ジョーカーで選べる属性
 // 🍵 一緒に食べると、別の料理になる2枚。power は回復するHP
@@ -1712,6 +1750,9 @@ const CARDS = [
   { type: "revive", name: "エリクサーの指輪", rarity: 4, revive: { hp: 15, mp: 15 } },
   { type: "buff", name: "予防ワクチン",     element: "none", rarity: 2, buff: "vaccine" },
   { type: "buff", name: "アイマスク",       element: "none", rarity: 2, weight: 0.8, buff: "mask" },
+  { type: "buff", name: "ドット応援団",     element: "none", rarity: 3, buff: "cheer", flavor: "フレー！ フレー！（8ビット）" },
+  { type: "buff", name: "サングラス",       element: "none", rarity: 2, buff: "shades", flavor: "まぶしい日も、クールに" },
+  { type: "smith", name: "ドット鍛冶屋",    element: "none", rarity: 3, flavor: "カンカン！ 腕は8ビット、技は本物" },
   { type: "buff", name: "怪しい注射器",     element: "none", rarity: 4, weight: 0.8, buff: "dope" },
   { type: "buff", name: "証拠",             element: "none", rarity: 2, weight: 3, buff: "proof", comboOf: "ガベル", comboPower: 2, comboBuff: "lawyer" },
   { type: "buff", name: "証拠2",            element: "none", rarity: 3, buff: "suit", comboOf: "ガベル", comboPower: 2, comboBuff: "proof", flavor: "決定的な証拠" },
@@ -1780,7 +1821,7 @@ const CARDS = [
   { type: "miracle", name: "吸収",         effect: "attack", element: "light", power: 10, mpCost: 6, drain: true, rarity: 4 },
   { type: "miracle", name: "睨む",         effect: "attack", element: "dark",  power: 5, mpCost: 20, rarity: 3, weight: 0.4 },
   { type: "miracle", name: "ダブルオーラ", effect: "aura", element: "none", aura: "aura", mpCost: 10, rarity: 4, weight: 0.6, sound: "buff" },
-  { type: "miracle", name: "ブラックホール", effect: "attack", element: "dark", power: 12, mpCost: 20, rarity: 4, noKill: true, onlyGuard: ["fire", "water", "wood", "light", "dark", "all"], sound: "blackhole" }, // 無属性の防具を貫通する
+  { type: "miracle", name: "ブラックホール", effect: "attack", element: "dark", power: 12, mpCost: 20, rarity: 4, onlyGuard: ["fire", "water", "wood", "light", "dark", "all"], sound: "blackhole" }, // 無属性の防具を貫通する
   { type: "miracle", name: "稲妻",         effect: "pierce",      power: 15, mpCost: 10, rarity: 3, weight: 0.65 },
   { type: "miracle", name: "回復魔法",     effect: "heal",        power: 15, mpCost: 12, rarity: 3, weight: 0.65 },
   { type: "miracle", name: "大噴火",       effect: "catastrophe", element: "none", power: 15, mpCost: 14, rarity: 4, spark: true },
@@ -1802,7 +1843,7 @@ const CARDS = [
 
 // 1枚引いたときに、そのカードが出る確率（0〜1）を計算して、drawRate に入れておく
 // 同じレア度の中での出やすさ。武器は weaponBoost 倍、防具は guardBoost × guardRarityBoost 倍、雑貨は miscBoost 倍にする
-const MISC_TYPES = ["cure", "mp", "buff", "gamble", "craft", "order", "deck", "dud", "revive"]; // 雑貨の種類
+const MISC_TYPES = ["cure", "mp", "buff", "gamble", "craft", "smith", "order", "deck", "dud", "revive"]; // 雑貨の種類
 const typeBoost = { attack: CONFIG.weaponBoost, guard: CONFIG.guardBoost, ...Object.fromEntries(MISC_TYPES.map((type) => [type, CONFIG.miscBoost])) };
 const startBoost = { attack: CONFIG.startWeaponBoost, guard: CONFIG.startGuardBoost, craft: CONFIG.startCraftBoost }; // 最初に配るときだけ、さらに掛ける
 const cardWeight = (card) => (card.weight ?? 1) * (typeBoost[card.type] ?? 1) * (card.type === "guard" ? CONFIG.guardRarityBoost[card.rarity] : 1);
@@ -2088,6 +2129,9 @@ function defendWith(fighter, attack, cards, parried = false) {
   const { double = 1 } = attack; // 天使の加護なら、防いだ残りのダメージが2倍になる
   const isReturned = cards.some((card) => ["reflect", "half"].includes(card.counter)); // 跳ね返すときは、2倍になった攻撃がそのまま返る
   const result = calcDefense(attack.total * (isReturned ? double : 1), cards, parried, totalGuard(fighter, attack, cards) - sumGuard(cards));
+  const cut = attack.element === "light" && !isReturned ? Math.min(result.taken, sumBuff(fighter, "lightCut")) : 0; // 🕶️ サングラスで、光のダメージを減らす
+  result.taken -= cut;
+  result.shaded = cut;
   if (!isReturned) result.taken *= double;
   const shielded = Math.min(allyShield(fighter), result.taken);
   return { ...result, taken: result.taken - shielded, shielded };
@@ -2180,6 +2224,10 @@ function craftResult({ card, partner, recipe, stone, element }) {
   if (stone) return { ...card, element: stone.element, dyed: true };
   if (recipe.explode) return null;
   const result = { ...recipeCard({ ...recipe, element: element ?? recipe.element }), uid: nextUid++ };
+  if (card.honed && canForge(result)) { // 鍛えた分は、進化しても引きつぐ
+    result.power += card.honed;
+    result.honed = card.honed;
+  }
   return card.dyed && !partner && result.type !== "buff" ? { ...result, element: card.element, dyed: true } : result;
 }
 
@@ -2224,6 +2272,7 @@ function canUseAsMain(fighter, card) {
   if (card.blastPowder) return !fighter.isCpu && fighter.hand.some((c) => c.spark && (c.mpCost || 0) <= fighter.mp); // 火をつけるカードが必要。CPUは cpuBlast で使う
   if (card.type === "craft") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand"); // 暗闇では手札が見えないので使えない。CPUは cpuCraft で使う
   if (card.type === "order") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand") && affordableOrders(fighter).length > 0;
+  if (card.type === "smith") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand") && fighter.materials.iron >= SMITH.cost; // 鉄がないと使えない。CPUは cpuSmith で使う
   if (card.type === "deck") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand"); // 上限まで引いたあとも、選ぶとボタンで知らせる。CPUは cpuDeck で使う // 合成と同じ。CPUは cpuOrder で使う
   if (isHealCard(card) && isHealBanned(fighter)) return false; // 副作用の間は、回復のカードを使えない
   if (card.effect === "hourglass" && hpGap(fighter, card) === null) return false; // 砂時計は、10ターンたつまで使えない
@@ -2317,7 +2366,7 @@ const calcTurnDamage = (fighter, card = {}) => {
 // ・カードを使うと状態異常で倒れるが、パスすれば生き残れるとき
 function shouldAllowRest(fighter) {
   const usable = fighter.hand.filter((c) => canUseAsMain(fighter, c));
-  const isUseless = (c) => ["dud", "gamble", "craft", "order", "deck"].includes(c.type) || c.effect === "mine" || (c.type === "summon" && fighter.ally) || (c.effect === "hourglass" && !hpGap(fighter, c)) || (c.type === "plus" && !fighter.isCpu) || (c.type === "cure" && !isSick(fighter, c)) || (c.type === "buff" && !canBuff(fighter, c)); // 相手にしか使えないものも含む
+  const isUseless = (c) => ["dud", "gamble", "craft", "smith", "order", "deck"].includes(c.type) || c.effect === "mine" || (c.type === "summon" && fighter.ally) || (c.effect === "hourglass" && !hpGap(fighter, c)) || (c.type === "plus" && !fighter.isCpu) || (c.type === "cure" && !isSick(fighter, c)) || (c.type === "buff" && !canBuff(fighter, c)); // 相手にしか使えないものも含む
   if (usable.length > 0 && usable.every(isUseless)) return true;
   const turnEnd = calcStatusDamage(fighter, "turnEndDamage");
   return fighter.hp > turnEnd && fighter.hp <= turnEnd + calcStatusDamage(fighter, "useDamage");
@@ -2349,7 +2398,7 @@ function drawTrump(canJoker = true) {
   return { ...findCard("トランプ"), name: `${suit}${number}のトランプ`, power: number, rarity: number >= 11 ? 3 : number >= 6 ? 2 : 1, art: `トランプ${suit}${number}`, uid: nextUid++ };
 }
 // 手札を並べる順番。左に書いた種類ほど前に来る（武器 → ＋カード → 防具 → 魔法 → 特殊 → 回復）
-const HAND_ORDER = ["attack", "plus", "guard", "miracle", "summon", "dud", "revive", "craft", "order", "deck", "gamble", "buff", "heal", "cure", "mp"];
+const HAND_ORDER = ["attack", "plus", "guard", "miracle", "summon", "dud", "revive", "craft", "smith", "order", "deck", "gamble", "buff", "heal", "cure", "mp"];
 
 // 手札を種類ごとに並べかえる。同じ種類の中では、数字の大きい順 → 属性順（無・火・水・木・全）
 function sortHand(hand) {
@@ -2505,6 +2554,8 @@ const COMET = path("M50 16C34 28 24 42 2 54C14 56 18 62 4 80C20 76 26 80 20 98C3
 // 🖼️ カード1枚ごとの絵
 // クラッカーの筒。口が右上を向く
 const crackerCone = (...more) => move(-22, 16, .74, 42, cord("M50 94C44 100 56 104 50 112", "#ffd34d", 3), path("M50 96L27 42H73Z", "red"), path("M32 54H68L64.500 62H35.500ZM39 70H61L57.500 78H42.500Z", "gold", FLAT), path("M50 96L27 42H36Z", "#ffffff44", FLAT), path("M50 96L27 42H73Z", "none"), ...more);
+// ドット絵。rows の1文字が1マス（size の大きさ）。colors にない文字（.）は透明
+const dots = (x, y, size, rows, colors) => rows.flatMap((row, j) => [...row].map((ch, i) => (colors[ch] ? `<rect x="${x + i * size}" y="${y + j * size}" width="${size + .3}" height="${size + .3}" fill="${colors[ch]}"/>` : ""))).join("");
 // トランプのマーク（♠♥♦♣）を、(x, y) に size の大きさで描く
 const SUIT_SHAPES = {
   "♠": (x, y, s) => at(x, y, s, 0, path("M0 -14C-12 -2 -13 4 -7 7C-4 8 -1 6 -1 5L-4 13H4L1 5C1 6 4 8 7 7C13 4 12 -2 0 -14Z", "#1a1522", FLAT)),
@@ -2547,6 +2598,44 @@ const ART = {
   咳: turn(38, sword({ blade: "poison", guard: "leaf", grip: "#375a1c", gem: "poison" }, line("M50 18L46 26L54 34L47 44L52 54", "#2c5a1088", 2.4))) + virus(24, 26, .85) + virus(78, 62, .72) + virus(40, 78, .5) + ball(82, 36, 2.6, "poison") + ball(16, 54, 2.4, "poison"),
   鏡の聖剣: turn(38, sword({ w: 10, top: 2, blade: "mirror", guard: "steel", grip: "blue", gem: "ice", gw: 18 }, path("M42 44L58 30V38L42 52Z", "#ffffffcc", FLAT), path("M42 24L55 13L58 17L42 31Z", "#ffffffaa", FLAT))) + sparkle(82, 20, 1.2) + sparkle(54, 30, .8) + line("M80 44L94 50M72 56L84 66", "#ffffffcc", 2.6),
   日本刀: move(0, 2, 1.12, 40, path("M47 70C46 44 48 22 57 0C55 22 54 46 54 70Z", "steel"), path("M47.500 70C47 46 49 24 57 0C56 6 54 12 53 20C51 30 51 50 51 70Z", "#ffffff55", FLAT), line("M51.200 66C50.200 60 52 56 51 50C50.400 44 52.400 40 51.600 34C51.200 28 53 24 53 18C53.400 12 55 8 56 3", "#f4f8ff", 2.2), rect(45.500, 68, 9, 6, "gold", 1), oval(50, 76, 11, 3.600, "#3a2a1a"), ball(44, 76, 1.2, "gold", FLAT) + ball(56, 76, 1.2, "gold", FLAT), rect(45.500, 79, 9, 22, "#1a1522", 3), line("M46 82L54 87L46 92L54 97M54 82L46 87L54 92L46 97", "#f0e6d0", 1.8), rect(45, 100, 10, 4, "gold", 1)) + sparkle(18, 22, .8, "#e8f1ff") + line("M10 50C16 40 26 34 36 32", "#ffffffaa", 2.4),
+  ドット鍛冶屋: `<g stroke="none">${dots(2, 4, 6, [
+    "...kkkk...kkkkk.",
+    "..khhhhk..kdddk.",
+    "..khsshk..kdddk.",
+    "..kskskk...kwk..",
+    "..ksssskk..kwk..",
+    "...kkkk.sk.kwk..",
+    "..kaaaaksskwk...",
+    ".kaaaaaak.kk....",
+    ".ksaaaaak...y.y.",
+    ".ksaaaaak..y....",
+    "..kaaaaak.....y.",
+    "..kbbbbbkkkkkkkk",
+    "..kbbkbbkggggggk",
+    "..kbbkbbk.kggk..",
+    "..kkk.kkk.kggk..",
+    ".kkkk.kkkkggggk.",
+  ], { k: "#1a1522", h: "#5a2e14", s: "#f5b98c", a: "#8a4b23", b: "#2f4f9e", d: "#6c7488", w: "#b0773a", g: "#9aa3b8", y: "#ffd34d" })}</g>`,
+  ドット応援団: `<g stroke="none">${dots(2, 4, 6, [
+    "........prrrrrr.",
+    "........prwwwwr.",
+    "........prwrrwr.",
+    "...kkkk.prwwwwr.",
+    "..khhhhkprrrrrr.",
+    "..krrrrkpr......",
+    "..kskskkp.......",
+    "..ksssskp.......",
+    "...ksok.p.......",
+    "..knnnnnsp......",
+    ".knnynnnnk......",
+    ".knnynnnk.......",
+    ".ksnnynnk.......",
+    "..knnnnnk.......",
+    "..knnknnk.......",
+    "..kkk.kkk.......",
+  ], { k: "#1a1522", h: "#2a1a10", s: "#f5b98c", r: "#d8342e", w: "#ffffff", p: "#b0773a", n: "#22264a", y: "#ffd34d", o: "#d8342e" })}</g>`,
+  サングラス: line("M8 40L18 36M92 40L82 36", "#1a1522", 5) + path("M14 38H48C50 38 50 40 49 44L46 58C44 66 38 70 30 70C20 70 14 64 13 56L11 44C10 40 11 38 14 38Z", "#1a1522") + path("M86 38H52C50 38 50 40 51 44L54 58C56 66 62 70 70 70C80 70 86 64 87 56L89 44C90 40 89 38 86 38Z", "#1a1522") +
+    path("M45 41C48 40 52 40 55 41", "none") + path("M18 44L30 44L20 60Z", "#6e7aa088", FLAT) + path("M58 44L70 44L60 60Z", "#6e7aa088", FLAT) + line("M44 42C47 39 53 39 56 42", "#1a1522", 4) + sparkle(30, 50, .6) + sparkle(78, 20, .8) + sparkle(18, 80, .5),
   トランプ: at(34, 54, 1, -18, rect(-20, -30, 40, 58, "#fffdf6", 6), SUIT_SHAPES["♠"](0, 0, 1), `<text x="-12" y="-14" font-size="13" font-weight="900" fill="#1a1522">7</text>`) +
     at(50, 50, 1, 0, rect(-20, -30, 40, 58, "#fffdf6", 6), SUIT_SHAPES["♦"](0, 0, 1), `<text x="-12" y="-14" font-size="13" font-weight="900" fill="#d8342e">2</text>`) +
     at(66, 54, 1, 18, rect(-20, -30, 40, 58, "#fff6d0", 6, 'stroke="#c9971a" stroke-width="3"'), SUIT_SHAPES["♥"](0, 2, 1), `<text x="-14" y="-14" font-size="12" font-weight="900" fill="#d8342e">13</text>`, at(8, -20, .42, 0, path("M-14 6L-16 -8L-7 -1L0 -12L7 -1L16 -8L14 6Z", "gold"))) + sparkle(86, 18, .8),
@@ -3078,6 +3167,7 @@ async function takeTurn(side) {
   await judgeSuit(me, foe); // カップ麺などで回復する前のHPで判定する
   enjoySun(me);
   regainMp(me);
+  cheerUp(me);
   serveMeals(me);
   coolCards(me);
   drawForTurn(me);
@@ -3097,6 +3187,7 @@ async function takeTurn(side) {
       await cpuCraft(me, foe); // 合成や注文をしても、そのまま行動できる
       if (!state.result) await cpuOrder(me);
       if (!state.result) await cpuDeck(me);
+      if (!state.result) await cpuSmith(me);
     }
     // 合成の爆発で決着したら、行動はしない（null）
     const action = state.result ? null : isBound ? { kind: "skip" } : me.isCpu ? cpuChooseAction(me, foe) : await askPlayerAction(me);
@@ -3310,6 +3401,21 @@ function regainMp(me) {
   }
   const total = sumBuff(me, "mpRegen");
   if (total > 0) showPopup(me, `MP+${total}`, "mp");
+}
+
+// 📣 応援団。every ターンごとの自分のターンの最初に、HPとMPが回復する（副作用中は、HPだけ回復しない）
+function cheerUp(me) {
+  const key = Object.keys(me.buffs).find((buff) => BUFFS[buff].cheer);
+  if (!key) return;
+  const { every, hp, mp } = BUFFS[key].cheer;
+  me.buffs[key].count = (me.buffs[key].count || 0) + 1;
+  if (me.buffs[key].count % every !== 0) return;
+  addLog(`📣「フレー！ フレー！ ${me.name}！」`, "crowd");
+  healHp(me, { name: "📣応援団", power: hp }, "の応援");
+  me.mp += mp;
+  addLog(`📣 応援で、${me.name}のMPが${mp}回復`, "heal");
+  showPopup(me, `MP+${mp}`, "mp");
+  playSound("buff");
 }
 
 // 快晴の間は、自分のターンの最初にHPが少し回復する
@@ -3541,6 +3647,88 @@ function shootHeal(me, { name, aim }) {
   damage(me, aim.damage); // 相手からの攻撃ではないので、仲間には伝わらない
 }
 
+// 👾 鍛えられるカードか？（攻撃力が決まっている物理武器と、防具）
+const canForge = (card) => typeof card.power === "number" && ((card.type === "attack" && !card.perWeapon) || (card.type === "guard" && !card.counter));
+const smithRate = () => (hasRain() ? SMITH.rainRate : SMITH.rate);
+// 鍛冶屋でできる合成・進化。どのレシピも、素材の代わりに鉄1つでできる（大爆発するレシピは、鍛冶屋は断る）
+const smithOptions = (me) => (me.materials.iron < SMITH.cost ? [] : craftOptions({ ...me, materials: { iron: 99, gold: 99, powder: 99 } }).filter((option) => option.recipe && !option.recipe.explode));
+
+// 👾 鉄1つで、装備を1回鍛える。成功すると攻撃力（防具は防御力）が＋1。結果の文を返す
+function forgeCard(me, card) {
+  addMaterial(me, "iron", -SMITH.cost);
+  if (!chance(spendLuck(me, smithRate()))) {
+    playSound("whiff");
+    addLog(`👾 カーン…！ ${me.name}の鍛冶は失敗した（${materialLabel("iron")}は使った）`);
+    return `❌ 失敗…！（${materialLabel("iron")}は使った）`;
+  }
+  card.power += 1;
+  card.honed = (card.honed || 0) + 1;
+  playSound("craft");
+  const text = `${cardLabel(card)}が${card.type === "guard" ? "防御" : "攻撃"}${card.power}（+${card.honed}）になった！`;
+  addLog(me.isCpu ? `👾 カンカン！ ${me.name}は手札の装備を1枚鍛えた！` : `👾 カンカン！ ${text}`, "heal");
+  return `⭕ 成功！ ${text}`;
+}
+
+// 👾 鉄1つで、合成・進化する（必ず成功）。結果の文を返す
+function smithCraft(me, option) {
+  const { card, partner } = option;
+  const result = craftResult(option);
+  addMaterial(me, "iron", -SMITH.cost);
+  if (partner) useCards(me, [partner]);
+  me.hand = me.hand.map((c) => (c === card ? result : c));
+  markAsDrawn([result]);
+  if (guardPower(result) > 0) me.maybeGuard[result.element]++; // 作ったところは、相手にも見えている
+  playSound("craft");
+  noteCrowd("craft", me);
+  addLog(`👾🔨 ${me.name}は${materialLabel("iron")}1つで、${cardLabel(card)}${partner ? `と${cardLabel(partner)}を合体` : "を進化"}！ ${cardLabel(result)}ができた！`, "miracle");
+  return `⭕ ${cardLabel(result)}ができた！`;
+}
+
+// 👾 ドット鍛冶屋を使う。番は終わらない。プレイヤーは、鍛冶屋の画面を閉じるまで、何回でも鍛えたり合成したりできる
+async function runSmith(me, card) {
+  useCards(me, [card]);
+  addLog(`👾 ${me.name}は${cardLabel(card)}を呼んだ！ ${materialLabel("iron")}1つで、鍛えたり合成したりできる`, "miracle");
+  showPlay(me, [card], "👾 鍛冶屋！", "");
+  playSound("craft");
+  render();
+  if (me.isCpu) await cpuSmithWork(me);
+  else await new Promise((resolve) => {
+    smithState = { tab: "forge", note: "", resolve };
+    renderSmith();
+    $("smithDialog").showModal();
+  });
+  tidyHand(me);
+  clearStage();
+  render();
+}
+let smithState = null; // 鍛冶屋の画面の状態。tab：開いているタブ note：最後の結果 resolve：閉じたときに呼ぶ
+
+// CPUの鍛冶屋。得な合成を先にして、残りの鉄で一番強い武器（なければ防具）を鍛える。よわいCPUは当てずっぽう
+async function cpuSmithWork(me) {
+  const foe = me === state.player ? state.cpu : state.player;
+  while (me.materials.iron >= SMITH.cost && !state.result) {
+    const options = smithOptions(me);
+    const best = options.length > 0 && me.level !== "easy" ? options.reduce((a, b) => (craftScore(me, foe, b) > craftScore(me, foe, a) ? b : a)) : null;
+    if (best && craftScore(me, foe, best) >= CPU.craftScore) smithCraft(me, best);
+    else {
+      const targets = me.hand.filter(canForge);
+      if (targets.length === 0) return;
+      const weapons = targets.filter((c) => c.type === "attack");
+      forgeCard(me, me.level === "easy" ? pickRandom(targets) : strongest(weapons.length > 0 ? weapons : targets));
+    }
+    render();
+    await sleep(CONFIG.cpuDelay);
+  }
+}
+
+// CPUがドット鍛冶屋を使うか。よわいCPUは、ときどきだけ
+async function cpuSmith(me) {
+  const card = me.hand.find((c) => c.type === "smith");
+  if (!card || state.result || hasStatusEffect(me, "hidesHand") || me.materials.iron < SMITH.cost) return;
+  if (me.level === "easy" && chance(0.5)) return;
+  await runSmith(me, card);
+}
+
 // 🃏 トランプ山札から1枚引く。番は終わらない。手札の上限は関係ない。4回目でなくなる
 async function performDeck(me, card) {
   me.deckUses++;
@@ -3710,6 +3898,25 @@ function applyBuff(target, card) {
     animate(target, "healed");
     return;
   }
+  if (BUFFS[card.buff].cheer) { // 📣 ドット応援団
+    target.buffs[card.buff] = { turns, count: 0 };
+    addLog(`📣 ${target.name}のもとに${cardLabel(card)}がやってきた！ 基礎防御力＋${BUFFS[card.buff].defense}、${BUFFS[card.buff].cheer.every}ターンごとにHP＋${BUFFS[card.buff].cheer.hp}・MP＋${BUFFS[card.buff].cheer.mp}（1以上のダメージを受けると逃げてしまう）`, "heal");
+    showPopup(target, "📣応援団！", "heal");
+    playSound("buff");
+    animate(target, "healed");
+    return;
+  }
+  if (BUFFS[card.buff].flashTurns) { // 🕶️ サングラス。今の閃光も、すぐに短くなる
+    target.buffs[card.buff] = { turns };
+    addLog(`🕶️ ${target.name}は${cardLabel(card)}をかけた！ ${turns}ターンの間、${statusLabel("flash")}は${BUFFS[card.buff].flashTurns}ターンで治り、${elementLabel("light")}の攻撃のダメージが${BUFFS[card.buff].lightCut}減る`, "heal");
+    if (target.status.flash > BUFFS[card.buff].flashTurns) {
+      target.status.flash = BUFFS[card.buff].flashTurns;
+      addLog(`🕶️ ${target.name}の${statusLabel("flash")}が、あと${target.status.flash}ターンになった`, "heal");
+    }
+    showPopup(target, "🕶️クール！", "heal");
+    playSound("buff");
+    return;
+  }
   if (suit) {
     target.buffs[card.buff] = { turns, hp: target.hp };
     const isSecret = target === state.cpu && hasStatusEffect(state.player, "hidesFoeHp");
@@ -3816,6 +4023,11 @@ function tryInflict(target, card, damageAmount, caster = null) {
     turns = min + Math.floor(Math.random() * (max - min + 1));
     // すでにかかっていたら、残りが長いほうにする（ダメージは重ならない）
     turns = Math.max(turns, target.status[key] || 0);
+  }
+  const shades = Object.keys(target.buffs).find((buff) => BUFFS[buff].flashTurns);
+  if (key === "flash" && shades && turns > BUFFS[shades].flashTurns) { // 🕶️ サングラスをかけていれば、閃光はすぐ治る
+    turns = BUFFS[shades].flashTurns;
+    addLog(`🕶️ ${target.name}は${BUFFS[shades].name}のおかげで、まぶしさが少しですむ！`, "heal");
   }
   // 熱のときにまた熱を受けるか、風邪と熱が重なると、悪化して熱病になる。もう熱病なら、残りターンだけを長いほうにする
   const { cold, heat, fever } = target.status;
@@ -4411,6 +4623,7 @@ function applyHit(me, foe, attack, guards) {
     playSound("guard");
     return 0; // 状態異常も受けない
   }
+  if (result.shaded) addLog(`🕶️ ${foe.name}のサングラスが、${elementLabel("light")}のダメージを${result.shaded}減らした`, "heal");
   // 防具の追加効果（HP・MPの回復）は、ダメージを受ける前に発動する
   const bonus = sumBonus(guards);
   bonus.hp = healAmount(foe, bonus.hp);
@@ -4508,9 +4721,9 @@ function stealMp(me, foe, card, amount) {
 // sound は鳴らす効果音。風邪や毒のダメージは "hurt"、爆発は "explode" にする（null なら鳴らさない）
 function damage(fighter, amount, sound = "hit") {
   fighter.hp -= amount;
-  for (const key of amount > 0 ? Object.keys(fighter.buffs).filter((buff) => BUFFS[buff].tears) : []) { // マジックマントは、ダメージを受けると破れる
+  for (const key of amount > 0 ? Object.keys(fighter.buffs).filter((buff) => BUFFS[buff].tears) : []) { // マジックマントや応援団は、ダメージを受けると終わる
     delete fighter.buffs[key];
-    addLog(`${BUFFS[key].icon} ダメージを受けて、${fighter.name}の${BUFFS[key].name}が破れた！`, "damage");
+    addLog(BUFFS[key].tearText ? `${BUFFS[key].icon} ${fighter.name}の${BUFFS[key].tearText}` : `${BUFFS[key].icon} ダメージを受けて、${fighter.name}の${BUFFS[key].name}が破れた！`, "damage");
   }
   animate(fighter, "hit");
   showPopup(fighter, `-${amount}`, "damage");
@@ -4697,6 +4910,7 @@ function craftScore(me, foe, option) {
 
 // カードのだいたいの価値（HP何点ぶんか）
 function cardValue(card) {
+  if (card.type === "smith") return 10;
   if (card.type === "deck") return 4 * card.uses; // 1回でトランプ1枚（平均で攻撃7）
   if (card.counter === "nullify") return 15 * (card.uses || 1);
   if (card.type === "buff") return buffScore({ buffs: {} }, card.buff);
@@ -4984,6 +5198,11 @@ function normalAction(me, foe) {
     if (heal) return use(heal);
   }
   if (cure && (isUrgentSick || chance(CPU.cureRate))) return use(cure);
+  // 📣 応援団と 🕶️ サングラスは、効いていないときに使う
+  const cheer = ofType("buff").find((c) => BUFFS[c.buff].cheer && canBuff(me, c));
+  if (cheer && me.hp > CPU.dangerHp && chance(0.5)) return use(cheer);
+  const shades = ofType("buff").find((c) => BUFFS[c.buff].flashTurns && !(c.buff in me.buffs));
+  if (shades && ("flash" in me.status || chance(0.2))) return use(shades);
   const torch = ofType("buff").find((c) => c.buff === "torch");
   if (torch && "fog" in me.status && !shouldAllowRest(me) && chance(CPU.cureRate)) return use(torch);
   // 最後に捨てるカード（＋カード → 防具 → その他の順）
@@ -5228,6 +5447,8 @@ function buffScore(me, key) {
     return mpRegen * ((turns ?? 3) - (me.buffs[key]?.turns ?? 0)) * (wantsMp ? HARD.mpRegen : HARD.mpRegen / 2);
   }
   if (suit) return (me.hp ?? 0) >= HARD.suitHp ? HARD.suit : -HARD.suit; // HPに余裕があるときだけ得
+  if (BUFFS[key].cheer) return key in (me.buffs ?? {}) ? -10 : 9; // 応援団は、来ていなければ得
+  if (BUFFS[key].flashTurns) return ("flash" in (me.status ?? {}) ? HARD.status.flash : 0) + 3 - (me.buffs?.[key]?.turns ?? 0);
   return attack ? HARD.dope : defense * (turns - (me.buffs[key]?.turns ?? 0)) * HARD.defense;
 }
 
@@ -5443,6 +5664,10 @@ async function askPlayerAction(me) {
       await performOrder(me, answer.card, answer.order, answer.cracker);
       continue;
     }
+    if (answer.smith) { // 鍛冶屋も、番は終わらない
+      await runSmith(me, answer.smith);
+      continue;
+    }
     if (answer.deck) { // トランプ山札も、番は終わらない
       await performDeck(me, answer.deck);
       continue;
@@ -5587,6 +5812,35 @@ function openCraft() {
   renderCraft();
   $("craftDialog").showModal();
   $("craftBody").scrollTop = 0;
+}
+
+// 👾 鍛冶屋の画面の中身を作る。ボタンを押すたびに、すぐ鍛えたり合成したりする
+function renderSmith() {
+  const { player } = state;
+  const iron = player.materials.iron;
+  const canPayIron = iron >= SMITH.cost;
+  $("smithStock").innerHTML = `${materialLabel("iron")} ${iron}個 ／ 1回 ${materialLabel("iron")}${SMITH.cost}<br><small>鍛える成功率：${roundPercent(smithRate())}${hasRain() ? "（☔大雨）" : `（☔大雨のときは${roundPercent(SMITH.rainRate)}）`}・合成と進化は必ず成功</small>`;
+  for (const tab of $("smithTabs").children) tab.setAttribute("aria-selected", tab.dataset.tab === smithState.tab);
+  const button = (html, onClick, disabled) => {
+    const element = document.createElement("button");
+    element.type = "button";
+    element.innerHTML = html;
+    element.disabled = disabled;
+    element.onclick = () => { smithState.note = onClick(); render(); renderSmith(); };
+    return element;
+  };
+  const items = [];
+  if (smithState.tab === "forge") {
+    const targets = player.hand.filter(canForge);
+    items.push(...targets.map((card) => button(`${artHtml(card)}<span>${cardLabel(card)}</span> <small>${powerText(card)} → ${card.type === "guard" ? "防御" : "攻撃"}${card.power + 1}</small>`, () => forgeCard(player, card), !canPayIron)));
+    if (targets.length === 0) items.push("手札に、鍛えられる物理武器・防具がない");
+  } else {
+    const options = smithOptions(player);
+    items.push(...options.map((option) => button(`${artHtml(recipeCard(chosenRecipe(option)))}<span>${recipeText({ ...option.recipe, with: option.partner && [option.partner.name], withGuard: null, cost: null })} ＋ ${materialLabel("iron")}${SMITH.cost}</span> <b>→ ${recipeGoal(chosenRecipe(option))}</b>`, () => smithCraft(player, option), false)));
+    if (options.length === 0) items.push(canPayIron ? "今の手札で作れるものはない（レシピは「📖 カード図鑑」の合成レシピ一覧で見られます）" : `${materialLabel("iron")}がないので作れない`);
+  }
+  $("smithBody").replaceChildren(...items.map((item) => (typeof item === "string" ? Object.assign(document.createElement("p"), { textContent: item }) : item)));
+  $("smithInfo").textContent = smithState.note || (canPayIron ? "鍛えるカードか、作るものを選んでください" : `${materialLabel("iron")}がなくなった！`);
 }
 
 // 「合成する！」を押したとき
@@ -5948,6 +6202,8 @@ function buffText(key, turns, startHp, owner) {
   if (BUFFS[key].becomes) return `${icon} ${turns}ターン後に${BUFFS[BUFFS[key].becomes].name}`;
   if (BUFFS[key].sky) return `${icon} ${name}中（発動者：${owner}・残り${turns}ターン）`;
   if (luck) return `${icon}${name}（残り${turns}ターン）`;
+  if (BUFFS[key].cheer) return `${icon} ${name}（防+${defense}）`;
+  if (BUFFS[key].flashTurns) return `${icon} ${name}（残り${turns}ターン）`;
   if (BUFFS[key].tears) return `${icon} ${name}（毎ターンMP+${BUFFS[key].mpRegen}）`;
   if (BUFFS[key].mpRegen) return `${icon} ${name}（残り${turns}ターン）`;
   if (BUFFS[key].double) return `${icon}${name}（次の攻撃${BUFFS[key].double}倍）`;
@@ -6001,7 +6257,7 @@ function previewChange() {
       cpu: dealt > 0 ? { hp: -dealt, lethal: incoming.lethal } : {},
     };
   }
-  if (selected.length === 0 || ["craft", "order", "deck"].includes(selected[0].type)) return {};
+  if (selected.length === 0 || ["craft", "smith", "order", "deck"].includes(selected[0].type)) return {};
   // 相手を選ぶ画面では、それぞれの欄に「その人に使ったときの変化」を出す
   if (phase === "target") return { player: previewUse(selected, "self").player, cpu: previewUse(selected, "foe").cpu };
   return phase === "action" ? previewUse(selected, usualTarget(selected[0])) : {};
@@ -6090,7 +6346,7 @@ function bonusTexts({ damage, hp, mp }) {
 function bandText(card) {
   if (card.type === "summon") return `🐾 召喚・${elementLabel(card.element)}`;
   if (card.type === "cure") return "💗 治療";
-  if (["buff", "gamble", "craft", "order", "deck"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
+  if (["buff", "gamble", "craft", "smith", "order", "deck"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
   if (card.pickElement) return "🃏 属性を選べる・攻防";
   if (card.type === "dud") return "⭐ 特殊";
   if (card.type === "revive") return "🌅 復活";
@@ -6112,6 +6368,7 @@ function powerText(card) {
   if (card.type === "craft") return "カードを強化";
   if (card.type === "order") return `${DELIVERY.turns}ターン後に配達`;
   if (card.type === "deck") return `トランプを引く 残り${card.uses}回`;
+  if (card.type === "smith") return "鍛える・合成";
   if (card.name === "トランプ") return "攻撃 1〜13";
   if (card.type === "summon") return card.ally ? `仲間 HP${ALLIES[card.ally].hp}` : card.name;
   if (card.mpHeal && card.power === undefined) return `HP＋（MP÷${card.mpHeal.divide}＋${card.mpHeal.add}）`;
@@ -6128,13 +6385,13 @@ function powerText(card) {
   if (card.effect === "weather") return `${BUFFS[card.sky].name} ${BUFFS[card.sky].turns}ターン`;
   if (card.perWeapon && card.power === undefined) return `相手の武器×${card.perWeapon}`;
   if (card.counter === "nullify") return "完全無効";
-  if (card.type === "guard") return `防御 ${card.power}`;
+  if (card.type === "guard") return `防御 ${card.power}${card.honed ? `（+${card.honed}）` : ""}`;
   if (card.type === "plus" || card.blastPowder) return `＋${card.power}`;
   if (card.type === "heal" || card.effect === "heal") return `HP＋${card.power}${card.mp ? `・MP＋${card.mp}` : ""}`;
   if (card.type === "mp") return `MP＋${card.power}`;
   if (card.canStack) return `攻${card.power} / ＋${card.power}`;
   if (card.guard) return `攻${card.power} / 防${card.guard}`;
-  return `攻撃 ${card.power}${card.hits ? `×${card.hits}` : ""}${card.honed ? `（☂️+${card.honed}）` : ""}`;
+  return `攻撃 ${card.power}${card.hits ? `×${card.hits}` : ""}${card.honed ? `（+${card.honed}）` : ""}`;
 }
 
 // カードの見た目を決めるCSSのクラス名（色とレア度）
@@ -6142,7 +6399,7 @@ const cardColorClass = (card) => `${colorName(card)} r${card.rarity}`;
 
 function colorName(card) {
   if (card.pickElement) return "all"; // ジョーカーは虹色
-  if (["attack", "plus", "buff", "gamble", "craft", "order", "deck", "summon"].includes(card.type)) return card.element;
+  if (["attack", "plus", "buff", "gamble", "craft", "smith", "order", "deck", "summon"].includes(card.type)) return card.element;
   if (card.type === "miracle" || isGuardMagic(card)) return "miracle"; // 防御奇跡も、奇跡と同じ見た目
   if (card.type === "guard") return `guard ${card.element || "special"}`;
   if (card.type === "dud") return "special";
@@ -6222,6 +6479,8 @@ function baseShortPower(card) {
   if (card.type === "craft") return `合成${card.uses > 1 ? `×${card.uses}` : ""}`;
   if (card.type === "order") return `注文${card.uses > 1 ? `×${card.uses}` : ""}`;
   if (card.type === "deck") return `残り${card.uses}`;
+  if (card.type === "smith") return "鍛冶";
+  if (BUFFS[card.buff]?.cheer) return "応援団";
   if (card.name === "トランプ") return "攻1〜13"; // 図鑑の見本
   if (card.pickElement) return `攻${card.power}/防${card.guard}`; // ジョーカー
   if (card.type === "summon") return card.heal || card.aim || card.rest ? `回${card.heal ?? (card.aim?.heal || card.rest.hp)}` : card.shield ? `盾${card.shield}` : "仲間";
@@ -6356,6 +6615,7 @@ function keyPoints(card) {
     const { every, skills, armor } = ALLIES[card.ally];
     points.push(`${every}ターンごとに技を1つ使う`, ...(armor ? [`🛡️固有防御${armor}`] : []), skills.map((skill) => skill.name).join("・"), state.player.ally ? `今の${allyLabel(state.player.ally)}と入れかわる` : "相手から受けるダメージは仲間も受ける");
   }
+  if (card.type === "smith") points.push(`${materialLabel("iron")}1つで武器・防具を＋1`, `成功${roundPercent(SMITH.rate)}（大雨${roundPercent(SMITH.rainRate)}）`, `${materialLabel("iron")}1つで合成・進化`, "何回でも・番は終わらない");
   if (card.type === "deck") points.push("トランプを1枚引く（攻1〜13）", `1ターンに${TRUMP.perTurn}回まで・番は終わらない`, `約${roundPercent(TRUMP.jokerRate)}でジョーカー`);
   if (card.name === "トランプ") points.push("引いたときに1〜13が決まる");
   if (card.pickElement) points.push("攻撃の属性を6つから選ぶ", "防御ならどんな攻撃も8減らす", "倒したら復活を打ち破る");
@@ -6383,7 +6643,9 @@ function keyPoints(card) {
     if (blocks) points.push(`${blocks.map(statusLabel).join("と")}を治して防ぐ`);
     if (reaction) points.push(`${reaction.after}ターン後に${percentText(reaction.chance)}で${reaction.damage}ダメージ`);
     if (attack) points.push(`攻撃＋${attack}・防御＋${defense}`);
+    else if (BUFFS[card.buff].cheer) points.push(`防御＋${defense}`, `${BUFFS[card.buff].cheer.every}ターンごとにHP＋${BUFFS[card.buff].cheer.hp}・MP＋${BUFFS[card.buff].cheer.mp}`, "ダメージを受けると逃げる");
     else if (defense) points.push(`${turns}ターンの間、防御＋${defense}`);
+    if (BUFFS[card.buff].flashTurns) points.push(`${statusLabel("flash")}が${BUFFS[card.buff].flashTurns}ターンで治る`, `${elementLabel("light")}のダメージ−${BUFFS[card.buff].lightCut}`, `${turns}ターン続く`);
     const { suit, mpRegen } = BUFFS[card.buff];
     if (mpRegen) points.push(`自分のターンの最初にMP＋${mpRegen}`, turns ? `${turns}ターン続く` : "ダメージを受けると破れる");
     if (suit) points.push(`HPが${suit.drop}以上減れば相手を${STATUSES[suit.status].turns[0]}ターン${statusLabel(suit.status)}`);
@@ -6643,6 +6905,9 @@ function renderPanel() {
       const { name, icon, turns } = BUFFS[DELIVERY.party.sky];
       message = "🎉 クラッカーのお祝い割引！";
       forecast = [["heal", `${DELIVERY.party.name}（${materialLabel("gold")}）`, `${deliveryCost(DELIVERY.party.name)} → ${partyCost()}`], ["heal", `${icon}${name}`, `${turns}ターン`]];
+    } else if (main.type === "smith") {
+      message = `👾 ${materialLabel("iron")}1つで、装備を鍛えたり（成功率${roundPercent(smithRate())}）、合成・進化したりできる（${materialLabel("iron")}：${state.player.materials.iron}）`;
+      forecast = [];
     } else if (main.type === "deck") {
       message = `🃏 トランプを1枚引く（このターンはあと${TRUMP.perTurn - state.player.deckUses}回）`;
       forecast = [];
@@ -6661,7 +6926,9 @@ function renderPanel() {
     } else if (forecast.length === 0) {
       message = `${cardLabel(main)}：${powerText(main)}`;
     }
-    if (main.type === "deck") {
+    if (main.type === "smith") {
+      buttons = [["👾 鍛冶屋を開く", () => answerPlayer({ smith: main }), true], ["やめる", cancel]];
+    } else if (main.type === "deck") {
       const isFull = state.player.deckUses >= TRUMP.perTurn;
       buttons = [[isFull ? `このターンは上限（残り${main.uses}回）` : `🃏 1枚引く（残り${main.uses}回）`, () => answerPlayer({ deck: main }), true, isFull], ["やめる", cancel]];
     } else if (isPartyOrder(selected)) {
@@ -6775,7 +7042,7 @@ const BOOK_TABS = [
   { name: "すべて",     types: null },
   { name: "武器",       types: ["attack", "plus"] },
   { name: "防具",       types: ["guard"], also: (card) => card.guard || card.counter }, // 防御に使える武器も載せる
-  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "order", "deck", "gamble", "buff"] },
+  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "smith", "order", "deck", "gamble", "buff"] },
   { name: "仲間",       types: ["summon"] },
   { name: "奇跡",       types: ["miracle"], also: isGuardMagic },
   { name: "🔨 合成レシピ一覧", types: [], isRecipes: true }, // カードではなく、レシピを並べる
@@ -6783,7 +7050,7 @@ const BOOK_TABS = [
 const TYPE_NAMES = {
   attack: "武器", plus: "武器（＋カード）", guard: "防具",
   heal: "回復", cure: "雑貨（治療）", mp: "雑貨（MP回復）",
-  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", order: "雑貨（出前）", deck: "雑貨（トランプ）", summon: "召喚（仲間）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
+  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", order: "雑貨（出前）", deck: "雑貨（トランプ）", smith: "雑貨（鍛冶屋）", summon: "召喚（仲間）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
 };
 const elementLabel = (element) => ELEMENTS[element].icon + ELEMENTS[element].name;
 
@@ -6825,7 +7092,12 @@ function rainText() {
 function buffEffectText(key) {
   const { turns, blocks, reaction, attack, defense, side, mpRegen, tears } = BUFFS[key];
   const texts = [];
-  if (tears) texts.push(`自分のターンの最初に、MPが${mpRegen}ずつ回復し続ける。1以上のダメージを1回でも受けると破れて、効果がなくなる（毒・反動・自分への攻撃のダメージでも破れる）。ダメージを0に防げば破れない。着ている間は、同じ人に重ねて使えない。`);
+  if (BUFFS[key].cheer) {
+    const { every, hp, mp } = BUFFS[key].cheer;
+    texts.push(`応援団が来て、基礎防御力が＋${defense}になる（物理攻撃にはいつでも、魔法には防具を出したときに効く）。さらに${every}ターンごと（自分のターンが${every}回来るたび）の最初に、「フレー！フレー！」の応援でHPが${hp}・MPが${mp}回復する（副作用でHPが回復しないときは、MPだけ回復する）。1以上のダメージを1回でも受けると、応援団は驚いて逃げてしまう（防具や基礎防御力でダメージを0にすれば残る）。来ている間は、同じ人に重ねて使えない。`);
+  } else if (BUFFS[key].flashTurns) {
+    texts.push(`${turns}ターンの間、${statusLabel("flash")}になっても${BUFFS[key].flashTurns}ターンで治る（かけたときに${statusLabel("flash")}なら、残りもすぐ${BUFFS[key].flashTurns}ターンになる）。さらに、受ける${elementLabel("light")}属性の攻撃（物理でも奇跡でも）のダメージが、毎回${BUFFS[key].lightCut}減る。もう一度使うと、残りが${turns}ターンに戻る。`);
+  } else if (tears) texts.push(`自分のターンの最初に、MPが${mpRegen}ずつ回復し続ける。1以上のダメージを1回でも受けると破れて、効果がなくなる（毒・反動・自分への攻撃のダメージでも破れる）。ダメージを0に防げば破れない。着ている間は、同じ人に重ねて使えない。`);
   else if (mpRegen) texts.push(`${turns}ターンの間、自分のターンの最初に、MPが${mpRegen}ずつ回復する（合計${mpRegen * turns}）。もう一度使うと、残りが${turns}ターンに戻る。`);
   if (blocks) texts.push(`${turns}ターンの間、${blocks.map(statusLabel).join("と")}に絶対にかからない。すでにかかっていれば、すぐに治る。もう一度使うと、残りが${turns}ターンに戻る。`);
   if (BUFFS[key].blind) texts.push(`ただし、つけた人は${BUFFS[key].blind}ターンの間${statusLabel("dark")}になる（手札の中身が見えない）。`);
@@ -6833,8 +7105,8 @@ function buffEffectText(key) {
   if (attack) texts.push(`${turns}ターンの間、攻撃力が＋${attack}される（物理にも奇跡の攻撃にも。連続攻撃は1発ごと。大噴火と不発弾は増えない）。`);
   const { suit } = BUFFS[key];
   if (suit) texts.push(`使ったときの自分のHPを覚えておき、${turns}ターン後（自分のターンが${turns}回あとに来たとき）の最初に、今のHPと比べる。<b>${suit.drop}以上減っていたら「⚖️提訴成立！」</b>となり、相手を${statusLabel(suit.status)}（${STATUSES[suit.status].turns[0]}ターン行動不能）にする（例：30→15なら成立）。減っていなければ棄却されて、何も起きない。途中で回復すると、その分だけ成立しにくくなる。準備中は、もう1つ始められない。`);
-  if (defense) texts.push(`${attack ? "同じ" : `${turns}ターンの`}間、基礎防御力が＋${defense}される。物理攻撃なら、防具を出さなくてもダメージが${defense}減り、防具を出せばその防御力に足される。魔法には、防具を出したときだけ足される。貫通する攻撃や、跳ね返されたダメージには効かない。`);
-  if (defense && !attack) texts.push(`ほかの防御アップ（${Object.values(BUFFS).filter((buff) => buff.defense).map(({ icon, name, defense: power }) => `${icon}${name}＋${power}`).join("・")}）と重なると、足し算で合計する。同じ効果をもう一度つけると、残りが${turns}ターンに戻る。`);
+  if (defense && turns) texts.push(`${attack ? "同じ" : `${turns}ターンの`}間、基礎防御力が＋${defense}される。物理攻撃なら、防具を出さなくてもダメージが${defense}減り、防具を出せばその防御力に足される。魔法には、防具を出したときだけ足される。貫通する攻撃や、跳ね返されたダメージには効かない。`);
+  if (defense && !attack && turns) texts.push(`ほかの防御アップ（${Object.values(BUFFS).filter((buff) => buff.defense).map(({ icon, name, defense: power }) => `${icon}${name}＋${power}`).join("・")}）と重なると、足し算で合計する。同じ効果をもう一度つけると、残りが${turns}ターンに戻る。`);
   if (side) texts.push(`<b class="side-text">【💀副作用】${side.after}ターン過ぎると、残りの${turns - side.after}ターン（${side.after + 1}〜${turns}ターン目）は、自分のターンが終わるたびに${side.damage}ダメージを受け、HPが一切回復しなくなる（🚫回復不可。回復のカードも使えない）。予防ワクチンや万能薬でも防げない。復活のカードは発動する。</b>効いている間は、同じ人に重ねて使えない。`);
   return texts.join("");
 }
@@ -6864,6 +7136,7 @@ function bookStats(card) {
     if (card.revive.mp) stats.push(["MP回復", card.revive.mp]);
   } else if (card.effect === "mine") stats.push(["増える素材", `1種類を＋${card.power}`]);
   else if (card.name === "トランプ") stats.push(["攻撃力", "1〜13（引いたときに決まる）"]);
+  else if (card.type === "smith") stats.push(["1回の工賃", `${materialLabel("iron")}${SMITH.cost}`], ["鍛える成功率", `${roundPercent(SMITH.rate)}（大雨のときは${roundPercent(SMITH.rainRate)}）`], ["合成・進化", "必ず成功"]);
   else if (card.type === "deck") stats.push(["1ターンに", `${TRUMP.perTurn}回まで`], ["出るカード", `トランプ（攻撃1〜13）約${roundPercent(1 - TRUMP.jokerRate)}・ジョーカー約${roundPercent(TRUMP.jokerRate)}`]);
   else if (card.power) stats.push([card.effect === "heal" ? "HP回復" : powerNames[card.type] || "攻撃力", card.power]);
   if (card.type === "gamble") for (const game of Object.values(GAMBLES)) stats.push([`${game.icon}${game.name}`, `成功${roundPercent(game.rate)}`]);
@@ -6962,6 +7235,7 @@ function bookEffect(card) {
   }
   if (card.type === "order") texts.push(deliveryText(), partyText());
   if (card.type === "deck") texts.push(deckText());
+  if (card.type === "smith") texts.push(smithText());
   if (card.name === "トランプ") texts.push(`<br><b>【トランプ】</b>トランプ山札から引いたときに、マーク（${TRUMP.suits.join("")}）と数字（1〜13）が決まる。数字がそのまま攻撃力になる物理武器（例：♠7のトランプなら攻撃7）。11〜13は大当たり。＋カードも重ねられる。`);
   if (card.pickElement) texts.push(`<br><b>【属性を選ぶ】</b>攻撃するたびに、${TRUMP.elements.map(elementLabel).join("・")}の6つから、好きな属性を選べる（＋カードを重ねても、選んだ属性のまま）。<br><b>【攻防一体】</b>防具としても出せる。どんな属性の攻撃でも、物理でも魔法でも、ダメージを${card.guard}減らす（防具を貫通する攻撃だけは防げない）。防御に使うとなくなる。<br><b>【復活を打ち破る】</b>この攻撃で相手のHPを0にしたときは、相手が${CARDS.filter((c) => c.type === "revive").map(cardLabel).join("や")}などの復活のカードを持っていても、復活できずに倒れる。`);
   if (card.hone) texts.push(`<br><b>【武器の手入れ】</b>この傘で攻撃すると、自分の手札に残っているほかの武器（物理攻撃カード）から1枚をランダムに選び、その攻撃力をずっと＋${card.hone}する（カードには「攻7(+1)」のように、強化した分も出る）。外れても、防がれても強化する。手札にほかの武器がなければ、何も起きない。合成で進化させると、強化はなくなる。<br><b>【雨の日】</b>水属性なので、${BUFFS.rain.icon}${BUFFS.rain.name}の間は攻撃力が＋${BUFFS.rain.elements.water}される。さらに${BUFFS.rain.name}の間は、このカードが${card.rainDraw}倍引きやすくなる。`);
@@ -7094,6 +7368,8 @@ const ALLY_NOTE = () => "仲間は1人1体まで。もういるときに呼ぶ�
 const deliveryText = () => `${materialLabel("gold")}を払って、${Object.entries(DELIVERY.menu).map(([name, gold]) => `${name}（${gold}個）`).join("か")}を注文できる。注文しても番は終わらず、続けて攻撃などができる。${DELIVERY.turns}ターン後の自分のターンの最初に、ビーバーが届けてくれる（手札が満タンでも届く）。バトルが始まって${DELIVERY.raiseAfter}ターンたつと、どれも${materialLabel("gold")}${DELIVERY.raise}個ぶん値上がりする（ターンは、お互いの番を合わせて数える）。暗闇の間は注文できない。`;
 // クラッカーとビーバーイーツの連携の説明（図鑑とルール説明で使う）
 const partyText = () => `<br><b>【🎉お祝い割引】</b>${DELIVERY.party.card}とビーバーイーツを一緒に使うと、攻撃の代わりに、${DELIVERY.party.name}を${materialLabel("gold")}${DELIVERY.party.discount}個引き（ふつうは${DELIVERY.menu[DELIVERY.party.name]}個 → ${DELIVERY.menu[DELIVERY.party.name] - DELIVERY.party.discount}個）で注文できて、すぐに${BUFFS[DELIVERY.party.sky].icon}${BUFFS[DELIVERY.party.sky].name}になる。番は終わらない。${DELIVERY.party.card}は1枚につき1回でなくなり、ビーバーイーツは1回分だけ使う。`;
+// ドット鍛冶屋の説明（図鑑とルール説明で使う）
+const smithText = () => `使うと、ドット鍛冶屋の画面が開く。番は終わらず、「鍛冶屋を閉じる」を押すまで、${materialLabel("iron")}がある限り何回でも作業できる。鍛冶屋のカードは、使うとなくなる。${materialLabel("iron")}が0のときは使えない。暗闇の間も使えない。<br><b>【① 装備を鍛える】</b>${materialLabel("iron")}${SMITH.cost}つで、手札の物理武器（攻撃力＋1）か防具（防御力＋1）を1枚選んで、ずっと強くする（カードに「攻6(+1)」のように出る）。成功率は${roundPercent(SMITH.rate)}、${BUFFS.rain.icon}${BUFFS.rain.name}のときは${roundPercent(SMITH.rainRate)}。失敗しても${materialLabel("iron")}はなくなる。<br><b>【② 合成・進化】</b>合成カードと同じレシピ（例：短剣＋短剣→ツインダガー、木の棒→鉄バット、鉄の鎧→黄金の鎧）を、本来の素材（金や爆薬も）の代わりに${materialLabel("iron")}${SMITH.cost}つだけで作れる。必ず成功する。大爆発するレシピは、鍛冶屋は作らない。`;
 // トランプ山札の説明（図鑑とルール説明で使う）
 const deckText = () => `使うと、トランプを1枚引いて手札に加える（手札の上限を超えても持てる）。番は終わらず、引いたトランプですぐに攻撃もできる。1ターンに${TRUMP.perTurn}回まで。全部で${findCard("トランプ山札").uses}回使え、${findCard("トランプ山札").uses}回目でなくなる。約${roundPercent(1 - TRUMP.jokerRate)}は数字のトランプ（攻撃1〜13）、約${roundPercent(TRUMP.jokerRate)}で🤡ジョーカー。暗闇の間は使えない。`;
 // 天候の決まり（図鑑とルール説明で使う）
@@ -7330,6 +7606,8 @@ function renderRules() {
       ...CARDS.filter((card) => card.mpHeal).map((card) => `${cardLabel(card)}は、自分のMP÷${card.mpHeal.divide}（切り捨て）＋${card.mpHeal.add}だけHPを回復する。MPは減らない`),
       `${RICE_SET.cards.join("と")}を両方選んで使うと、「${RICE_SET.name}」になってHPが${RICE_SET.power}回復する`,
     ])}
+    <h3>👾 ドット鍛冶屋</h3>
+    ${list([smithText()])}
     <h3>🃏 トランプ山札</h3>
     ${list([deckText(), `${cardLabel(findCard("ジョーカー"))}は、攻撃するたびに属性を選べて、防具としてもどんな攻撃でも${findCard("ジョーカー").guard}減らせる。ジョーカーで倒した相手は、復活のカードを持っていても復活できない`])}
     <h3>状態異常</h3>
@@ -7803,6 +8081,11 @@ const LAB_PRESETS = [
     cpu: { hand: ["デカコウモリ", "木の棒", "小石投げ", "鉄の鎧", "浴衣"] },
   },
   {
+    name: "👾 鍛冶屋＆応援団実験", text: "鉄10個で装備を鍛えよう。応援団とサングラスも",
+    player: { mp: 20, materials: { iron: 10, gold: 0, powder: 0 }, hand: ["ドット鍛冶屋", "ドット応援団", "サングラス", "木の棒", "鉄の鎧", "短剣", "短剣", "ブラックホール"] },
+    cpu: { hand: ["閃光のレイピア", "天使の弓", "閃光のレイピア"] },
+  },
+  {
     name: "🃏 トランプ実験", text: "山札を引いて、ジョーカーで復活を打ち破ろう",
     player: { mp: 12, hand: ["トランプ山札", "トランプ山札", "ジョーカー", "ツヨクナール", "左ジャブ", "鉄の鎧"] },
     cpu: { hp: 12, hand: ["不死鳥の羽根", "エリクサーの指輪", "鉄の鎧"] },
@@ -8041,6 +8324,17 @@ document.querySelectorAll("dialog").forEach((dialog) => {
   dialog.querySelector("[data-close]").onclick = () => dialog.close();
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 });
+
+// 👾 鍛冶屋の画面のタブと「閉じる」ボタン
+$("smithTabs").onclick = (event) => {
+  const tab = event.target.closest("button")?.dataset.tab;
+  if (!tab || !smithState) return;
+  playSound("select");
+  smithState.tab = tab;
+  renderSmith();
+};
+$("smithClose").onclick = () => $("smithDialog").close();
+$("smithDialog").addEventListener("close", () => { const done = smithState?.resolve; smithState = null; done?.(); });
 
 // 難易度の選択ボタンを DIFFICULTIES から作る
 function renderLevels() {
