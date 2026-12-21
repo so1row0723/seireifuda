@@ -6376,7 +6376,8 @@ function powerText(card) {
   if (card.type === "summon") return card.ally ? `仲間 HP${ALLIES[card.ally].hp}` : card.name;
   if (card.mpHeal && card.power === undefined) return `HP＋（MP÷${card.mpHeal.divide}＋${card.mpHeal.add}）`;
   if (BUFFS[card.buff]?.mpRegen) return `毎ターンMP＋${BUFFS[card.buff].mpRegen}`;
-  if (card.type === "buff") return `${BUFFS[card.buff].name} ${BUFFS[card.buff].turns}ターン`;
+  if (BUFFS[card.buff]?.cheer) return `防御＋${BUFFS[card.buff].defense}・${BUFFS[card.buff].cheer.every}ターンごとに回復`; // 📣 ドット応援団（ダメージを受けるまで続く）
+  if (card.type === "buff") return `${BUFFS[card.buff].name} ${BUFFS[card.buff].turns ? `${BUFFS[card.buff].turns}ターン` : "ダメージを受けるまで"}`;
   if (card.type === "dud") return `${card.power}ダメージ`;
   if (card.type === "revive") return `HP${card.revive.hp}${card.revive.mp ? `/MP${card.revive.mp}` : ""}`;
   if (card.effect === "mine") return `素材＋${card.power}`;
@@ -6755,7 +6756,7 @@ function forecastAction(cards) {
   const ownBuff = BUFFS[main.selfBuff ?? comboBuffOf(cards) ?? (main.type === "buff" ? main.buff : "")];
   if (ownBuff?.suit) list.push(["hp", `${ownBuff.icon}${ownBuff.turns}ターン後に成立するHP`, state.player.hp > ownBuff.suit.drop ? `${state.player.hp - ownBuff.suit.drop}以下` : "なし（HP不足）"]);
   if (ownBuff?.mpRegen) list.push(["heal", `${ownBuff.icon}毎ターンMP`, `+${ownBuff.mpRegen}`]);
-  if (ownBuff?.defense && !ownBuff.attack) list.push(["heal", `${ownBuff.icon}${ownBuff.turns}ターン防御`, `+${ownBuff.defense}`]);
+  if (ownBuff?.defense && !ownBuff.attack) list.push(["heal", `${ownBuff.icon}${ownBuff.turns ? `${ownBuff.turns}ターン` : ""}防御`, `+${ownBuff.defense}`]); // 応援団は、ターン数なし
   if (cost > 0) list.push(["hp", "MP", `${state.player.mp} → ${state.player.mp - cost}`]);
   return list;
 }
