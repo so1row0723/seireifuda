@@ -586,6 +586,26 @@
   #craftDialog footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); font-weight: bold; }
   #craftButton { flex: none; padding: 9px 16px; border: 0; border-radius: 8px; background: var(--gold); color: #2b2000; font: inherit; font-weight: bold; cursor: pointer; }
   #craftButton:disabled { opacity: .4; cursor: default; }
+  /* ⚖️ 両替ウィンドウと 🏪 闇商人の露店 */
+  dialog.trade { width: min(560px, calc(100vw - 20px)); }
+  .trade-stock { padding: 8px 14px; font-weight: bold; background: #10131d; line-height: 1.5; }
+  .trade footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); font-weight: bold; }
+  .trade footer > div { min-width: 0; font-size: 14px; }
+  .trade-main { flex: none; padding: 9px 16px; border: 0; border-radius: 8px; background: var(--gold); color: #2b2000; font: inherit; font-weight: bold; cursor: pointer; }
+  .trade-main:disabled { opacity: .4; cursor: default; }
+  #exchangeBody { display: grid; gap: 6px; align-content: start; }
+  .swap-row { display: grid; grid-template-columns: 1fr auto auto auto auto auto; align-items: center; gap: 4px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 8px; background: #343c54; font-weight: bold; }
+  .swap-row b { min-width: 52px; text-align: center; font-size: 18px; }
+  .swap-row small { display: block; color: var(--sub); font-weight: normal; }
+  .swap-row button { min-width: 38px; min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: #10131d; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+  .swap-row button:disabled { opacity: .35; cursor: default; }
+  .swap-row .up { color: #7dffa8; } .swap-row .down { color: #ff9a9a; }
+  #shopBody { display: grid; gap: 6px; align-content: start; }
+  .ware { display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid #6a4d9e; border-radius: 8px; background: #2a2140; }
+  .ware .art { width: 60px; height: 60px; border-radius: 6px; }
+  .ware small { display: block; color: #dfe5f5; font-size: 12px; }
+  .ware button { min-height: 40px; padding: 4px 10px; border: 0; border-radius: 8px; background: var(--gold); color: #2b2000; font: inherit; font-weight: bold; cursor: pointer; }
+  .ware button:disabled { opacity: .4; cursor: default; }
   /* 👾 ドット鍛冶屋の画面 */
   #smithDialog { width: min(620px, calc(100vw - 20px)); }
   #smithStock { padding: 8px 14px; font-weight: bold; background: #10131d; line-height: 1.5; }
@@ -1138,6 +1158,30 @@
   </div>
   <div id="labList" class="dialog-body" tabindex="-1"></div>
 </dialog>
+<dialog id="exchangeDialog" class="trade" aria-labelledby="exchangeHeading">
+  <header>
+    <h2 id="exchangeHeading">⚖️ 等価交換（両替）</h2>
+    <button type="button" data-close aria-label="やめる">✕</button>
+  </header>
+  <div id="exchangeStock" class="trade-stock"></div>
+  <div id="exchangeBody" class="dialog-body" tabindex="-1"></div>
+  <footer>
+    <div id="exchangeInfo" aria-live="polite"></div>
+    <button type="button" id="exchangeButton" class="trade-main">⚖️ 交換する！</button>
+  </footer>
+</dialog>
+<dialog id="shopDialog" class="trade" aria-labelledby="shopHeading">
+  <header>
+    <h2 id="shopHeading">🏪 怪しい闇商人の露店</h2>
+    <button type="button" data-close aria-label="何も買わずに帰る">✕</button>
+  </header>
+  <div id="shopStock" class="trade-stock"></div>
+  <div id="shopBody" class="dialog-body" tabindex="-1"></div>
+  <footer>
+    <div id="shopInfo" aria-live="polite">「1枚だけですぜ。ヒッヒッ」</div>
+    <button type="button" id="shopLeave" class="trade-main">何も買わずに帰る</button>
+  </footer>
+</dialog>
 <dialog id="smithDialog" aria-labelledby="smithHeading">
   <header>
     <h2 id="smithHeading">👾 ドット鍛冶屋</h2>
@@ -1213,7 +1257,7 @@ const CONFIG = {
   healDecay: 0.85,          // 回復系を1回使うたびに、その人の回復系の出やすさを何倍にするか（1で変わらない）
   startGuardBoost: 1.14,    // 最初に配るときだけ、防具の出やすさをさらに変える（1で変えない。guardBoost と掛け算になる）
   startCraftBoost: 1.5,     // 最初に配るときだけ、合成・進化の出やすさをさらに変える（1で変えない）
-  guardBoost: 1.55,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
+  guardBoost: 1.56,         // 防具の出やすさ（1でふつう。大きいほど防具がよく出る）
   guardRarityBoost: { 1: 1.03, 2: 1.06, 3: 1.19, 4: 1.25 }, // 防具だけ、レア度ごとにさらに掛ける倍率（出にくいものほど多めに上げる）
   miscBoost: 1.12,          // 雑貨の出やすさの倍率
   pinchHp: 10,              // HPがこれ以下になると、観客が「ピンチ」のセリフを言う
@@ -1523,6 +1567,10 @@ const DELIVERY = {
   party: { card: "クラッカー", name: "不思議な白米", discount: 1, sky: "sunny" },
   comments: ["値上げしてごめんねぇ。丸太が高くって…", "最近、ダムの家賃が上がっちゃってさぁ…", "物価高だよねぇ。ぼくの前歯もすり減ってるよ…"], // 値上がりしたあとの注文で、ビーバーが言うこと
 };
+// ⚖️ 等価交換で、配り直せるもの（HP・MP・素材）。HPは minHp より少なくできない
+const EXCHANGE = { keys: ["hp", "mp", "iron", "gold", "powder"], minHp: 1 };
+// 🏪 闇商人。items … 並ぶ商品の数 minRarity … 商品になる一番低いレア度 prices … レア度ごとの値段（金）
+const SHOP = { items: 3, minRarity: 3, prices: { 3: 2, 4: 3 } };
 // 👾 ドット鍛冶屋。cost … 1回に使う鉄 rate … 鍛える成功率 rainRate … 大雨のときの成功率（合成・進化は必ず成功）
 const SMITH = { cost: 1, rate: 0.75, rainRate: 0.5 };
 // 🃏 トランプ山札。suits … マーク jokerRate … ジョーカーが出る確率 perTurn … 1ターンに引ける回数
@@ -1752,6 +1800,8 @@ const CARDS = [
   { type: "buff", name: "アイマスク",       element: "none", rarity: 2, weight: 0.8, buff: "mask" },
   { type: "buff", name: "ドット応援団",     element: "none", rarity: 3, buff: "cheer", flavor: "フレー！ フレー！（8ビット）" },
   { type: "buff", name: "サングラス",       element: "none", rarity: 2, buff: "shades", flavor: "まぶしい日も、クールに" },
+  { type: "exchange", name: "等価交換", element: "none", rarity: 3, flavor: "何かを得るには、同じだけの何かを" },
+  { type: "shop", name: "闇商人",         element: "none", rarity: 3, flavor: "「ヒッヒッ… いい品、そろってますぜ」" },
   { type: "smith", name: "ドット鍛冶屋",    element: "none", rarity: 3, flavor: "カンカン！ 腕は8ビット、技は本物" },
   { type: "buff", name: "怪しい注射器",     element: "none", rarity: 4, weight: 0.8, buff: "dope" },
   { type: "buff", name: "証拠",             element: "none", rarity: 2, weight: 3, buff: "proof", comboOf: "ガベル", comboPower: 2, comboBuff: "lawyer" },
@@ -1843,7 +1893,7 @@ const CARDS = [
 
 // 1枚引いたときに、そのカードが出る確率（0〜1）を計算して、drawRate に入れておく
 // 同じレア度の中での出やすさ。武器は weaponBoost 倍、防具は guardBoost × guardRarityBoost 倍、雑貨は miscBoost 倍にする
-const MISC_TYPES = ["cure", "mp", "buff", "tool", "gamble", "craft", "smith", "order", "deck", "dud", "revive"]; // 雑貨の種類
+const MISC_TYPES = ["cure", "mp", "buff", "tool", "gamble", "craft", "smith", "exchange", "shop", "order", "deck", "dud", "revive"]; // 雑貨の種類
 const typeBoost = { attack: CONFIG.weaponBoost, guard: CONFIG.guardBoost, ...Object.fromEntries(MISC_TYPES.map((type) => [type, CONFIG.miscBoost])) };
 const startBoost = { attack: CONFIG.startWeaponBoost, guard: CONFIG.startGuardBoost, craft: CONFIG.startCraftBoost }; // 最初に配るときだけ、さらに掛ける
 const cardWeight = (card) => (card.weight ?? 1) * (typeBoost[card.type] ?? 1) * (card.type === "guard" ? CONFIG.guardRarityBoost[card.rarity] : 1);
@@ -2272,6 +2322,7 @@ function canUseAsMain(fighter, card) {
   if (card.blastPowder) return !fighter.isCpu && fighter.hand.some((c) => c.spark && (c.mpCost || 0) <= fighter.mp); // 火をつけるカードが必要。CPUは cpuBlast で使う
   if (card.type === "craft") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand"); // 暗闇では手札が見えないので使えない。CPUは cpuCraft で使う
   if (card.type === "order") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand") && affordableOrders(fighter).length > 0;
+  if (["exchange", "shop"].includes(card.type)) return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand"); // CPUは cpuExchange・cpuShop で使う
   if (card.type === "smith") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand") && fighter.materials.iron >= SMITH.cost; // 鉄がないと使えない。CPUは cpuSmith で使う
   if (card.type === "deck") return !fighter.isCpu && !hasStatusEffect(fighter, "hidesHand"); // 上限まで引いたあとも、選ぶとボタンで知らせる。CPUは cpuDeck で使う // 合成と同じ。CPUは cpuOrder で使う
   if (isHealCard(card) && isHealBanned(fighter)) return false; // 副作用の間は、回復のカードを使えない
@@ -2367,7 +2418,7 @@ const calcTurnDamage = (fighter, card = {}) => {
 // ・カードを使うと状態異常で倒れるが、パスすれば生き残れるとき
 function shouldAllowRest(fighter) {
   const usable = fighter.hand.filter((c) => canUseAsMain(fighter, c));
-  const isUseless = (c) => ["dud", "gamble", "craft", "smith", "order", "deck"].includes(c.type) || c.effect === "mine" || (c.type === "summon" && fighter.ally) || (c.effect === "hourglass" && !hpGap(fighter, c)) || (c.type === "plus" && !fighter.isCpu) || (c.type === "cure" && !isSick(fighter, c)) || (c.type === "buff" && !canBuff(fighter, c)); // 相手にしか使えないものも含む
+  const isUseless = (c) => ["dud", "gamble", "craft", "smith", "exchange", "shop", "order", "deck"].includes(c.type) || c.effect === "mine" || (c.type === "summon" && fighter.ally) || (c.effect === "hourglass" && !hpGap(fighter, c)) || (c.type === "plus" && !fighter.isCpu) || (c.type === "cure" && !isSick(fighter, c)) || (c.type === "buff" && !canBuff(fighter, c)); // 相手にしか使えないものも含む
   if (usable.length > 0 && usable.every(isUseless)) return true;
   const turnEnd = calcStatusDamage(fighter, "turnEndDamage");
   return fighter.hp > turnEnd && fighter.hp <= turnEnd + calcStatusDamage(fighter, "useDamage");
@@ -2399,7 +2450,7 @@ function drawTrump(canJoker = true) {
   return { ...findCard("トランプ"), name: `${suit}${number}のトランプ`, power: number, rarity: number >= 11 ? 3 : number >= 6 ? 2 : 1, art: `トランプ${suit}${number}`, uid: nextUid++ };
 }
 // 手札を並べる順番。左に書いた種類ほど前に来る（武器 → ＋カード → 防具 → 魔法 → 特殊 → 回復）
-const HAND_ORDER = ["attack", "plus", "guard", "miracle", "summon", "dud", "revive", "craft", "smith", "order", "deck", "gamble", "buff", "tool", "heal", "cure", "mp"];
+const HAND_ORDER = ["attack", "plus", "guard", "miracle", "summon", "dud", "revive", "craft", "smith", "exchange", "shop", "order", "deck", "gamble", "buff", "tool", "heal", "cure", "mp"];
 
 // 手札を種類ごとに並べかえる。同じ種類の中では、数字の大きい順 → 属性順（無・火・水・木・全）
 function sortHand(hand) {
@@ -2599,6 +2650,15 @@ const ART = {
   咳: turn(38, sword({ blade: "poison", guard: "leaf", grip: "#375a1c", gem: "poison" }, line("M50 18L46 26L54 34L47 44L52 54", "#2c5a1088", 2.4))) + virus(24, 26, .85) + virus(78, 62, .72) + virus(40, 78, .5) + ball(82, 36, 2.6, "poison") + ball(16, 54, 2.4, "poison"),
   鏡の聖剣: turn(38, sword({ w: 10, top: 2, blade: "mirror", guard: "steel", grip: "blue", gem: "ice", gw: 18 }, path("M42 44L58 30V38L42 52Z", "#ffffffcc", FLAT), path("M42 24L55 13L58 17L42 31Z", "#ffffffaa", FLAT))) + sparkle(82, 20, 1.2) + sparkle(54, 30, .8) + line("M80 44L94 50M72 56L84 66", "#ffffffcc", 2.6),
   日本刀: move(0, 2, 1.12, 40, path("M47 70C46 44 48 22 57 0C55 22 54 46 54 70Z", "steel"), path("M47.500 70C47 46 49 24 57 0C56 6 54 12 53 20C51 30 51 50 51 70Z", "#ffffff55", FLAT), line("M51.200 66C50.200 60 52 56 51 50C50.400 44 52.400 40 51.600 34C51.200 28 53 24 53 18C53.400 12 55 8 56 3", "#f4f8ff", 2.2), rect(45.500, 68, 9, 6, "gold", 1), oval(50, 76, 11, 3.600, "#3a2a1a"), ball(44, 76, 1.2, "gold", FLAT) + ball(56, 76, 1.2, "gold", FLAT), rect(45.500, 79, 9, 22, "#1a1522", 3), line("M46 82L54 87L46 92L54 97M54 82L46 87L54 92L46 97", "#f0e6d0", 1.8), rect(45, 100, 10, 4, "gold", 1)) + sparkle(18, 22, .8, "#e8f1ff") + line("M10 50C16 40 26 34 36 32", "#ffffffaa", 2.4),
+  等価交換: rect(46, 20, 8, 66, "gold", 3) + path("M28 94H72L66 84H34Z", "gold") + line("M12 28H88", "#1a1522", 7) + line("M12 28H88", "#ffd34d", 3.5) + ball(50, 22, 7, "gold") +
+    line("M14 30L6 60M14 30L34 60M86 30L66 60M86 30L94 60", "#1a1522", 1.8) +
+    path("M2 60H38C36 72 28 76 20 76C12 76 4 72 2 60Z", "gold") + path("M62 60H98C96 72 88 76 80 76C72 76 64 72 62 60Z", "gold") +
+    path("M20 57C12 50 11 43 15 41C18 40 20 42 20 44C20 42 22 40 25 41C29 43 28 50 20 57Z", "#e8344a") + `<text x="20" y="51" text-anchor="middle" font-size="7" font-weight="900" fill="#fff" stroke="none">HP</text>` +
+    oval(76, 56, 7, 3, "gold") + oval(76, 52, 7, 3, "gold") + oval(86, 56, 6, 3, "#b0b8c8") + path("M84 50L88 44L92 50L88 56Z", "#9b6bff") + sparkle(50, 8, .8) + sparkle(92, 36, .5),
+  闇商人: path("M6 96C10 70 20 58 50 56C80 58 90 70 94 96Z", "#3a2457") + path("M50 6C30 6 20 24 22 46C24 58 34 64 50 64C66 64 76 58 78 46C80 24 70 6 50 6Z", "#4a2d6e") + path("M50 18C38 18 32 30 33 42C34 52 41 56 50 56C59 56 66 52 67 42C68 30 62 18 50 18Z", "#120c1c") +
+    oval(42, 38, 4, 2.4, "#ffe25c") + oval(58, 38, 4, 2.4, "#ffe25c") + path("M40 47C45 52 55 52 60 47C55 50 45 50 40 47Z", "#ffe25c", FLAT) +
+    path("M60 72C60 64 84 64 84 72L86 90C86 96 58 96 58 90Z", "#8a5a2a") + line("M62 71H82", "#1a1522", 3) + `<text x="72" y="88" text-anchor="middle" font-size="14" font-weight="900" fill="#ffd34d" stroke="#1a1522" stroke-width="2" paint-order="stroke">G</text>` +
+    rect(12, 66, 18, 22, "#ffcf6a", 4) + line("M21 60V66", "#1a1522", 2.5) + path("M14 70H28V84H14Z", "#fff2b0", FLAT) + sparkle(8, 60, .5) + sparkle(90, 14, .7) + sparkle(30, 12, .5),
   ドット鍛冶屋: `<g stroke="none">${dots(2, 4, 6, [
     "...kkkk...kkkkk.",
     "..khhhhk..kdddk.",
@@ -3189,6 +3249,8 @@ async function takeTurn(side) {
       if (!state.result) await cpuOrder(me);
       if (!state.result) await cpuDeck(me);
       if (!state.result) await cpuSmith(me);
+      if (!state.result) await cpuShop(me);
+      if (!state.result) await cpuExchange(me);
     }
     // 合成の爆発で決着したら、行動はしない（null）
     const action = state.result ? null : isBound ? { kind: "skip" } : me.isCpu ? cpuChooseAction(me, foe) : await askPlayerAction(me);
@@ -3728,6 +3790,117 @@ async function cpuSmith(me) {
   if (!card || state.result || hasStatusEffect(me, "hidesHand") || me.materials.iron < SMITH.cost) return;
   if (me.level === "easy" && chance(0.5)) return;
   await runSmith(me, card);
+}
+
+// ⚖️ 配り直せるものの名前と、今の数
+const exchangeLabel = (key) => ({ hp: "❤️ HP", mp: "💜 MP" }[key] ?? materialLabel(key));
+const exchangeValue = (fighter, key) => (key === "hp" ? fighter.hp : key === "mp" ? fighter.mp : fighter.materials[key]);
+const exchangeTotal = (values) => EXCHANGE.keys.reduce((sum, key) => sum + values[key], 0);
+
+// ⚖️ 等価交換。values の数に配り直す（合計は変わらない）。使うとカードはなくなる。番は終わらない
+function applyExchange(me, card, values) {
+  const changes = EXCHANGE.keys.filter((key) => values[key] !== exchangeValue(me, key))
+    .map((key) => `${exchangeLabel(key)} ${exchangeValue(me, key)}→${values[key]}`);
+  useCards(me, [card]);
+  me.hp = values.hp;
+  me.mp = values.mp;
+  for (const key of Object.keys(MATERIALS)) me.materials[key] = values[key];
+  addLog(`⚖️ ${me.name}の${cardLabel(card)}！ ${changes.join("、")}`, "miracle");
+  showPlay(me, [card], "⚖️ 等価交換！", "");
+  showPopup(me, "⚖️両替！", "mp");
+  playSound("coins");
+  tidyHand(me);
+  render();
+}
+
+// ⚖️ プレイヤーの両替ウィンドウ。閉じるまで待つ。やめたときは、カードはなくならない
+async function runExchange(me, card) {
+  await new Promise((resolve) => {
+    const values = Object.fromEntries(EXCHANGE.keys.map((key) => [key, exchangeValue(me, key)]));
+    exchangeState = { card, start: { ...values }, values, resolve };
+    renderExchange();
+    $("exchangeDialog").showModal();
+  });
+  clearStage();
+  render();
+}
+let exchangeState = null; // 両替ウィンドウの状態。start：開いたときの数 values：配り直した数
+
+// CPUの等価交換。HPが少ないときに、素材を全部HPに変える（副作用で回復できないときはしない）
+async function cpuExchange(me) {
+  const card = me.hand.find((c) => c.type === "exchange");
+  const stock = Object.values(me.materials).reduce((a, b) => a + b, 0);
+  if (!card || state.result || hasStatusEffect(me, "hidesHand") || isHealBanned(me) || me.hp > CPU.healHp || stock === 0) return;
+  if (me.level === "easy" && chance(0.5)) return;
+  applyExchange(me, card, { hp: me.hp + stock, mp: me.mp, iron: 0, gold: 0, powder: 0 });
+  await sleep(playWait("playDelay") + CONFIG.cpuDelay);
+  clearStage();
+}
+
+// 🏪 闇商人の商品。★3以上のカード（ふつうに引けるもの）から、引きやすさにしたがって、ちがう3枚を選ぶ
+function shopItems() {
+  const pool = CARDS.filter((card) => card.rarity >= SHOP.minRarity && card.drawRate > 0 && card.type !== "shop");
+  const items = [];
+  while (items.length < SHOP.items && pool.length > 0) {
+    const card = pickWeighted(pool, (c) => c.drawRate);
+    pool.splice(pool.indexOf(card), 1);
+    items.push(card);
+  }
+  return items;
+}
+const shopPrice = (card) => SHOP.prices[card.rarity] ?? SHOP.prices[SHOP.minRarity];
+
+// 🏪 金を払って、商品を1枚手札に加える（手札の上限を超えても持てる）
+function buyCard(me, item) {
+  const price = shopPrice(item);
+  const card = { ...item, uid: nextUid++ };
+  addMaterial(me, "gold", -price);
+  me.hand.push(card);
+  if (!me.isCpu) markAsDrawn([card]);
+  tidyHand(me);
+  playSound("coins");
+  addLog(`🏪 ${me.name}は${materialLabel("gold")}${price}で、${me.isCpu ? "何かのカード" : cardLabel(card)}を買った！`, "heal"); // CPUが買ったものは、手札なので見えない
+}
+
+// 🏪 闇商人を使う。開いた時点でカードはなくなる（同じ店は二度と来ない）。番は終わらない
+async function runShop(me, card) {
+  useCards(me, [card]);
+  const items = shopItems();
+  addLog(`🏪 ${me.name}の前に${cardLabel(card)}が現れた…「ヒッヒッ、いい品がありますぜ」`, "miracle");
+  showPlay(me, [card], "🏪 闇商人", "");
+  render();
+  if (me.isCpu) await cpuBuy(me, items);
+  else await new Promise((resolve) => {
+    shopState = { items, resolve };
+    $("shopInfo").textContent = "「1枚だけですぜ。ヒッヒッ」";
+    renderShop();
+    $("shopDialog").showModal();
+  });
+  clearStage();
+  render();
+}
+let shopState = null; // 露店の状態。items：並んでいる商品
+
+// CPUの買い物。買える中で一番価値の高いものを買う。よわいCPUは当てずっぽう
+async function cpuBuy(me, items) {
+  const affordable = items.filter((item) => shopPrice(item) <= me.materials.gold);
+  await sleep(CONFIG.cpuDelay);
+  if (affordable.length === 0) {
+    addLog(`🏪 ${me.name}は何も買わなかった`);
+    return;
+  }
+  const item = me.level === "easy" ? pickRandom(affordable) : affordable.reduce((a, b) => (cardValue(b) > cardValue(a) ? b : a));
+  buyCard(me, item);
+  render();
+  await sleep(CONFIG.cpuDelay);
+}
+
+// CPUが闇商人を使うか。金が足りるときだけ
+async function cpuShop(me) {
+  const card = me.hand.find((c) => c.type === "shop");
+  if (!card || state.result || hasStatusEffect(me, "hidesHand") || me.materials.gold < SHOP.prices[SHOP.minRarity]) return;
+  if (me.level === "easy" && chance(0.5)) return;
+  await runShop(me, card);
 }
 
 // 🃏 トランプ山札から1枚引く。番は終わらない。手札の上限は関係ない。4回目でなくなる
@@ -4914,6 +5087,8 @@ function craftScore(me, foe, option) {
 // カードのだいたいの価値（HP何点ぶんか）
 function cardValue(card) {
   if (card.type === "smith") return 10;
+  if (card.type === "exchange") return 6;
+  if (card.type === "shop") return 9;
   if (card.type === "deck") return 4 * card.uses; // 1回でトランプ1枚（平均で攻撃7）
   if (card.counter === "nullify") return 15 * (card.uses || 1);
   if (card.type === "buff") return buffScore({ buffs: {} }, card.buff);
@@ -5667,6 +5842,14 @@ async function askPlayerAction(me) {
       await performOrder(me, answer.card, answer.order, answer.cracker);
       continue;
     }
+    if (answer.exchange) { // 両替も、番は終わらない
+      await runExchange(me, answer.exchange);
+      continue;
+    }
+    if (answer.shop) { // 闇商人も、番は終わらない
+      await runShop(me, answer.shop);
+      continue;
+    }
     if (answer.smith) { // 鍛冶屋も、番は終わらない
       await runSmith(me, answer.smith);
       continue;
@@ -5844,6 +6027,62 @@ function renderSmith() {
   }
   $("smithBody").replaceChildren(...items.map((item) => (typeof item === "string" ? Object.assign(document.createElement("p"), { textContent: item }) : item)));
   $("smithInfo").textContent = smithState.note || (canPayIron ? "鍛えるカードか、作るものを選んでください" : `${materialLabel("iron")}がなくなった！`);
+}
+
+// ⚖️ 両替ウィンドウの中身を作る。−と＋で、合計が変わらないように配り直す
+function renderExchange() {
+  const { start, values } = exchangeState;
+  const rest = exchangeTotal(start) - exchangeTotal(values); // まだ配っていないポイント（マイナスなら配りすぎ）
+  const banned = isHealBanned(state.player); // 副作用の間は、HPを増やせない
+  const min = (key) => (key === "hp" ? EXCHANGE.minHp : 0);
+  const max = (key) => (key === "hp" && banned ? start.hp : Infinity);
+  $("exchangeStock").innerHTML = `合計ポイント：${exchangeTotal(start)}（HP・MP・素材は1つ＝1ポイント）<br><small>HPは${EXCHANGE.minHp}より少なくできない${banned ? "・💀副作用中はHPを増やせない" : ""}</small>`;
+  $("exchangeBody").replaceChildren(...EXCHANGE.keys.map((key) => {
+    const row = document.createElement("div");
+    row.className = "swap-row";
+    const diff = values[key] - start[key];
+    row.innerHTML = `<span>${exchangeLabel(key)}<small>今：${start[key]}</small></span>`;
+    const step = (amount, label) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      const next = values[key] + amount;
+      button.disabled = next < min(key) || next > max(key) || (amount > 0 && amount > rest);
+      button.onclick = () => { playSound("select"); values[key] = next; renderExchange(); };
+      return button;
+    };
+    const number = document.createElement("b");
+    number.className = diff > 0 ? "up" : diff < 0 ? "down" : "";
+    number.textContent = `${values[key]}${diff ? `(${diff > 0 ? "+" : ""}${diff})` : ""}`;
+    row.append(step(-5, "−5"), step(-1, "−1"), number, step(1, "＋1"), step(5, "＋5"));
+    return row;
+  }));
+  const isChanged = EXCHANGE.keys.some((key) => values[key] !== start[key]);
+  $("exchangeInfo").textContent = rest > 0 ? `あと ${rest} ポイント配ってください` : isChanged ? "⭕ 合計ぴったり！ 交換できます" : "減らしたいものを−で減らしてください";
+  $("exchangeButton").disabled = rest !== 0 || !isChanged;
+}
+
+// 🏪 露店の中身を作る。買えるのは1枚だけ
+function renderShop() {
+  const gold = state.player.materials.gold;
+  $("shopStock").textContent = `${materialLabel("gold")} ${gold}個 ／ ★3は${materialLabel("gold")}${SHOP.prices[3]}・★4は${materialLabel("gold")}${SHOP.prices[4]}`;
+  $("shopBody").replaceChildren(...shopState.items.map((item) => {
+    const row = document.createElement("div");
+    row.className = "ware";
+    const price = shopPrice(item);
+    row.innerHTML = `${artHtml(item)}<span>${cardLabel(item)} <small>${"★".repeat(item.rarity)} ${bandText(item)}／${powerText(item)}</small><small>${keyPoints(item).slice(0, 3).join("・")}</small></span>`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `${materialLabel("gold")}${price}で買う`;
+    button.disabled = gold < price;
+    button.onclick = () => {
+      buyCard(state.player, item);
+      $("shopInfo").textContent = `「まいど…ヒッヒッ」 ${cardLabel(item)}を手に入れた！`;
+      $("shopDialog").close();
+    };
+    row.append(button);
+    return row;
+  }));
 }
 
 // 「合成する！」を押したとき
@@ -6260,7 +6499,7 @@ function previewChange() {
       cpu: dealt > 0 ? { hp: -dealt, lethal: incoming.lethal } : {},
     };
   }
-  if (selected.length === 0 || ["craft", "smith", "order", "deck"].includes(selected[0].type)) return {};
+  if (selected.length === 0 || ["craft", "smith", "exchange", "shop", "order", "deck"].includes(selected[0].type)) return {};
   // 相手を選ぶ画面では、それぞれの欄に「その人に使ったときの変化」を出す
   if (phase === "target") return { player: previewUse(selected, "self").player, cpu: previewUse(selected, "foe").cpu };
   return phase === "action" ? previewUse(selected, usualTarget(selected[0])) : {};
@@ -6349,7 +6588,7 @@ function bonusTexts({ damage, hp, mp }) {
 function bandText(card) {
   if (card.type === "summon") return `🐾 召喚・${elementLabel(card.element)}`;
   if (card.type === "cure") return "💗 治療";
-  if (["buff", "tool", "gamble", "craft", "smith", "order", "deck"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
+  if (["buff", "tool", "gamble", "craft", "smith", "exchange", "shop", "order", "deck"].includes(card.type)) return `🧰 雑貨・${elementLabel(card.element)}`;
   if (card.pickElement) return "🃏 属性を選べる・攻防";
   if (card.type === "dud") return "⭐ 特殊";
   if (card.type === "revive") return "🌅 復活";
@@ -6372,6 +6611,8 @@ function powerText(card) {
   if (card.type === "order") return `${DELIVERY.turns}ターン後に配達`;
   if (card.type === "deck") return `トランプを引く 残り${card.uses}回`;
   if (card.type === "smith") return "鍛える・合成";
+  if (card.type === "exchange") return "HP・MP・素材を両替";
+  if (card.type === "shop") return "レアカードを金で買う";
   if (card.name === "トランプ") return "攻撃 1〜13";
   if (card.type === "summon") return card.ally ? `仲間 HP${ALLIES[card.ally].hp}` : card.name;
   if (card.mpHeal && card.power === undefined) return `HP＋（MP÷${card.mpHeal.divide}＋${card.mpHeal.add}）`;
@@ -6403,7 +6644,7 @@ const cardColorClass = (card) => `${colorName(card)} r${card.rarity}`;
 
 function colorName(card) {
   if (card.pickElement) return "all"; // ジョーカーは虹色
-  if (["attack", "plus", "buff", "tool", "gamble", "craft", "smith", "order", "deck", "summon"].includes(card.type)) return card.element;
+  if (["attack", "plus", "buff", "tool", "gamble", "craft", "smith", "exchange", "shop", "order", "deck", "summon"].includes(card.type)) return card.element;
   if (card.type === "miracle" || isGuardMagic(card)) return "miracle"; // 防御奇跡も、奇跡と同じ見た目
   if (card.type === "guard") return `guard ${card.element || "special"}`;
   if (card.type === "dud") return "special";
@@ -6484,6 +6725,8 @@ function baseShortPower(card) {
   if (card.type === "order") return `注文${card.uses > 1 ? `×${card.uses}` : ""}`;
   if (card.type === "deck") return `残り${card.uses}`;
   if (card.type === "smith") return "鍛冶";
+  if (card.type === "exchange") return "両替";
+  if (card.type === "shop") return "お店";
   if (BUFFS[card.buff]?.cheer) return "応援団";
   if (card.name === "トランプ") return "攻1〜13"; // 図鑑の見本
   if (card.pickElement) return `攻${card.power}/防${card.guard}`; // ジョーカー
@@ -6619,6 +6862,8 @@ function keyPoints(card) {
     const { every, skills, armor } = ALLIES[card.ally];
     points.push(`${every}ターンごとに技を1つ使う`, ...(armor ? [`🛡️固有防御${armor}`] : []), skills.map((skill) => skill.name).join("・"), state.player.ally ? `今の${allyLabel(state.player.ally)}と入れかわる` : "相手から受けるダメージは仲間も受ける");
   }
+  if (card.type === "exchange") points.push("HP・MP・鉄・金・爆薬を配り直す", "合計は変わらない", "番は終わらない");
+  if (card.type === "shop") points.push("★3〜★4のカードが3枚並ぶ", `1枚だけ買える（${materialLabel("gold")}${SHOP.prices[3]}〜${SHOP.prices[4]}）`, "番は終わらない");
   if (card.type === "smith") points.push(`${materialLabel("iron")}1つで武器・防具を＋1`, `成功${roundPercent(SMITH.rate)}（大雨${roundPercent(SMITH.rainRate)}）`, `${materialLabel("iron")}1つで合成・進化`, "何回でも・番は終わらない");
   if (card.type === "deck") points.push("トランプを1枚引く（攻1〜13）", `1ターンに${TRUMP.perTurn}回まで・番は終わらない`, `約${roundPercent(TRUMP.jokerRate)}でジョーカー`);
   if (card.name === "トランプ") points.push("引いたときに1〜13が決まる");
@@ -6909,6 +7154,12 @@ function renderPanel() {
       const { name, icon, turns } = BUFFS[DELIVERY.party.sky];
       message = "🎉 クラッカーのお祝い割引！";
       forecast = [["heal", `${DELIVERY.party.name}（${materialLabel("gold")}）`, `${deliveryCost(DELIVERY.party.name)} → ${partyCost()}`], ["heal", `${icon}${name}`, `${turns}ターン`]];
+    } else if (main.type === "exchange") {
+      message = "⚖️ HP・MP・素材を、合計を変えずに配り直せる（やめれば、カードはなくならない）";
+      forecast = [];
+    } else if (main.type === "shop") {
+      message = `🏪 闇商人がレアカードを3枚売りに来る（${materialLabel("gold")}：${state.player.materials.gold}）。開くと、何も買わなくてもカードはなくなる`;
+      forecast = [];
     } else if (main.type === "smith") {
       message = `👾 ${materialLabel("iron")}1つで、装備を鍛えたり（成功率${roundPercent(smithRate())}）、合成・進化したりできる（${materialLabel("iron")}：${state.player.materials.iron}）`;
       forecast = [];
@@ -6930,7 +7181,11 @@ function renderPanel() {
     } else if (forecast.length === 0) {
       message = `${cardLabel(main)}：${powerText(main)}`;
     }
-    if (main.type === "smith") {
+    if (main.type === "exchange") {
+      buttons = [["⚖️ 両替ウィンドウを開く", () => answerPlayer({ exchange: main }), true], ["やめる", cancel]];
+    } else if (main.type === "shop") {
+      buttons = [["🏪 露店をのぞく", () => answerPlayer({ shop: main }), true], ["やめる", cancel]];
+    } else if (main.type === "smith") {
       buttons = [["👾 鍛冶屋を開く", () => answerPlayer({ smith: main }), true], ["やめる", cancel]];
     } else if (main.type === "deck") {
       const isFull = state.player.deckUses >= TRUMP.perTurn;
@@ -7046,7 +7301,7 @@ const BOOK_TABS = [
   { name: "すべて",     types: null },
   { name: "武器",       types: ["attack", "plus"] },
   { name: "防具",       types: ["guard"], also: (card) => card.guard || card.counter }, // 防御に使える武器も載せる
-  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "smith", "order", "deck", "gamble", "buff", "tool"] },
+  { name: "回復・雑貨", types: ["heal", "cure", "mp", "dud", "revive", "craft", "smith", "exchange", "shop", "order", "deck", "gamble", "buff", "tool"] },
   { name: "仲間",       types: ["summon"] },
   { name: "奇跡",       types: ["miracle"], also: isGuardMagic },
   { name: "🔨 合成レシピ一覧", types: [], isRecipes: true }, // カードではなく、レシピを並べる
@@ -7054,7 +7309,7 @@ const BOOK_TABS = [
 const TYPE_NAMES = {
   attack: "武器", plus: "武器（＋カード）", guard: "防具",
   heal: "回復", cure: "雑貨（治療）", mp: "雑貨（MP回復）",
-  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", order: "雑貨（出前）", deck: "雑貨（トランプ）", smith: "雑貨（鍛冶屋）", tool: "雑貨（道具）", summon: "召喚（仲間）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
+  buff: "雑貨（持続効果）", gamble: "雑貨（運試し）", craft: "雑貨（合成）", order: "雑貨（出前）", deck: "雑貨（トランプ）", smith: "雑貨（鍛冶屋）", exchange: "雑貨（両替）", shop: "雑貨（お店）", tool: "雑貨（道具）", summon: "召喚（仲間）", dud: "雑貨（特殊）", revive: "雑貨（復活・自動発動）", miracle: "奇跡",
 };
 const elementLabel = (element) => ELEMENTS[element].icon + ELEMENTS[element].name;
 
@@ -7140,6 +7395,8 @@ function bookStats(card) {
     if (card.revive.mp) stats.push(["MP回復", card.revive.mp]);
   } else if (card.effect === "mine") stats.push(["増える素材", `1種類を＋${card.power}`]);
   else if (card.name === "トランプ") stats.push(["攻撃力", "1〜13（引いたときに決まる）"]);
+  else if (card.type === "exchange") stats.push(["交換のレート", "どれも1つ＝1ポイント"], ["配り直せるもの", "HP・MP・🔩鉄・🪙金・🧨爆薬"]);
+  else if (card.type === "shop") stats.push(["商品", `★${SHOP.minRarity}〜★4のカード${SHOP.items}枚`], ["値段", `★3は${materialLabel("gold")}${SHOP.prices[3]}・★4は${materialLabel("gold")}${SHOP.prices[4]}`]);
   else if (card.type === "smith") stats.push(["1回の工賃", `${materialLabel("iron")}${SMITH.cost}`], ["鍛える成功率", `${roundPercent(SMITH.rate)}（大雨のときは${roundPercent(SMITH.rainRate)}）`], ["合成・進化", "必ず成功"]);
   else if (card.type === "deck") stats.push(["1ターンに", `${TRUMP.perTurn}回まで`], ["出るカード", `トランプ（攻撃1〜13）約${roundPercent(1 - TRUMP.jokerRate)}・ジョーカー約${roundPercent(TRUMP.jokerRate)}`]);
   else if (card.power) stats.push([card.effect === "heal" ? "HP回復" : powerNames[card.type] || "攻撃力", card.power]);
@@ -7240,6 +7497,8 @@ function bookEffect(card) {
   if (card.type === "order") texts.push(deliveryText(), partyText());
   if (card.type === "deck") texts.push(deckText());
   if (card.type === "smith") texts.push(smithText());
+  if (card.type === "exchange") texts.push(exchangeText());
+  if (card.type === "shop") texts.push(shopText());
   if (card.type === "tool") texts.push("MPはいらない。1回使うとなくなる。"); // 目を瞑る・雨乞い
   if (card.name === "トランプ") texts.push(`<br><b>【トランプ】</b>トランプ山札から引いたときに、マーク（${TRUMP.suits.join("")}）と数字（1〜13）が決まる。数字がそのまま攻撃力になる物理武器（例：♠7のトランプなら攻撃7）。11〜13は大当たり。＋カードも重ねられる。`);
   if (card.pickElement) texts.push(`<br><b>【属性を選ぶ】</b>攻撃するたびに、${TRUMP.elements.map(elementLabel).join("・")}の6つから、好きな属性を選べる（＋カードを重ねても、選んだ属性のまま）。<br><b>【攻防一体】</b>防具としても出せる。どんな属性の攻撃でも、物理でも魔法でも、ダメージを${card.guard}減らす（防具を貫通する攻撃だけは防げない）。防御に使うとなくなる。<br><b>【復活を打ち破る】</b>この攻撃で相手のHPを0にしたときは、相手が${CARDS.filter((c) => c.type === "revive").map(cardLabel).join("や")}などの復活のカードを持っていても、復活できずに倒れる。`);
@@ -7373,6 +7632,9 @@ const ALLY_NOTE = () => "仲間は1人1体まで。もういるときに呼ぶ�
 const deliveryText = () => `${materialLabel("gold")}を払って、${Object.entries(DELIVERY.menu).map(([name, gold]) => `${name}（${gold}個）`).join("か")}を注文できる。注文しても番は終わらず、続けて攻撃などができる。${DELIVERY.turns}ターン後の自分のターンの最初に、ビーバーが届けてくれる（手札が満タンでも届く）。バトルが始まって${DELIVERY.raiseAfter}ターンたつと、どれも${materialLabel("gold")}${DELIVERY.raise}個ぶん値上がりする（ターンは、お互いの番を合わせて数える）。暗闇の間は注文できない。`;
 // クラッカーとビーバーイーツの連携の説明（図鑑とルール説明で使う）
 const partyText = () => `<br><b>【🎉お祝い割引】</b>${DELIVERY.party.card}とビーバーイーツを一緒に使うと、攻撃の代わりに、${DELIVERY.party.name}を${materialLabel("gold")}${DELIVERY.party.discount}個引き（ふつうは${DELIVERY.menu[DELIVERY.party.name]}個 → ${DELIVERY.menu[DELIVERY.party.name] - DELIVERY.party.discount}個）で注文できて、すぐに${BUFFS[DELIVERY.party.sky].icon}${BUFFS[DELIVERY.party.sky].name}になる。番は終わらない。${DELIVERY.party.card}は1枚につき1回でなくなり、ビーバーイーツは1回分だけ使う。`;
+// 等価交換と闇商人の説明（図鑑とルール説明で使う）
+const exchangeText = () => `使うと両替ウィンドウが開き、自分のHP・MP・${materialLabel("iron")}・${materialLabel("gold")}・${materialLabel("powder")}を、合計（どれも1つ＝1ポイント）を変えずに自由に配り直せる（例：HPを10減らしてMPを10増やす、${materialLabel("iron")}3と${materialLabel("gold")}3を減らしてHPを6増やす）。HPは${EXCHANGE.minHp}より少なくできない。💀副作用でHPが回復しない間は、HPを増やせない。HPを減らしてもダメージにはならない（応援団は逃げない）。番は終わらない。交換するとカードはなくなるが、やめればなくならない。暗闇の間は使えない。`;
+const shopText = () => `使うと「怪しい闇商人の露店」が開き、★${SHOP.minRarity}〜★4のカード（ふつうに引けるもの）から、ランダムに${SHOP.items}枚が並ぶ（出やすさは、ふつうに引くときと同じ）。${materialLabel("gold")}を払うと、好きなカードを1枚だけ買って手札に加えられる（★3は${materialLabel("gold")}${SHOP.prices[3]}、★4は${materialLabel("gold")}${SHOP.prices[4]}。手札の上限を超えても持てる）。何も買わずに帰ってもよい。開いた時点でカードはなくなる。番は終わらない。暗闇の間は使えない。`;
 // ドット鍛冶屋の説明（図鑑とルール説明で使う）
 const smithText = () => `使うと、ドット鍛冶屋の画面が開く。番は終わらず、「鍛冶屋を閉じる」を押すまで、${materialLabel("iron")}がある限り何回でも作業できる。鍛冶屋のカードは、使うとなくなる。${materialLabel("iron")}が0のときは使えない。暗闇の間も使えない。<br><b>【① 装備を鍛える】</b>${materialLabel("iron")}${SMITH.cost}つで、手札の物理武器（攻撃力＋1）か防具（防御力＋1）を1枚選んで、ずっと強くする（カードに「攻6(+1)」のように出る）。成功率は${roundPercent(SMITH.rate)}、${BUFFS.rain.icon}${BUFFS.rain.name}のときは${roundPercent(SMITH.rainRate)}。失敗しても${materialLabel("iron")}はなくなる。<br><b>【② 合成・進化】</b>合成カードと同じレシピ（例：短剣＋短剣→ツインダガー、木の棒→鉄バット、鉄の鎧→黄金の鎧）を、本来の素材（金や爆薬も）の代わりに${materialLabel("iron")}${SMITH.cost}つだけで作れる。必ず成功する。大爆発するレシピは、鍛冶屋は作らない。`;
 // トランプ山札の説明（図鑑とルール説明で使う）
@@ -7611,6 +7873,8 @@ function renderRules() {
       ...CARDS.filter((card) => card.mpHeal).map((card) => `${cardLabel(card)}は、自分のMP÷${card.mpHeal.divide}（切り捨て）＋${card.mpHeal.add}だけHPを回復する。MPは減らない`),
       `${RICE_SET.cards.join("と")}を両方選んで使うと、「${RICE_SET.name}」になってHPが${RICE_SET.power}回復する`,
     ])}
+    <h3>⚖️ 等価交換と 🏪 闇商人</h3>
+    ${list([exchangeText(), shopText()])}
     <h3>👾 ドット鍛冶屋</h3>
     ${list([smithText()])}
     <h3>🃏 トランプ山札</h3>
@@ -8086,6 +8350,10 @@ const LAB_PRESETS = [
     cpu: { hand: ["デカコウモリ", "木の棒", "小石投げ", "鉄の鎧", "浴衣"] },
   },
   {
+    name: "🏪 闇商人＆等価交換実験", text: "金で買い物、HPやMPを両替しよう",
+    player: { hp: 30, mp: 10, materials: { iron: 6, gold: 10, powder: 6 }, hand: ["闇商人", "闇商人", "等価交換", "等価交換", "木の棒", "プチメテオ"] },
+  },
+  {
     name: "👾 鍛冶屋＆応援団実験", text: "鉄10個で装備を鍛えよう。応援団とサングラスも",
     player: { mp: 20, materials: { iron: 10, gold: 0, powder: 0 }, hand: ["ドット鍛冶屋", "ドット応援団", "サングラス", "木の棒", "鉄の鎧", "短剣", "短剣", "ブラックホール"] },
     cpu: { hand: ["閃光のレイピア", "天使の弓", "閃光のレイピア"] },
@@ -8329,6 +8597,17 @@ document.querySelectorAll("dialog").forEach((dialog) => {
   dialog.querySelector("[data-close]").onclick = () => dialog.close();
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 });
+
+// ⚖️ 両替ウィンドウと 🏪 露店のボタン。✕で閉じると、両替はやめたことになる
+$("exchangeButton").onclick = () => {
+  if (!exchangeState) return;
+  const { card, values } = exchangeState;
+  applyExchange(state.player, card, values);
+  $("exchangeDialog").close();
+};
+$("exchangeDialog").addEventListener("close", () => { const done = exchangeState?.resolve; exchangeState = null; done?.(); });
+$("shopLeave").onclick = () => $("shopDialog").close();
+$("shopDialog").addEventListener("close", () => { const done = shopState?.resolve; shopState = null; done?.(); });
 
 // 👾 鍛冶屋の画面のタブと「閉じる」ボタン
 $("smithTabs").onclick = (event) => {
