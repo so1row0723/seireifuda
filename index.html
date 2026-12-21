@@ -633,6 +633,14 @@
   .trophy-toast b { display: block; color: var(--gold); }
   .trophy-toast small { display: block; font-size: 12px; }
   @keyframes trophyIn { 0% { opacity: 0; transform: translateX(40px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+  /* 🗑️ 実績を消す（3回確かめる） */
+  .trophy-reset { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
+  .trophy-reset p { flex: 1 1 100%; margin: 0; font-weight: bold; }
+  .trophy-reset p.warn { color: #ff9a9a; }
+  .trophy-reset button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: #10131d; color: var(--text); font: inherit; font-weight: bold; cursor: pointer; }
+  .trophy-reset button.danger { border-color: #ff5a5a; background: #7a1620; color: #fff; }
+  .trophy-reset button:disabled { opacity: .4; cursor: default; }
+  .trophy-reset input { width: 110px; min-height: 40px; padding: 4px 8px; border: 2px solid #ff5a5a; border-radius: 8px; background: #10131d; color: #fff; font: inherit; font-size: 18px; text-align: center; letter-spacing: 3px; }
   /* 🎨 プレイマットを選ぶ画面 */
   #matBody { display: grid; gap: 8px; align-content: start; }
   .mat-choice { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 10px; padding: 8px; border: 2px solid var(--line); border-radius: 10px; background: #232838; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
@@ -1300,6 +1308,7 @@
   </header>
   <p id="trophyInfo" class="trophy-info"></p>
   <div id="trophyBody" class="dialog-body" tabindex="-1"></div>
+  <footer id="trophyReset" class="trophy-reset" aria-live="polite"></footer>
 </dialog>
 <dialog id="matDialog" aria-labelledby="matHeading">
   <header>
@@ -4126,13 +4135,61 @@ function recordResult() {
 // 🏆 実績一覧の中身を作る
 function renderTrophies() {
   const count = TROPHIES.filter((t) => save.trophies[t.key]).length;
-  $("trophyInfo").innerHTML = `達成 ${count} / ${TROPHIES.length} ・ 通算 ${save.wins}勝<small>シミュレーション（実験室）のバトルでは解除されません。記録はこのブラウザに保存されます</small>`;
+  $("trophyInfo").innerHTML = `達成 ${count} / ${TROPHIES.length} ・ 通算 ${save.wins}勝<small>シミュレーション（実験室）のバトルでは解除されません。記録はこのブラウザに保存されます。「実績を消す」で消えるのは、実績と通算の勝ち数です（自己ベスト連勝とプレイマットは残ります）</small>`;
   $("trophyBody").innerHTML = TROPHIES.map((t) => {
     const date = save.trophies[t.key];
     const progress = t.goal && !t.count && !date ? `（いま ${Math.min(save.wins, t.goal)}/${t.goal}）` : "";
     return `<div class="trophy${date ? " got" : ""}"><span class="trophy-icon" aria-hidden="true">${date ? t.icon : "🔒"}</span>`
       + `<span><b>${t.name}</b><small>${t.text}${progress}</small></span><em>${date ? `${date}<br>達成！` : "未達成"}</em></div>`;
   }).join("");
+}
+
+// 🗑️ 実績を消すボタン。まちがえて消さないように、3回確かめる
+// step … 0：ボタンだけ 1：「けしていいですか？」 2：「ほんとにいいですか？」 3：番号の入力 done：消し終わった
+const RESET_CODE = "1253"; // 消すときに入力する番号
+function renderReset(step = 0) {
+  const box = $("trophyReset");
+  const button = (text, onClick, className = "") => {
+    const element = document.createElement("button");
+    element.type = "button";
+    element.textContent = text;
+    element.className = className;
+    element.onclick = () => { playSound("select"); onClick(); };
+    return element;
+  };
+  const message = (text, isWarn = true) => {
+    const element = document.createElement("p");
+    element.textContent = text;
+    if (isWarn) element.className = "warn";
+    return element;
+  };
+  const cancel = button("やめる", () => renderReset(0));
+  if (step === 0) {
+    box.replaceChildren(button("🗑️ 実績を消す", () => renderReset(1)));
+  } else if (step === 1) {
+    box.replaceChildren(message("けしていいですか？"), cancel, button("はい", () => renderReset(2), "danger"));
+  } else if (step === 2) {
+    box.replaceChildren(message("ほんとにいいですか？（消した実績は、もとに戻せません）"), cancel, button("はい、消します", () => renderReset(3), "danger"));
+  } else if (step === 3) {
+    const input = document.createElement("input");
+    input.inputMode = "numeric";
+    input.autocomplete = "off";
+    input.setAttribute("aria-label", `消すなら${RESET_CODE}と入力`);
+    const erase = button("🗑️ 消す", () => {
+      save.trophies = {};
+      save.wins = 0; // 「通算10勝」も、0からやり直す
+      writeSave();
+      renderTrophies();
+      renderReset("done");
+    }, "danger");
+    erase.disabled = true;
+    // 全角の数字（１２５３）で入れても通るようにする
+    input.oninput = () => { erase.disabled = input.value.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim() !== RESET_CODE; };
+    box.replaceChildren(message(`消すなら ${RESET_CODE} と入力してください`), input, cancel, erase);
+    input.focus();
+  } else {
+    box.replaceChildren(message("🗑️ 実績を消しました", false), button("🗑️ 実績を消す", () => renderReset(1)));
+  }
 }
 
 // 🎨 プレイマットを選ぶ画面と、背景の切り替え
@@ -8999,7 +9056,7 @@ document.querySelectorAll("[data-open]").forEach((button) => {
   button.onclick = () => {
     if (button.dataset.open === "bookDialog") renderBook();
     else if (button.dataset.open === "ideasDialog") renderIdeas();
-    else if (button.dataset.open === "trophyDialog") renderTrophies();
+    else if (button.dataset.open === "trophyDialog") { renderTrophies(); renderReset(0); }
     else if (button.dataset.open === "matDialog") renderMats();
     else renderRules();
     $(button.dataset.open).showModal();
