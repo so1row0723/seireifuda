@@ -1677,6 +1677,26 @@ const TROPHIES = [
   { key: "master",      icon: "👾", name: "匠の技",             text: "ドット鍛冶屋で、装備を+3まで鍛える" },
   { key: "vip",         icon: "🏪", name: "闇のお得意様",       text: "闇商人から★4のカードを買う" },
   { key: "survivor",    icon: "👑", name: "サバイバー",         text: "連勝サバイバルで5連勝する" },
+  { key: "roulette",    icon: "🔫", name: "ロシアンルーレット成功", text: "スナイパーで自分をうって外れ、✨好調になる" },
+  { key: "party",       icon: "🎉", name: "わぁ！ありがとうございます！", text: "クラッカーでビーバーを祝う（お祝い割引で注文する）" },
+  { key: "catchMaster", icon: "🥋", name: "白刃取り名人",       text: "1試合で白刃取りを5回する", count: "catches", goal: 5 },
+  { key: "rich",        icon: "💰", name: "富豪",               text: "🪙金を11個ためる" },
+  { key: "tycoon",      icon: "🤑", name: "大富豪",             text: "🪙金を20個ためる" },
+  { key: "income",      icon: "💹", name: "収入",               text: "🪙金を一気に3個以上増やす" },
+  { key: "overGuard",   icon: "🛡️", name: "過剰でしょ…",        text: "攻撃より30以上大きい防御力で防ぐ" },
+  { key: "noGuard",     icon: "🙅", name: "防御ってしってる？", text: "1試合で1回も防御せずに勝つ" },
+  { key: "atk30",       icon: "💥", name: "やりすぎ",           text: "30以上の攻撃をする" },
+  { key: "atk50",       icon: "☄️", name: "ほんとにやりすぎ",   text: "50以上の攻撃をする" },
+  { key: "atk100",      icon: "😈", name: "殺意マシマシ",       text: "100以上の攻撃をする" },
+  { key: "ko18",        icon: "⚡", name: "オーバーアタック",   text: "残りHPより18以上多いダメージで倒す" },
+  { key: "ko28",        icon: "💀", name: "オーバーキル",       text: "残りHPより28以上多いダメージで倒す" },
+  { key: "ko50",        icon: "☠️", name: "超オーバーキル",     text: "残りHPより50以上多いダメージで倒す" },
+  { key: "ko100",       icon: "👹", name: "殺意モリモリ",       text: "残りHPより100以上多いダメージで倒す" },
+  { key: "sparrow",     icon: "🐦", name: "すずめ？",           text: "1試合で相手に1ダメージを10回与える" },
+  { key: "ally1",       icon: "🤝", name: "初めての友達",       text: "仲間を呼ぶ" },
+  { key: "ally2",       icon: "🐾", name: "仲間ビギナー",       text: "1試合で仲間を2回呼ぶ" },
+  { key: "ally4",       icon: "🎪", name: "仲間上級者",         text: "1試合で仲間を4回呼ぶ" },
+  { key: "tank",        icon: "🏰", name: "タンク",             text: "HPを50以上にする" },
 ];
 // 🎨 プレイマット（バトルの背景）。見た目は CSS の body[data-mat="…"] で決める
 const MATS = [
@@ -3513,6 +3533,7 @@ async function takeTurn(side) {
 // 素材を増やす（クラフトで使うときは、amount をマイナスにする）
 function addMaterial(fighter, key, amount) {
   fighter.materials[key] += amount;
+  if (key === "gold" && amount >= 3) earn("income", fighter); // 🏆 収入
 }
 
 // 9・18・27…ターン目の最初に、お互いの素材を全部1ずつ増やす
@@ -3789,6 +3810,7 @@ function summonAlly(me, card) {
   const { icon, hp, every } = ALLIES[card.ally];
   if (me.ally) addLog(`${allyLabel(me.ally)}は、手をふって帰っていった`);
   me.ally = { key: card.ally, hp, turns: every, shield: 0 };
+  countTrophy(me, "allyCount", { ally1: 1, ally2: 2, ally4: 4 });
   addLog(`${icon} ${me.name}は${card.name}を仲間に呼んだ！（HP${hp}・${every}ターンごとに技を使う）`, "miracle");
   playCutIn(`${me.name}の仲間`, `${artHtml(card)}${icon}${card.name} 登場！`, "ally");
   playSound("summon");
@@ -4071,6 +4093,21 @@ function showTrophy(trophy) {
   }, 4500);
 }
 
+// 🏆 今の数で決まる実績（金・HP）。render のたびに調べる
+function checkTrophies() {
+  const me = state?.player;
+  if (!me) return;
+  if (me.materials.gold >= 11) earn("rich");
+  if (me.materials.gold >= 20) earn("tycoon");
+  if (me.hp >= 50) earn("tank");
+}
+// 🏆 1試合の中で数える実績。key の数を1増やし、goals（{ 実績: 回数 }）に届いたら解除する
+function countTrophy(fighter, key, goals) {
+  if (fighter !== state.player) return;
+  fighter[key] = (fighter[key] || 0) + 1;
+  for (const [trophy, goal] of Object.entries(goals)) if (fighter[key] >= goal) earn(trophy, fighter);
+}
+
 // バトルが終わったときの実績（勝ったときだけ）
 function recordResult() {
   const me = state.player;
@@ -4083,6 +4120,7 @@ function recordResult() {
   if (!me.wasHurt) earn("perfect");
   if (me.hp <= 5) earn("clutch");
   if (state.jokerKO) earn("jokerFinish");
+  if (!me.hasGuarded) earn("noGuard");
 }
 
 // 🏆 実績一覧の中身を作る
@@ -4091,7 +4129,7 @@ function renderTrophies() {
   $("trophyInfo").innerHTML = `達成 ${count} / ${TROPHIES.length} ・ 通算 ${save.wins}勝<small>シミュレーション（実験室）のバトルでは解除されません。記録はこのブラウザに保存されます</small>`;
   $("trophyBody").innerHTML = TROPHIES.map((t) => {
     const date = save.trophies[t.key];
-    const progress = t.goal && !date ? `（いま ${Math.min(save.wins, t.goal)}/${t.goal}）` : "";
+    const progress = t.goal && !t.count && !date ? `（いま ${Math.min(save.wins, t.goal)}/${t.goal}）` : "";
     return `<div class="trophy${date ? " got" : ""}"><span class="trophy-icon" aria-hidden="true">${date ? t.icon : "🔒"}</span>`
       + `<span><b>${t.name}</b><small>${t.text}${progress}</small></span><em>${date ? `${date}<br>達成！` : "未達成"}</em></div>`;
   }).join("");
@@ -4301,6 +4339,7 @@ async function performOrder(me, card, name, cracker = null) {
   addMaterial(me, "gold", -cost);
   me.deliveries.push({ name, turns: DELIVERY.turns, isParty: Boolean(cracker) });
   if (card.name === "ビーバーイーツ") earn("beaver", me);
+  if (cracker) earn("party", me);
 
   playSound("coins");
   noteCrowd("beaver", me);
@@ -4959,6 +4998,12 @@ function attackSound({ cards, element, magic, returning }) {
 
 // 攻撃 → 防御 → ダメージ の流れ。自分を攻撃するときは、me と foe が同じ人になる
 async function resolveAttack(me, foe, attack) {
+  if (me !== foe) { // 🏆 やりすぎ（連続攻撃は、全部の発を合わせた攻撃力）
+    const power = sumTotals(attack);
+    if (power >= 30) earn("atk30", me);
+    if (power >= 50) earn("atk50", me);
+    if (power >= 100) earn("atk100", me);
+  }
   addLog(`${attack.by ?? me.name}の${cardLabels(attack.cards)}！${attack.pierce ? " 防具を貫通する" : ""}${attack.second !== null ? `1撃目${attack.total}・2撃目${attack.second}ダメージの2回連続攻撃！` : `${attack.total}ダメージ${attack.hits > 1 ? ` × ${attack.hits}回連続！` : ""}`}`, "damage");
   const main = attack.cards[0];
   playSound(attackSound(attack));
@@ -4988,6 +5033,7 @@ async function resolveAttack(me, foe, attack) {
     playSound("whiff");
     if (isBet) {
       giveLuck(me);
+      earn("roulette", me); // 🏆 ロシアンルーレット成功
       playSound("buff");
       return;
     }
@@ -5051,6 +5097,7 @@ async function catchWeapon(me, foe, attack) {
   playCutIn(`${foe.name}の`, `${pictureHtml("白刃取り", "light")}🖐️白刃取り成功！<em>${owner}の武器を奪い取った！</em>`, "grand catch");
   playSound("catch");
   earn("catch", foe);
+  countTrophy(foe, "catches", { catchMaster: 5 });
   restartAnimation($("app"), "quake");
   render();
   await sleep(CONFIG.grandCutInDelay);
@@ -5109,6 +5156,8 @@ async function chooseGuards(foe, attack) {
     c.uses--;
     addLog(`${cardLabel(c)}は壊れない！（あと${c.uses}回使える）`);
   }
+  foe.hasGuarded = true; // 🏆「防御ってしってる？」用
+  if (!guards[0].counter && totalGuard(foe, attack, guards) - attack.total >= 30) earn("overGuard", foe); // 🏆 過剰でしょ…
   showPlay(foe, guards, guards[0].type === "attack" && guards[0].counter ? "反撃" : "防御", guards[0].counter ? "" : totalGuard(foe, attack, guards), true);
   addLog(guards[0].counter === "nullify"
     ? `${foe.name}は${cardLabel(guards[0])}を使った！`
@@ -5231,7 +5280,13 @@ function stealMp(me, foe, card, amount) {
 
 // sound は鳴らす効果音。風邪や毒のダメージは "hurt"、爆発は "explode" にする（null なら鳴らさない）
 function damage(fighter, amount, sound = "hit") {
+  const hpBefore = fighter.hp;
   fighter.hp -= amount;
+  if (fighter === state.cpu && state.turn && state[state.turn] === state.player) { // 🏆 自分の番に、相手に与えたダメージ
+    if (amount === 1) countTrophy(state.player, "sparrows", { sparrow: 10 });
+    const over = hpBefore > 0 && fighter.hp <= 0 ? -fighter.hp : -1; // 倒したとき、残りHPより何多かったか
+    for (const [key, gap] of [["ko18", 18], ["ko28", 28], ["ko50", 50], ["ko100", 100]]) if (over >= gap) earn(key);
+  }
   if (amount > 0) fighter.wasHurt = true; // 🏆「無傷の完全勝利」用
   for (const key of amount > 0 ? Object.keys(fighter.buffs).filter((buff) => BUFFS[buff].tears) : []) { // マジックマントや応援団は、ダメージを受けると終わる
     delete fighter.buffs[key];
@@ -6689,6 +6744,7 @@ function playCutIn(small, text, className = "") {
 }
 
 function render() {
+  checkTrophies(); // 🏆 金やHPの実績
   document.body.classList.toggle("sunny", [state.player, state.cpu].some((fighter) => "sunny" in fighter.buffs));
   document.body.classList.toggle("rainy", hasRain());
   renderStatus("player");
