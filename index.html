@@ -457,6 +457,16 @@
   .menu button:hover { background: #323a5e; }
   .menu .primary { background: var(--gold); border-color: var(--gold); color: #2b2000; }
   .menu .primary:hover { background: #ffdc80; }
+  .menu button small { display: block; font-size: 12px; color: var(--gold); font-weight: normal; }
+  /* 👥 2人対戦の目隠し画面 */
+  #cover { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 35%, #2c3560, #0b0e18 70%); }
+  #cover[hidden] { display: none; }
+  body.unseated #hand { visibility: hidden; }
+  .cover-box { width: min(420px, 100%); padding: 24px 18px; border: 2px solid var(--gold); border-radius: 16px; background: #1a1f30; text-align: center; box-shadow: 0 10px 40px #000c; }
+  .cover-icon { margin: 0; font-size: 54px; }
+  .cover-box h2 { margin: 8px 0; font-size: 21px; line-height: 1.4; }
+  .cover-box p { color: var(--sub); }
+  #coverButton { width: 100%; min-height: 56px; margin-top: 8px; border: 0; border-radius: 10px; background: var(--gold); color: #2b2000; font: inherit; font-size: 17px; font-weight: bold; cursor: pointer; }
 
   /* 難易度の選択。ラジオボタンの丸は隠して、ラベル全体をボタンに見せる */
   #levels { min-width: 0; margin: 0; padding: 0; border: 0; text-align: center; }
@@ -553,7 +563,7 @@
     color: var(--text);
     overflow: hidden;
   }
-  #rulesDialog, #ideasDialog { width: min(680px, calc(100vw - 20px)); }
+  #rulesDialog, #ideasDialog, #trophyDialog, #matDialog { width: min(680px, calc(100vw - 20px)); }
   /* 🔨 クラフト画面 */
   #craftDialog { width: min(620px, calc(100vw - 20px)); }
   #craftStock { padding: 8px 14px; font-weight: bold; background: #10131d; }
@@ -606,6 +616,30 @@
   .ware small { display: block; color: #dfe5f5; font-size: 12px; }
   .ware button { min-height: 40px; padding: 4px 10px; border: 0; border-radius: 8px; background: var(--gold); color: #2b2000; font: inherit; font-weight: bold; cursor: pointer; }
   .ware button:disabled { opacity: .4; cursor: default; }
+  /* 🏆 実績一覧と、実績解除の通知 */
+  .trophy-info { margin: 0; padding: 8px 14px; background: #10131d; font-weight: bold; }
+  .trophy-info small { display: block; color: var(--sub); font-weight: normal; }
+  #trophyBody { display: grid; gap: 6px; align-content: start; }
+  .trophy { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 8px; background: #232838; color: var(--sub); }
+  .trophy.got { border-color: var(--gold); background: linear-gradient(100deg, #4a3c12, #2a3042 70%); color: var(--text); }
+  .trophy-icon { font-size: 26px; text-align: center; }
+  .trophy:not(.got) .trophy-icon { filter: grayscale(1); opacity: .6; }
+  .trophy small { display: block; font-size: 12px; }
+  .trophy em { font-style: normal; font-size: 11px; color: var(--sub); text-align: right; }
+  .trophy.got em { color: var(--gold); }
+  #trophyToasts { inset: 10px 10px auto auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; display: grid; gap: 6px; justify-items: end; pointer-events: none; }
+  #trophyToasts:not(:popover-open) { display: none; }
+  .trophy-toast { max-width: min(320px, calc(100vw - 20px)); padding: 9px 14px; border: 2px solid var(--gold); border-radius: 10px; background: linear-gradient(100deg, #5a4610, #2a2410); color: #fff; box-shadow: 0 6px 20px #000a; animation: trophyIn 4.5s ease both; }
+  .trophy-toast b { display: block; color: var(--gold); }
+  .trophy-toast small { display: block; font-size: 12px; }
+  @keyframes trophyIn { 0% { opacity: 0; transform: translateX(40px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+  /* 🎨 プレイマットを選ぶ画面 */
+  #matBody { display: grid; gap: 8px; align-content: start; }
+  .mat-choice { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 10px; padding: 8px; border: 2px solid var(--line); border-radius: 10px; background: #232838; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .mat-choice[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px #ffcc4d55; }
+  .mat-choice small { display: block; color: var(--sub); }
+  .mat-choice em { font-style: normal; color: var(--gold); font-weight: bold; }
+  .mat-swatch { height: 60px; border-radius: 6px; border: 1px solid #0008; }
   /* 👾 ドット鍛冶屋の画面 */
   #smithDialog { width: min(620px, calc(100vw - 20px)); }
   #smithStock { padding: 8px 14px; font-weight: bold; background: #10131d; line-height: 1.5; }
@@ -671,6 +705,28 @@
   .ailment.shoe { background: #2c6d9c; }
   .ailment.sunny { background: #ffd24a; color: #4a2c00; }
   /* ☀️ 快晴の間は、画面全体が青空になる */
+  /* 🎨 プレイマット（バトルの背景）。快晴・大雨の間は、天候の背景が優先される */
+  body[data-mat="forest"], .mat-swatch[data-mat="forest"] { /* 🌲 森の広場 */
+    background: radial-gradient(ellipse 80% 45% at 50% 0, #4f9a5c55, transparent 70%), radial-gradient(circle at 12% 90%, #0b2112cc, transparent 40%), radial-gradient(circle at 90% 70%, #0b2112aa, transparent 35%),
+      repeating-radial-gradient(circle at 30% 40%, #ffffff06 0 2px, transparent 2px 26px), linear-gradient(#22512f, #1a4026 55%, #112c1a);
+  }
+  body[data-mat="court"], .mat-swatch[data-mat="court"] { /* 🏛️ 裁きの法廷：まん中に赤じゅうたん、両側に木の床 */
+    --rug: min(170px, 34%);
+    background: linear-gradient(90deg, transparent calc(50% - var(--rug)), #c29a44 calc(50% - var(--rug)) calc(50% - var(--rug) + 7px), #6e1219 calc(50% - var(--rug) + 7px) calc(50% + var(--rug) - 7px), #c29a44 calc(50% + var(--rug) - 7px) calc(50% + var(--rug)), transparent calc(50% + var(--rug))),
+      repeating-linear-gradient(0deg, #00000022 0 1px, transparent 1px 90px), repeating-linear-gradient(90deg, #3e2412 0 2px, #4e2e17 2px 11px, #452914 11px 17px, #573420 17px 26px);
+  }
+  body[data-mat="space"], .mat-swatch[data-mat="space"] { /* 🌌 宇宙空間：星と銀河 */
+    background: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 37% 64%, #fff, transparent), radial-gradient(1.5px 1.5px at 72% 28%, #fff, transparent),
+      radial-gradient(1px 1px at 88% 76%, #fff, transparent), radial-gradient(1px 1px at 55% 12%, #cfe0ff, transparent), radial-gradient(1px 1px at 22% 88%, #ffe9c4, transparent),
+      linear-gradient(125deg, transparent 35%, #b9a6ff12 45%, #ffffff18 50%, #b9a6ff12 55%, transparent 65%),
+      radial-gradient(ellipse 60% 25% at 70% 35%, #7a4fd055, transparent 70%), radial-gradient(ellipse 50% 30% at 25% 70%, #2a7ad040, transparent 70%), #070914;
+    background-size: 220px 220px, 160px 160px, 260px 260px, 190px 190px, 300px 300px, 240px 240px, 100% 100%, 100% 100%, 100% 100%, auto;
+  }
+  body[data-mat="tatami"], .mat-swatch[data-mat="tatami"] { /* 🏯 和風畳：い草の目と、濃い緑のへり */
+    background: linear-gradient(90deg, #1f2c1a 0 6px, transparent 6px) 0 0 / 50% 100%, linear-gradient(#1f2c1a 0 6px, transparent 6px) 0 0 / 100% 50%,
+      radial-gradient(ellipse 70% 60% at 50% 40%, #ffd99a14, transparent 70%), repeating-linear-gradient(0deg, #55582f 0 2px, #60633a 2px 4px, #585b32 4px 6px);
+  }
+  body[data-mat] { background-attachment: fixed; }
   body.sunny { background: radial-gradient(circle at 88% 0, #fff6c4 0, #ffd75e88 70px, transparent 260px), linear-gradient(#2c7cc4, #2566a3 45%, #1c4c7d) fixed; }
   .ailment.rain { background: #2f77b8; }
   .ailment.flash { background: #fff27a; color: #3a3000; }
@@ -1056,11 +1112,15 @@
       <div id="levelButtons"></div>
       <p id="levelText" aria-live="polite"></p>
     </fieldset>
-    <button type="button" class="primary" id="startButton">⚔️ バトル開始</button>
+    <button type="button" class="primary" id="startButton">⚔️ 1人用バトル</button>
+    <button type="button" id="duoButton">👥 2人対戦（1台で交代）</button>
+    <button type="button" id="survivalButton">👑 連勝サバイバル<small id="bestStreak"></small></button>
     <button type="button" id="labButton">🧪 シミュレーション（実験室）</button>
     <button type="button" data-open="bookDialog">📖 カード図鑑</button>
     <button type="button" data-open="rulesDialog">📜 ルール説明</button>
     <button type="button" data-open="ideasDialog">💡 カードアイデア</button>
+    <button type="button" data-open="trophyDialog">🏆 実績一覧</button>
+    <button type="button" data-open="matDialog">🎨 プレイマット</button>
   </nav>
 </main>
 
@@ -1233,6 +1293,32 @@
   </header>
   <div id="ideasBody" class="dialog-body" tabindex="-1"></div>
 </dialog>
+<dialog id="trophyDialog" aria-labelledby="trophyHeading">
+  <header>
+    <h2 id="trophyHeading">🏆 実績一覧</h2>
+    <button type="button" data-close aria-label="閉じる">✕</button>
+  </header>
+  <p id="trophyInfo" class="trophy-info"></p>
+  <div id="trophyBody" class="dialog-body" tabindex="-1"></div>
+</dialog>
+<dialog id="matDialog" aria-labelledby="matHeading">
+  <header>
+    <h2 id="matHeading">🎨 プレイマット（バトルの背景）</h2>
+    <button type="button" data-close aria-label="閉じる">✕</button>
+  </header>
+  <div id="matBody" class="dialog-body" tabindex="-1"></div>
+</dialog>
+<!-- 👥 2人対戦の目隠し画面。交代のときに画面全体をおおって、次の人の手札を隠す -->
+<div id="cover" hidden>
+  <div class="cover-box" role="dialog" aria-modal="true" aria-labelledby="coverTitle">
+    <p class="cover-icon" aria-hidden="true">📱</p>
+    <h2 id="coverTitle"></h2>
+    <p id="coverText"></p>
+    <button type="button" id="coverButton">準備OK（手札を見る）</button>
+  </div>
+</div>
+<!-- 🏆 実績解除の通知（画面の右上に出る）。popover にすると、開いているポップアップより前に出せる -->
+<div id="trophyToasts" popover="manual" aria-live="polite"></div>
 
 <script>
 "use strict";
@@ -1567,6 +1653,39 @@ const DELIVERY = {
   party: { card: "クラッカー", name: "不思議な白米", discount: 1, sky: "sunny" },
   comments: ["値上げしてごめんねぇ。丸太が高くって…", "最近、ダムの家賃が上がっちゃってさぁ…", "物価高だよねぇ。ぼくの前歯もすり減ってるよ…"], // 値上がりしたあとの注文で、ビーバーが言うこと
 };
+// 👑 連勝サバイバル。healBonus … 勝つたびに回復するHP materialBonus … 勝つたびに増える鉄・金・爆薬
+// hpPerWin … 連勝1つごとに、CPUのはじめのHPが増える数 rarePerWin … 連勝1つごとに、CPUが★3・★4を引きやすくなる割合（0.25 ＝ 25%）
+// normalFrom・hardFrom … この連勝数から、CPUが少なくとも🟡ふつう・🔴つよい になる
+const SURVIVAL = { healBonus: 10, materialBonus: 2, hpPerWin: 5, rarePerWin: 0.25, normalFrom: 2, hardFrom: 5 };
+
+// 🏆 実績の一覧。1行で1つ。goal があると、一覧に「いま3/10」のように進み具合が出る
+// 実績は、ふつうのバトルで「あなた」が条件を満たしたときだけ解除される（シミュレーションでは解除されない）
+const TROPHIES = [
+  { key: "firstWin",    icon: "🎉", name: "初勝利",             text: "CPUにはじめて勝つ" },
+  { key: "hardWin",     icon: "🔴", name: "本気モード撃破",     text: "🔴つよいCPUに勝つ" },
+  { key: "wins10",      icon: "🏅", name: "歴戦の精霊使い",     text: "通算10回勝つ", goal: 10 },
+  { key: "perfect",     icon: "💎", name: "無傷の完全勝利",     text: "1回もダメージを受けずに勝つ" },
+  { key: "clutch",      icon: "🔥", name: "ギリギリの勝利",     text: "HPが5以下のまま勝つ" },
+  { key: "ultimate",    icon: "⚔️", name: "とてつもなく最強",   text: "とてつもなく最強な剣（攻40）を作る" },
+  { key: "dud",         icon: "😋", name: "道連れ",             text: "倒れたときの不発弾😋の大爆発で、相手も倒す" },
+  { key: "blackhole",   icon: "🌌", name: "事象の地平線",       text: "奇跡「ブラックホール」（MP20）を使う" },
+  { key: "suit",        icon: "⚖️", name: "強制提訴",           text: "提訴を成立させて、相手を⛓️拘束する" },
+  { key: "catch",       icon: "🖐️", name: "真剣白刃取り",       text: "白刃取りで、相手の武器を奪う" },
+  { key: "beaver",      icon: "🦫", name: "ご注文ありがとうございます", text: "ビーバーイーツで出前を注文する" },
+  { key: "jokerDraw",   icon: "🃏", name: "切り札",             text: "トランプ山札からジョーカーを引く" },
+  { key: "jokerFinish", icon: "🤡", name: "最後に笑う者",       text: "ジョーカーで相手にトドメを刺して勝つ" },
+  { key: "master",      icon: "👾", name: "匠の技",             text: "ドット鍛冶屋で、装備を+3まで鍛える" },
+  { key: "vip",         icon: "🏪", name: "闇のお得意様",       text: "闇商人から★4のカードを買う" },
+  { key: "survivor",    icon: "👑", name: "サバイバー",         text: "連勝サバイバルで5連勝する" },
+];
+// 🎨 プレイマット（バトルの背景）。見た目は CSS の body[data-mat="…"] で決める
+const MATS = [
+  { key: "forest", name: "🌲 森の広場",   text: "いつもの緑のテーブル" },
+  { key: "court",  name: "🏛️ 裁きの法廷", text: "重厚な木目と赤じゅうたん" },
+  { key: "space",  name: "🌌 宇宙空間",   text: "星空と銀河のダークテーマ" },
+  { key: "tatami", name: "🏯 和風畳",     text: "落ち着いた和室スタイル" },
+];
+
 // ⚖️ 等価交換で、配り直せるもの（HP・MP・素材）。HPは minHp より少なくできない
 const EXCHANGE = { keys: ["hp", "mp", "iron", "gold", "powder"], minHp: 1 };
 // 🏪 闇商人。items … 並ぶ商品の数 minRarity … 商品になる一番低いレア度 prices … レア度ごとの値段（金）
@@ -2433,8 +2552,9 @@ function pickWeighted(list, weightOf) {
 // カードを1枚引く。先にレア度を決めてから、その中の1枚を選ぶ。すでに手札（hand）にある奇跡は、もう引かない
 let nextUid = 1;
 // isStart は、試合の最初に配るときだけ true。healUses は、引く人がこれまでに回復系を使った回数
-function drawRandomCard(hand = [], { isStart = false, healUses = 0 } = {}) {
-  const rarity = Number(pickWeighted(Object.keys(RARITIES), (key) => RARITIES[key].rate));
+// rareBoost … ★3・★4を引きやすくする割合（連勝サバイバルのCPU用。0.5 なら1.5倍）
+function drawRandomCard(hand = [], { isStart = false, healUses = 0, rareBoost = 0 } = {}) {
+  const rarity = Number(pickWeighted(Object.keys(RARITIES), (key) => RARITIES[key].rate * (Number(key) >= 3 ? 1 + rareBoost : 1)));
   const pool = CARDS.filter((c) => c.rarity === rarity
     && ((c.type !== "miracle" && !isGuardMagic(c)) || !hand.some((h) => h.name === c.name)));
   const weightOf = (card) => cardWeight(card) * (isStart ? startBoost[card.type] ?? 1 : 1)
@@ -2473,13 +2593,14 @@ function tidyHand(fighter) {
    ========================================================= */
 let state = null;
 
-function createFighter(name, isCpu, level) {
+function createFighter(name, isCpu, level, rareBoost = 0) {
   const hand = [];
-  while (hand.length < CONFIG.startHand) hand.push(drawRandomCard(hand, { isStart: true }));
+  while (hand.length < CONFIG.startHand) hand.push(drawRandomCard(hand, { isStart: true, rareBoost }));
   markAsDrawn(hand);
   return {
     name, isCpu, hand,
     level,              // CPUの強さ（DIFFICULTIES の名前）
+    rareBoost,          // ★3・★4の引きやすさ（連勝サバイバルのCPU用）
     hp: CONFIG.startHp,
     hpBefore: CONFIG.startHp, // 直前の行動の前のHP（「▼12」の表示に使う）
     mp: CONFIG.startMp,
@@ -3107,7 +3228,8 @@ const statusLabel = (key) => STATUSES[key].icon + STATUSES[key].name; // 例：�
 
 // startGame(true) とすると、CPU同士の自動対戦になります（テスト用）
 // setup は、シミュレーションの設定（labSetup）。ふつうのバトルのときは null
-async function startGame(autoPlay = false, setup = null) {
+// mode … solo：1人用 duo：👥2人対戦 survival：👑連勝サバイバル carry：サバイバルで引き継ぐ「あなた」（前の試合のもの）
+async function startGame(autoPlay = false, setup = null, mode = "solo", carry = null) {
   state = {
     player: createFighter("あなた", autoPlay, selectedLevel),
     cpu: createFighter("CPU", true, selectedLevel),
@@ -3124,7 +3246,16 @@ async function startGame(autoPlay = false, setup = null) {
     answer: null,    // プレイヤーの決定を進行側に伝える関数
     result: null,    // player / cpu / draw
     isLab: Boolean(setup), // シミュレーションのバトルか
+    mode,            // solo / duo / survival
   };
+  if (mode === "duo") { // 2人とも人が操作する
+    state.player = Object.assign(createFighter("プレイヤー1", false, selectedLevel), { icon: "🧙" });
+    state.cpu = Object.assign(createFighter("プレイヤー2", false, selectedLevel), { icon: "🧝" });
+  }
+  if (mode === "survival") setUpSurvival(carry);
+  document.body.classList.toggle("unseated", mode === "duo"); // 👥 最初の人が席につくまで、手札を隠す
+  $("playerStatus").innerHTML = ""; // 名前が変わることがあるので、HPの枠を作り直す
+  $("cpuStatus").innerHTML = "";
   if (setup) {
     setUpFighter(state.player, setup.player);
     setUpFighter(state.cpu, setup.cpu);
@@ -3142,7 +3273,10 @@ async function startGame(autoPlay = false, setup = null) {
   $("log").innerHTML = "";
   crowdEvents = [];
   clearStage();
-  addLog(`${setup ? "🧪 シミュレーション" : "バトル"}開始！ 相手は${levelLabel(state.cpu.level)}CPU`);
+  if (mode === "duo") addLog("👥 2人対戦開始！ プレイヤー1 vs プレイヤー2");
+  else if (mode === "survival") addLog(`👑 連勝サバイバル 第${survival.streak + 1}戦！ 相手は${levelLabel(state.cpu.level)}CPU（HP${state.cpu.hp}）`);
+  else addLog(`${setup ? "🧪 シミュレーション" : "バトル"}開始！ 相手は${levelLabel(state.cpu.level)}CPU`);
+  if (carry) addLog(`🎁 勝利ボーナス！ HP＋${SURVIVAL.healBonus}、${Object.keys(MATERIALS).map(materialLabel).join("・")}が＋${SURVIVAL.materialBonus}ずつ（手札・MP・素材・仲間は引き継ぎ）`, "heal");
 
   tidyHand(state.player);
   render();
@@ -3154,13 +3288,105 @@ async function startGame(autoPlay = false, setup = null) {
     state.turn = state.turn === "player" ? "cpu" : "player";
   }
   state.phase = "over";
-  if (state.result === "player") playSound("win");
-  if (state.result === "cpu") playSound("lose");
+  const isDuo = state.mode === "duo";
+  if (state.result === "player" || (isDuo && state.result === "cpu")) playSound("win");
+  else if (state.result === "cpu") playSound("lose");
   if (state.result === "draw") playSound("tie");
-  addLog({ player: "🎉 あなたの勝ち！", cpu: "💀 CPUの勝ち…", draw: "🤝 引き分け！" }[state.result]);
-  crowdEvents = [{ kind: { player: "win", cpu: "lose", draw: "draw" }[state.result], name: "あなた" }];
+  addLog(isDuo && state.result !== "draw" ? `🎉 ${state[state.result].name}の勝ち！` : { player: "🎉 あなたの勝ち！", cpu: "💀 CPUの勝ち…", draw: "🤝 引き分け！" }[state.result]);
+  recordResult(); // 🏆 勝ったときの実績
+  recordSurvival(); // 👑 連勝の記録
+  crowdEvents = [isDuo && state.result !== "draw" ? { kind: "win", name: state[state.result].name } : { kind: { player: "win", cpu: "lose", draw: "draw" }[state.result], name: "あなた" }];
   crowdTalk();
   render();
+}
+
+// 👥 2人対戦：操作する人（fighter）を手前の席（state.player）に座らせる。
+// 席が入れかわるときは、先に目隠し画面を出して、手札を隠したまま入れかえる。「準備OK」が押されるまで待つ
+// reason … 目隠し画面に出す、交代の理由
+async function takeSeat(fighter, reason) {
+  if (state.mode !== "duo" || state.result || (fighter === state.player && state.seated)) return;
+  state.seated = true; // 最初の1回は、席が同じでも目隠し画面を出す（先攻の人の手札を、相手に見せないため）
+  document.body.classList.remove("unseated");
+  $("coverTitle").textContent = `${fighter.name}に画面を渡してください`;
+  $("coverText").textContent = reason;
+  $("cover").hidden = false;
+  playSound("alert");
+  if (fighter !== state.player) swapSeats();
+  $("coverButton").focus();
+  await new Promise((resolve) => { $("coverButton").onclick = resolve; });
+  playSound("select");
+  $("cover").hidden = true;
+}
+
+// 👥 手前の席と向こうの席を入れかえる（人は入れかわるが、それぞれの手札やHPはそのまま）
+function swapSeats() {
+  [state.player, state.cpu] = [state.cpu, state.player];
+  if (state.turn) state.turn = state.turn === "player" ? "cpu" : "player"; // 「今の番」も、席といっしょに入れかえる
+  for (const row of state.hpLog) if (row) [row.player, row.cpu] = [row.cpu, row.player]; // HPの履歴（砂時計用）も
+  $("stage").querySelectorAll(".play").forEach((row) => { // 出ているカードの場所も入れかえる
+    const isPlayer = row.classList.contains("player");
+    row.classList.toggle("player", !isPlayer);
+    row.classList.toggle("cpu", isPlayer);
+  });
+  document.querySelectorAll(".popups").forEach((row) => row.remove());
+  $("playerStatus").innerHTML = "";
+  $("cpuStatus").innerHTML = "";
+  state.selected = [];
+  state.inspected = null;
+  tidyHand(state.player);
+  render();
+}
+
+// 👑 連勝サバイバル。streak：今の連勝数
+const survival = { streak: 0 };
+function startSurvival() {
+  survival.streak = 0;
+  startGame(false, null, "survival");
+}
+// 勝ったあと「次のCPUへ」。今の「あなた」をそのまま次の試合に連れていく
+const nextSurvival = () => startGame(false, null, "survival", state.player);
+
+// サバイバルの試合を準備する。連勝数に合わせてCPUを強くし、carry があれば「あなた」を引き継ぐ
+function setUpSurvival(carry) {
+  const wins = survival.streak;
+  const levels = Object.keys(DIFFICULTIES); // easy → normal → hard の順
+  const least = wins >= SURVIVAL.hardFrom ? "hard" : wins >= SURVIVAL.normalFrom ? "normal" : "easy";
+  const level = levels[Math.max(levels.indexOf(selectedLevel), levels.indexOf(least))];
+  state.cpu = createFighter("CPU", true, level, wins * SURVIVAL.rarePerWin);
+  state.cpu.hp = state.cpu.hpBefore = CONFIG.startHp + wins * SURVIVAL.hpPerWin;
+  if (!carry) return;
+  // 引き継ぐのは HP・MP・手札・素材・仲間。状態異常や持続効果は、試合が変わると消える
+  const me = state.player;
+  me.hp = me.hpBefore = carry.hp + SURVIVAL.healBonus;
+  me.mp = carry.mp;
+  me.hand = carry.hand;
+  me.ally = carry.ally;
+  me.healUses = carry.healUses;
+  me.materials = Object.fromEntries(Object.keys(MATERIALS).map((key) => [key, carry.materials[key] + SURVIVAL.materialBonus]));
+  for (const element of Object.keys(me.maybeGuard)) me.maybeGuard[element] = me.hand.length; // 新しいCPUは、手札を知らない
+}
+
+// 👑 サバイバルの試合が終わったとき。勝ったら連勝を1つ増やし、自己ベストを保存する
+function recordSurvival() {
+  if (state.mode !== "survival") return;
+  if (state.result !== "player") {
+    addLog(`👑 連勝サバイバル終了… 記録：${survival.streak}連勝（自己ベスト：${save.bestStreak}連勝）`);
+    return;
+  }
+  survival.streak++;
+  if (survival.streak >= 5) earn("survivor");
+  if (survival.streak > save.bestStreak) {
+    save.bestStreak = survival.streak;
+    writeSave();
+    addLog(`👑 ${survival.streak}連勝！ 自己ベスト更新！`, "miracle");
+  } else {
+    addLog(`👑 ${survival.streak}連勝！（自己ベスト：${save.bestStreak}連勝）`, "miracle");
+  }
+}
+
+// タイトル画面に、自己ベストを出す
+function renderBest() {
+  $("bestStreak").textContent = `自己ベスト：${save.bestStreak}連勝`;
 }
 
 // 観客が反応しそうな出来事を覚えておく。kind は CROWD_LINES の名前、fighter は主役
@@ -3218,6 +3444,7 @@ async function decideFirst() {
 async function takeTurn(side) {
   const me = state[side];
   const foe = side === "player" ? state.cpu : state.player;
+  await takeSeat(me, `${me.name}のターンです`); // 👥 2人対戦のときだけ
 
   state.turnCount++;
   giveMaterials();
@@ -3508,6 +3735,7 @@ async function judgeSuit(me, foe) {
     return;
   }
   addLog(`⚖️ 提訴成立！ ${foe.name}に判決が下った！`, "miracle");
+  earn("suit", me);
   playCutIn(`${me.name}の`, `${pictureHtml("裁判", "miracle", true)}提訴成立！`, "grand");
   playSound("judge");
   restartAnimation($("app"), "quake");
@@ -3726,9 +3954,10 @@ function forgeCard(me, card) {
   }
   card.power += 1;
   card.honed = (card.honed || 0) + 1;
+  if (card.honed >= 3) earn("master", me);
   playSound("craft");
   const text = `${cardLabel(card)}が${card.type === "guard" ? "防御" : "攻撃"}${card.power}（+${card.honed}）になった！`;
-  addLog(me.isCpu ? `👾 カンカン！ ${me.name}は手札の装備を1枚鍛えた！` : `👾 カンカン！ ${text}`, "heal");
+  addLog(hidesDraw(me) ? `👾 カンカン！ ${me.name}は手札の装備を1枚鍛えた！` : `👾 カンカン！ ${text}`, "heal");
   return `⭕ 成功！ ${text}`;
 }
 
@@ -3739,6 +3968,7 @@ function smithCraft(me, option) {
   addMaterial(me, "iron", -SMITH.cost);
   if (partner) useCards(me, [partner]);
   me.hand = me.hand.map((c) => (c === card ? result : c));
+  if (result.name === "とてつもなく最強な剣") earn("ultimate", me);
   markAsDrawn([result]);
   if (guardPower(result) > 0) me.maybeGuard[result.element]++; // 作ったところは、相手にも見えている
   playSound("craft");
@@ -3791,6 +4021,104 @@ async function cpuSmith(me) {
   if (me.level === "easy" && chance(0.5)) return;
   await runSmith(me, card);
 }
+
+// 💾 ブラウザ（localStorage）に保存する記録。trophies：解除した実績と日付 wins：通算の勝ち数 mat：選んだプレイマット
+const SAVE_KEY = "seireifuda-save";
+function loadSave() {
+  const empty = { trophies: {}, wins: 0, mat: "forest", bestStreak: 0 };
+  try {
+    return { ...empty, ...JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") };
+  } catch {
+    return empty; // 保存できないブラウザでも、遊べるようにする
+  }
+}
+let save = loadSave();
+function writeSave() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // 保存できなくても、ゲームはそのまま続ける
+  }
+}
+
+// 🏆 実績を解除する。fighter が「あなた」で、ふつうのバトルのときだけ
+function earn(key, fighter = state.player) {
+  if (fighter !== state.player || fighter.isCpu || state.isLab || state.mode === "duo" || save.trophies[key]) return;
+  const trophy = TROPHIES.find((t) => t.key === key);
+  save.trophies[key] = new Date().toLocaleDateString("ja-JP");
+  writeSave();
+  queueMicrotask(() => { // そのカードのログが出たあとに、お知らせする
+    addLog(`🏆 実績解除：${trophy.icon}${trophy.name}！`, "miracle");
+    showTrophy(trophy);
+  });
+}
+
+// 🏆 画面の右上に「実績解除！」を出す。4.5秒で消える
+function showTrophy(trophy) {
+  const box = $("trophyToasts");
+  const toast = document.createElement("div");
+  toast.className = "trophy-toast";
+  toast.innerHTML = `<b>🏆 実績解除：${trophy.name}！</b><small>${trophy.icon} ${trophy.text}</small>`;
+  box.append(toast);
+  if (box.showPopover) { // 開いているポップアップより前に出すため、出し直す
+    if (box.matches(":popover-open")) box.hidePopover();
+    box.showPopover();
+  }
+  playSound("trophy");
+  setTimeout(() => {
+    toast.remove();
+    if (box.children.length === 0 && box.hidePopover && box.matches(":popover-open")) box.hidePopover();
+  }, 4500);
+}
+
+// バトルが終わったときの実績（勝ったときだけ）
+function recordResult() {
+  const me = state.player;
+  if (state.isLab || me.isCpu || state.mode === "duo" || state.result !== "player") return;
+  save.wins++;
+  writeSave();
+  earn("firstWin");
+  if (state.cpu.level === "hard") earn("hardWin");
+  if (save.wins >= 10) earn("wins10");
+  if (!me.wasHurt) earn("perfect");
+  if (me.hp <= 5) earn("clutch");
+  if (state.jokerKO) earn("jokerFinish");
+}
+
+// 🏆 実績一覧の中身を作る
+function renderTrophies() {
+  const count = TROPHIES.filter((t) => save.trophies[t.key]).length;
+  $("trophyInfo").innerHTML = `達成 ${count} / ${TROPHIES.length} ・ 通算 ${save.wins}勝<small>シミュレーション（実験室）のバトルでは解除されません。記録はこのブラウザに保存されます</small>`;
+  $("trophyBody").innerHTML = TROPHIES.map((t) => {
+    const date = save.trophies[t.key];
+    const progress = t.goal && !date ? `（いま ${Math.min(save.wins, t.goal)}/${t.goal}）` : "";
+    return `<div class="trophy${date ? " got" : ""}"><span class="trophy-icon" aria-hidden="true">${date ? t.icon : "🔒"}</span>`
+      + `<span><b>${t.name}</b><small>${t.text}${progress}</small></span><em>${date ? `${date}<br>達成！` : "未達成"}</em></div>`;
+  }).join("");
+}
+
+// 🎨 プレイマットを選ぶ画面と、背景の切り替え
+const applyMat = () => { document.body.dataset.mat = MATS.some((m) => m.key === save.mat) ? save.mat : "forest"; };
+function renderMats() {
+  $("matBody").replaceChildren(...MATS.map((mat) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mat-choice";
+    button.setAttribute("aria-pressed", String(save.mat === mat.key));
+    button.innerHTML = `<span class="mat-swatch" data-mat="${mat.key}"></span><span><b>${mat.name}</b><small>${mat.text}</small></span>${save.mat === mat.key ? "<em>✔ 使用中</em>" : ""}`;
+    button.onclick = () => {
+      save.mat = mat.key;
+      writeSave();
+      applyMat();
+      playSound("select");
+      renderMats();
+    };
+    return button;
+  }));
+}
+
+// 手札に入ったカードを、ログでは隠すか（CPUと、👥 2人対戦のとき。相手に見られないように）
+const hidesDraw = (fighter) => fighter.isCpu || state.mode === "duo";
 
 // ⚖️ 配り直せるものの名前と、今の数
 const exchangeLabel = (key) => ({ hp: "❤️ HP", mp: "💜 MP" }[key] ?? materialLabel(key));
@@ -3856,10 +4184,11 @@ function buyCard(me, item) {
   const card = { ...item, uid: nextUid++ };
   addMaterial(me, "gold", -price);
   me.hand.push(card);
+  if (item.rarity >= 4) earn("vip", me);
   if (!me.isCpu) markAsDrawn([card]);
   tidyHand(me);
   playSound("coins");
-  addLog(`🏪 ${me.name}は${materialLabel("gold")}${price}で、${me.isCpu ? "何かのカード" : cardLabel(card)}を買った！`, "heal"); // CPUが買ったものは、手札なので見えない
+  addLog(`🏪 ${me.name}は${materialLabel("gold")}${price}で、${hidesDraw(me) ? "何かのカード" : cardLabel(card)}を買った！`, "heal"); // CPUが買ったものは、手札なので見えない
 }
 
 // 🏪 闇商人を使う。開いた時点でカードはなくなる（同じ店は二度と来ない）。番は終わらない
@@ -3910,13 +4239,14 @@ async function performDeck(me, card) {
   else useCards(me, [card]);
   const drawn = drawTrump();
   me.hand.push(drawn);
+  if (drawn.pickElement) earn("jokerDraw", me);
   if (!me.isCpu) markAsDrawn([drawn]);
   tidyHand(me);
   const isJoker = drawn.pickElement;
-  const shown = me.isCpu && !isJoker ? "トランプ" : cardLabel(drawn); // CPUが引いた数字は、手札なので見えない
+  const shown = hidesDraw(me) && !isJoker ? "トランプ" : cardLabel(drawn); // CPUが引いた数字は、手札なので見えない
   addLog(`🃏 ${me.name}はトランプ山札から${shown}を引いた！${card.uses > 0 && me.hand.includes(card) ? `（山札は残り${card.uses}回）` : "（山札はなくなった）"}`, isJoker ? "miracle" : "heal");
   playSound(isJoker ? "summon" : "draw");
-  showPlay(me, [card], "🃏 1枚引く！", me.isCpu && !isJoker ? "？" : `攻${drawn.power}`);
+  showPlay(me, [card], "🃏 1枚引く！", hidesDraw(me) && !isJoker ? "？" : `攻${drawn.power}`);
   render();
   if (isJoker) {
     playCutIn(`${me.name}が引き当てた！`, `${artHtml(drawn)}🤡 ジョーカー！`, "grand");
@@ -3970,6 +4300,7 @@ async function performOrder(me, card, name, cracker = null) {
   else useCards(me, [card]);
   addMaterial(me, "gold", -cost);
   me.deliveries.push({ name, turns: DELIVERY.turns, isParty: Boolean(cracker) });
+  if (card.name === "ビーバーイーツ") earn("beaver", me);
 
   playSound("coins");
   noteCrowd("beaver", me);
@@ -4246,7 +4577,7 @@ function drawForTurn(me) {
   const { usedCount, destroyedCount } = me;
   const growth = growthAt(me.turnCount);
   const count = calcDrawCount(usedCount, destroyedCount, me.hand.length, growth);
-  for (let i = 0; i < count; i++) me.hand.push(drawRandomCard(me.hand, { healUses: me.healUses }));
+  for (let i = 0; i < count; i++) me.hand.push(drawRandomCard(me.hand, { healUses: me.healUses, rareBoost: me.rareBoost }));
   if (count > 0) {
     markAsDrawn(me.hand.slice(-count));
     playSound("draw");
@@ -4354,6 +4685,7 @@ async function performAction(me, foe, action) {
       addLog(`${c.chase.icon} ${cardLabel(c)}は、${c.chase.times > 1 ? `1ターン後から${c.chase.every}ターンごとに、${c.chase.times}回` : "1ターン後に"}追撃する…`, "miracle");
     }
     await resolveAttack(me, target, attack);
+    if (card.pickElement && target === state.cpu && target.hp <= 0) state.jokerKO = true; // 🏆 ジョーカーでトドメ（勝ったら解除）
     if (card.recoil) {
       await checkWinner(); // 相手を倒して決着したら、反動は受けない
       if (state.result) return;
@@ -4439,6 +4771,7 @@ async function performCraft(me, hammer, option) {
     return;
   }
   me.hand = me.hand.map((c) => (c === card ? result : c));
+  if (result.name === "とてつもなく最強な剣") earn("ultimate", me);
   markAsDrawn([result]); // できたときに1回だけ、手札に入ってくる動きを付ける
   if (guardPower(result) > 0) me.maybeGuard[result.element]++; // 作ったところは、相手にも見えている
 
@@ -4558,6 +4891,7 @@ function gambleText(effect, isSelf) {
 
 // target は使う相手（me か foe）。大噴火だけは、target に関係なく全員に効く。material は、採掘で選んだ素材
 async function performMiracle(me, foe, card, target, material) {
+  if (card.name === "ブラックホール") earn("blackhole", me);
   if (card.type === "miracle") {
     me.mp -= card.mpCost;
     addLog(`✨ ${me.name}は奇跡を起こした！（MP −${card.mpCost}）`, "miracle");
@@ -4716,6 +5050,7 @@ async function catchWeapon(me, foe, attack) {
   const owner = foe === state.player ? "相手" : "あなた";
   playCutIn(`${foe.name}の`, `${pictureHtml("白刃取り", "light")}🖐️白刃取り成功！<em>${owner}の武器を奪い取った！</em>`, "grand catch");
   playSound("catch");
+  earn("catch", foe);
   restartAnimation($("app"), "quake");
   render();
   await sleep(CONFIG.grandCutInDelay);
@@ -4735,7 +5070,7 @@ async function chooseGuards(foe, attack) {
   let answer = null; // 白刃取りできるときに、先に聞いたプレイヤーの答え
   if (canCatch(foe, attack)) {
     if (foe.isCpu) answer = cpuCatches(foe, attack) ? "catch" : null;
-    else answer = await askPlayerGuards(attack);
+    else answer = await askPlayerGuards(attack, foe);
     state.acceptedAttack = attack.cards;
     if (answer === "catch") return answer;
   }
@@ -4743,7 +5078,7 @@ async function chooseGuards(foe, attack) {
     // プレイヤーのときは、使える防具がなくても一度止まって、攻撃を見てもらう。連続攻撃では、残りの発では止まらない
     if (!foe.isCpu && !answer && (attack.step === 1 || state.acceptedAttack !== attack.cards)) {
       state.acceptedAttack = attack.cards;
-      await askPlayerGuards(attack);
+      await askPlayerGuards(attack, foe);
     }
     // 防げなかった ＝ その防具を1枚も持っていないと、両方のプレイヤーに分かる
     for (const element of Object.keys(foe.maybeGuard)) {
@@ -4758,7 +5093,7 @@ async function chooseGuards(foe, attack) {
     return [];
   }
 
-  const guards = (foe.isCpu ? cpuChooseGuards(foe, attack) : answer ?? await askPlayerGuards(attack)).slice(0, guardLimit(foe)); // 閃光のときは1枚まで
+  const guards = (foe.isCpu ? cpuChooseGuards(foe, attack) : answer ?? await askPlayerGuards(attack, foe)).slice(0, guardLimit(foe)); // 閃光のときは1枚まで
   if (guards.length === 0) {
     addLog(`${foe.name}は防御しなかった`);
     return guards;
@@ -4897,6 +5232,7 @@ function stealMp(me, foe, card, amount) {
 // sound は鳴らす効果音。風邪や毒のダメージは "hurt"、爆発は "explode" にする（null なら鳴らさない）
 function damage(fighter, amount, sound = "hit") {
   fighter.hp -= amount;
+  if (amount > 0) fighter.wasHurt = true; // 🏆「無傷の完全勝利」用
   for (const key of amount > 0 ? Object.keys(fighter.buffs).filter((buff) => BUFFS[buff].tears) : []) { // マジックマントや応援団は、ダメージを受けると終わる
     delete fighter.buffs[key];
     addLog(BUFFS[key].tearText ? `${BUFFS[key].icon} ${fighter.name}の${BUFFS[key].tearText}` : `${BUFFS[key].icon} ダメージを受けて、${fighter.name}の${BUFFS[key].name}が破れた！`, "damage");
@@ -4975,6 +5311,7 @@ async function triggerDeathCards() {
       addLog(`倒れた${fighter.name}の${cardLabel(card)}が大爆発！ ${foe.name}は${card.deathPower}ダメージを受けた`, "damage");
       damage(foe, card.deathPower, "explode");
       hurtAlly(foe, card.deathPower);
+      if (foe.hp <= 0) earn("dud", fighter); // 🏆 道連れ
     } else {
       addLog(`倒れた${fighter.name}の${cardLabel(card)}は……不発に終わった`);
     }
@@ -5809,8 +6146,9 @@ function bestGuardSet(me, attack, guards) {
 /* =========================================================
    7. プレイヤーの操作
    ========================================================= */
-// プレイヤーが決定するまで待つ
-function askPlayer(phase) {
+// プレイヤーが決定するまで待つ。fighter は決める人（👥 2人対戦では、その人を手前の席に座らせてから聞く）
+async function askPlayer(phase, fighter = state.player) {
+  await takeSeat(fighter, phase === "guard" ? `⚔️ ${fighter.name}が攻撃を受けます！ 防御するカードを選んでください` : `${fighter.name}のターンです`);
   state.phase = phase;
   state.notice = "";
   state.selected = [];
@@ -5832,7 +6170,7 @@ function answerPlayer(value) {
 
 async function askPlayerAction(me) {
   while (me.hand.some((c) => canUseAsMain(me, c))) {
-    const answer = await askPlayer("action"); // { cards, target } か { hammer, craft } か "rest"
+    const answer = await askPlayer("action", me); // { cards, target } か { hammer, craft } か "rest"
     if (answer.craft) { // 合成しても番は終わらないので、もう一度カードを選ぶ
       await performCraft(me, answer.hammer, answer.craft);
       if (state.result) return null; // 爆発で決着した
@@ -5866,7 +6204,7 @@ async function askPlayerAction(me) {
     break; // 「休む」を選んだときは、下の「捨ててパス」へ進む
   }
   while (true) {
-    const answer = await askPlayer("discard"); // 捨ててパスするカード か { trash }
+    const answer = await askPlayer("discard", me); // 捨ててパスするカード か { trash }
     if (!answer.trash) return { kind: "pass", cards: answer };
     throwAway(me, answer.trash);
   }
@@ -6099,10 +6437,10 @@ function chooseMaterial(material) {
   answerPlayer({ cards: state.selected, material });
 }
 
-async function askPlayerGuards(attack) {
+async function askPlayerGuards(attack, foe) {
   state.incoming = attack;
   playSound("alert");
-  const guards = await askPlayer("guard");
+  const guards = await askPlayer("guard", foe);
   state.incoming = null;
   return guards;
 }
@@ -6355,7 +6693,7 @@ function render() {
   document.body.classList.toggle("rainy", hasRain());
   renderStatus("player");
   renderStatus("cpu");
-  $("cpuHand").innerHTML = `<span class="owner">🤖CPU ${levelLabel(state.cpu.level)}</span>` +
+  $("cpuHand").innerHTML = `<span class="owner">${state.cpu.isCpu ? `🤖CPU ${levelLabel(state.cpu.level)}` : state.cpu.icon + state.cpu.name}</span>` +
     '<div class="back"></div>'.repeat(state.cpu.hand.length) +
     `<span id="cpuCount">手札：${state.cpu.hand.length}枚</span>`;
   renderHand();
@@ -6392,7 +6730,7 @@ function renderStatus(side) {
   const box = $(side + "Status");
   if (!box.firstChild) {
     box.innerHTML = `
-      <div class="top"><span class="name">${side === "cpu" ? "🤖" : "🧙"}${name}</span><span class="ailments"></span></div>
+      <div class="top"><span class="name">${state[side].icon ?? (side === "cpu" ? "🤖" : "🧙")}${name}</span><span class="ailments"></span></div>
       ${`<div class="gauge"><div class="label"></div>
         <div class="bar" aria-hidden="true"><i class="lost"></i><i class="fill"></i></div></div>`.repeat(2)}
       <div class="materials"></div>
@@ -7046,10 +7384,20 @@ function renderPanel() {
   const blind = isBlind();
 
   if (phase === "busy") {
-    message = state.turn && hasStatusEffect(state[state.turn], "skipsTurn") ? `${statusLabel(skipReason(state[state.turn]))}中… ${state[state.turn].name}は動けない！` : state.turn === "cpu" ? "CPUのターン…" : state.turn ? "……" : "先攻・後攻を決めています…";
+    message = state.turn && hasStatusEffect(state[state.turn], "skipsTurn") ? `${statusLabel(skipReason(state[state.turn]))}中… ${state[state.turn].name}は動けない！` : state.turn === "cpu" ? `${state.cpu.name}のターン…` : state.turn ? "……" : "先攻・後攻を決めています…";
   } else if (phase === "over") {
     message = { player: "🎉 あなたの勝ち！", cpu: "💀 あなたの負け…", draw: "🤝 引き分け！" }[state.result];
     buttons = state.isLab ? [["🔄 同じ設定でやり直す", retryLab, true], ["⚙️ 設定画面に戻る", openLab], ["タイトルへ戻る", backToTitle]] : [["もう一度遊ぶ", () => startGame(), true], ["タイトルへ戻る", backToTitle]];
+    if (state.mode === "duo") { // 👥 2人対戦
+      message = state.result === "draw" ? "🤝 引き分け！" : `🎉 ${state[state.result].name}の勝ち！`;
+      buttons = [["👥 もう一度対戦", () => startGame(false, null, "duo"), true], ["タイトルへ戻る", backToTitle]];
+    } else if (state.mode === "survival" && state.result === "player") { // 👑 勝ったら、次のCPUへ
+      message = `👑 ${survival.streak}連勝！${survival.streak >= save.bestStreak ? "（自己ベスト！）" : ""}`;
+      buttons = [[`⚔️ 次のCPUへ（HP＋${SURVIVAL.healBonus}・素材＋${SURVIVAL.materialBonus}）`, nextSurvival, true], ["ここでやめる", backToTitle]];
+    } else if (state.mode === "survival") { // 👑 負けたら終わり
+      message = `💀 ${survival.streak}連勝で終了…（自己ベスト：${save.bestStreak}連勝）`;
+      buttons = [["👑 もう一度挑戦", startSurvival, true], ["タイトルへ戻る", backToTitle]];
+    }
   } else if (phase === "guard") {
     const total = totalGuard(state.player, incoming, selected);
     const counter = selected.length > 0 ? selected[0].counter : null;
@@ -8247,6 +8595,10 @@ const SOUNDS = {
     });
   },
   // 勝利：ファンファーレ。[高さ, 始まる時刻, 長さ]
+  // 実績解除：「ピロリロン♪」
+  trophy(ctx, output, at) {
+    [[880, 0], [1175, 0.09], [1568, 0.18], [2093, 0.27]].forEach(([from, delay]) => playTone(ctx, output, { type: "triangle", from, at: at + delay, length: 0.3, volume: 0.22 }));
+  },
   win(ctx, output, at) {
     const notes = [[392, 0, 0.16], [523, 0.15, 0.16], [659, 0.3, 0.16], [784, 0.45, 0.32],
       [659, 0.75, 0.16], [784, 0.9, 0.16], [523, 1.05, 1], [659, 1.05, 1], [784, 1.05, 1], [1047, 1.05, 1]];
@@ -8555,6 +8907,7 @@ $("labReset").onclick = () => {
 // タイトル画面へ戻る（シミュレーションで変えたCPUの強さも反映する）
 function backToTitle() {
   renderLevels();
+  renderBest();
   showScreen("title");
 }
 $("labBack").onclick = backToTitle;
@@ -8572,11 +8925,13 @@ function showScreen(id) {
   $("title").hidden = id !== "title";
   $("app").hidden = id !== "app";
   $("lab").hidden = id !== "lab";
-  if (id !== "app") document.body.classList.remove("sunny", "rainy");
+  if (id !== "app") document.body.classList.remove("sunny", "rainy", "unseated");
   window.scrollTo(0, 0);
 }
 
 $("startButton").onclick = () => startGame();
+$("duoButton").onclick = () => startGame(false, null, "duo");
+$("survivalButton").onclick = startSurvival;
 $("labButton").onclick = openLab;
 // 使う相手を選ぶときは、HPの欄を直接押してもよい
 $("craftButton").onclick = confirmCraft;
@@ -8588,6 +8943,8 @@ document.querySelectorAll("[data-open]").forEach((button) => {
   button.onclick = () => {
     if (button.dataset.open === "bookDialog") renderBook();
     else if (button.dataset.open === "ideasDialog") renderIdeas();
+    else if (button.dataset.open === "trophyDialog") renderTrophies();
+    else if (button.dataset.open === "matDialog") renderMats();
     else renderRules();
     $(button.dataset.open).showModal();
   };
@@ -8597,6 +8954,8 @@ document.querySelectorAll("dialog").forEach((dialog) => {
   dialog.querySelector("[data-close]").onclick = () => dialog.close();
   dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 });
+
+applyMat(); // 🎨 保存してあるプレイマットにする
 
 // ⚖️ 両替ウィンドウと 🏪 露店のボタン。✕で閉じると、両替はやめたことになる
 $("exchangeButton").onclick = () => {
@@ -8635,6 +8994,7 @@ $("levelButtons").onchange = (event) => {
 prepareArt();
 document.querySelectorAll("[data-art]").forEach((box) => { box.innerHTML = artHtml(findCard(box.dataset.art)); });
 renderLevels();
+renderBest();
 renderAffinity();
 showScreen("title");
 </script>
