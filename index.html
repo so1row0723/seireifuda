@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>精霊札 - カードバトル</title>
+<!-- 🌐 オンライン2人対戦で、2台をつなぐための部品（PeerJS）。読み込めなくても、ほかのモードは遊べる -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" async></script>
 <style>
   /* ===== 色の設定 ===== */
   :root {
@@ -459,14 +461,15 @@
   .menu .primary:hover { background: #ffdc80; }
   .menu button small { display: block; font-size: 12px; color: var(--gold); font-weight: normal; }
   /* 👥 2人対戦の目隠し画面 */
-  #cover { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 35%, #2c3560, #0b0e18 70%); }
-  #cover[hidden] { display: none; }
+  #cover, #netCover { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 35%, #2c3560, #0b0e18 70%); }
+  #cover[hidden], #netCover[hidden] { display: none; }
+  #netCover { z-index: 3100; }
   body.unseated #hand { visibility: hidden; }
   .cover-box { width: min(420px, 100%); padding: 24px 18px; border: 2px solid var(--gold); border-radius: 16px; background: #1a1f30; text-align: center; box-shadow: 0 10px 40px #000c; }
   .cover-icon { margin: 0; font-size: 54px; }
   .cover-box h2 { margin: 8px 0; font-size: 21px; line-height: 1.4; }
   .cover-box p { color: var(--sub); }
-  #coverButton { width: 100%; min-height: 56px; margin-top: 8px; border: 0; border-radius: 10px; background: var(--gold); color: #2b2000; font: inherit; font-size: 17px; font-weight: bold; cursor: pointer; }
+  #coverButton, #netCoverButton { width: 100%; min-height: 56px; margin-top: 8px; border: 0; border-radius: 10px; background: var(--gold); color: #2b2000; font: inherit; font-size: 17px; font-weight: bold; cursor: pointer; }
 
   /* 難易度の選択。ラジオボタンの丸は隠して、ラベル全体をボタンに見せる */
   #levels { min-width: 0; margin: 0; padding: 0; border: 0; text-align: center; }
@@ -563,6 +566,19 @@
     color: var(--text);
     overflow: hidden;
   }
+  /* 🌐 オンライン対戦の受付 */
+  #onlineDialog { width: min(440px, calc(100vw - 20px)); }
+  .lobby { display: grid; align-content: start; gap: 12px; padding: 18px 16px; text-align: center; }
+  .lobby p { margin: 0; line-height: 1.6; }
+  .lobby small { display: block; color: var(--sub); font-size: 13px; }
+  .lobby button { min-height: 54px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: #10131d; color: var(--text); font: inherit; font-size: 17px; font-weight: bold; cursor: pointer; }
+  .lobby button.primary { border: 0; background: var(--gold); color: #2b2000; }
+  .lobby button:disabled { opacity: .45; cursor: default; }
+  .lobby .room-code { font-size: 60px; font-weight: bold; letter-spacing: 14px; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .lobby input { justify-self: center; width: 200px; min-height: 60px; border: 2px solid var(--gold); border-radius: 10px; background: #10131d; color: #fff; font: inherit; font-size: 34px; font-weight: bold; text-align: center; letter-spacing: 12px; }
+  .lobby .error { color: #ff9a9a; font-weight: bold; }
+  .lobby .waiting { animation: blink 1.4s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .45; } }
   #rulesDialog, #ideasDialog, #trophyDialog, #matDialog { width: min(680px, calc(100vw - 20px)); }
   /* 🔨 クラフト画面 */
   #craftDialog { width: min(620px, calc(100vw - 20px)); }
@@ -1122,6 +1138,7 @@
     </fieldset>
     <button type="button" class="primary" id="startButton">⚔️ 1人用バトル</button>
     <button type="button" id="duoButton">👥 2人対戦（1台で交代）</button>
+    <button type="button" id="onlineButton">🌐 オンライン2人対戦<small>4桁の番号で、離れた相手とつながる</small></button>
     <button type="button" id="survivalButton">👑 連勝サバイバル<small id="bestStreak"></small></button>
     <button type="button" id="labButton">🧪 シミュレーション（実験室）</button>
     <button type="button" data-open="bookDialog">📖 カード図鑑</button>
@@ -1317,6 +1334,23 @@
   </header>
   <div id="matBody" class="dialog-body" tabindex="-1"></div>
 </dialog>
+<!-- 🌐 オンライン2人対戦の受付（中身は renderLobby が作る） -->
+<dialog id="onlineDialog" aria-labelledby="onlineHeading">
+  <header>
+    <h2 id="onlineHeading">🌐 オンライン2人対戦</h2>
+    <button type="button" data-close aria-label="閉じる">✕</button>
+  </header>
+  <div id="onlineBody" class="dialog-body lobby" aria-live="polite"></div>
+</dialog>
+<!-- 🌐 対戦中に通信が切れたときに出す画面 -->
+<div id="netCover" hidden>
+  <div class="cover-box" role="alertdialog" aria-modal="true" aria-labelledby="netCoverTitle">
+    <p class="cover-icon" aria-hidden="true">📡</p>
+    <h2 id="netCoverTitle"></h2>
+    <p id="netCoverText"></p>
+    <button type="button" id="netCoverButton">タイトルへ戻る</button>
+  </div>
+</div>
 <!-- 👥 2人対戦の目隠し画面。交代のときに画面全体をおおって、次の人の手札を隠す -->
 <div id="cover" hidden>
   <div class="cover-box" role="dialog" aria-modal="true" aria-labelledby="coverTitle">
@@ -2481,9 +2515,10 @@ function canUseAsMain(fighter, card) {
   if (card.type === "miracle") return fighter.mp >= card.mpCost;
   if (card.type === "tool") return true; // 目を瞑る・雨乞い（使える場面は、上で調べてある）
   if (BUFFS[card.buff]?.suit) return canBuff(fighter, card); // 提訴は自分だけ。準備中は、もう1つ始められない
-  if (card.type === "buff") return canBuff(fighter, card) || (!fighter.isCpu && canBuff(state.cpu, card));
+  const foe = fighter === state.player ? state.cpu : state.player;
+  if (card.type === "buff") return canBuff(fighter, card) || (!fighter.isCpu && canBuff(foe, card));
   if (card.type === "cure") { // 治す人がいないときは使えない。CPUは自分のためだけに使う
-    return isSick(fighter, card) || (!fighter.isCpu && isSick(state.cpu, card));
+    return isSick(fighter, card) || (!fighter.isCpu && isSick(foe, card));
   }
   return ["attack", "plus", "heal", "mp", "dud", "gamble", "summon"].includes(card.type); // 復活のカードは自分からは使えない
 }
@@ -2572,9 +2607,24 @@ function shouldAllowRest(fighter) {
   return fighter.hp > turnEnd && fighter.hp <= turnEnd + calcStatusDamage(fighter, "useDamage");
 }
 
+// 🎲 ゲームの結果に関わる乱数。ふだんは Math.random。
+// 🌐 オンライン対戦では、2台で同じ「種（seed）」から、同じ順番に同じ数が出る乱数に変える
+let random = Math.random;
+let randomCount = 0; // オンライン対戦で、乱数を使った回数（2台がずれていないかの確認用）
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => { // mulberry32 という、短くて速い計算方法
+    randomCount++;
+    a = (a + 0x6D2B79F5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), a | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 // 重み（weightOf）にしたがって、一覧から1つ選ぶ
 function pickWeighted(list, weightOf) {
-  let r = Math.random() * list.reduce((sum, item) => sum + weightOf(item), 0);
+  let r = random() * list.reduce((sum, item) => sum + weightOf(item), 0);
   return list.find((item) => (r -= weightOf(item)) < 0) ?? list[0];
 }
 
@@ -2594,7 +2644,7 @@ function drawRandomCard(hand = [], { isStart = false, healUses = 0, rareBoost = 
 // 🃏 トランプ山札から1枚。約8%でジョーカー、ほかは1〜13のどれか（数字がそのまま攻撃力。大きい数字ほどレア度も上がる）
 function drawTrump(canJoker = true) {
   if (canJoker && chance(TRUMP.jokerRate)) return { ...findCard("ジョーカー"), uid: nextUid++ };
-  const number = 1 + Math.floor(Math.random() * 13);
+  const number = 1 + Math.floor(random() * 13);
   const suit = pickRandom(TRUMP.suits);
   return { ...findCard("トランプ"), name: `${suit}${number}のトランプ`, power: number, rarity: number >= 11 ? 3 : number >= 6 ? 2 : 1, art: `トランプ${suit}${number}`, uid: nextUid++ };
 }
@@ -2609,8 +2659,11 @@ function sortHand(hand) {
     HAND_ORDER.indexOf(a.type) - HAND_ORDER.indexOf(b.type)
     || strength(b) - strength(a)
     || elements.indexOf(a.element) - elements.indexOf(b.element)
-    || a.name.localeCompare(b.name, "ja"));
+    || compareNames(a.name, b.name));
 }
+
+// 名前の比べ方。🌐 オンライン対戦では、スマホの種類で順番が変わらないように、文字の番号で比べる
+const compareNames = (a, b) => (state?.mode === "online" ? (a < b ? -1 : a > b ? 1 : 0) : a.localeCompare(b, "ja"));
 
 // プレイヤーの手札を並べる。暗闇の間は、並び順で中身が分からないように何もしない
 function tidyHand(fighter) {
@@ -3259,6 +3312,7 @@ const statusLabel = (key) => STATUSES[key].icon + STATUSES[key].name; // 例：�
 // setup は、シミュレーションの設定（labSetup）。ふつうのバトルのときは null
 // mode … solo：1人用 duo：👥2人対戦 survival：👑連勝サバイバル carry：サバイバルで引き継ぐ「あなた」（前の試合のもの）
 async function startGame(autoPlay = false, setup = null, mode = "solo", carry = null) {
+  random = Math.random; // ふだんの乱数に戻す（オンライン対戦のときは、下で2台共通の乱数にする）
   state = {
     player: createFighter("あなた", autoPlay, selectedLevel),
     cpu: createFighter("CPU", true, selectedLevel),
@@ -3275,13 +3329,15 @@ async function startGame(autoPlay = false, setup = null, mode = "solo", carry = 
     answer: null,    // プレイヤーの決定を進行側に伝える関数
     result: null,    // player / cpu / draw
     isLab: Boolean(setup), // シミュレーションのバトルか
-    mode,            // solo / duo / survival
+    mode,            // solo / duo / survival / online
+    waitText: "",    // 🌐 相手の操作を待っている間に出す文字
   };
   if (mode === "duo") { // 2人とも人が操作する
     state.player = Object.assign(createFighter("プレイヤー1", false, selectedLevel), { icon: "🧙" });
     state.cpu = Object.assign(createFighter("プレイヤー2", false, selectedLevel), { icon: "🧝" });
   }
   if (mode === "survival") setUpSurvival(carry);
+  if (mode === "online") setUpOnline();
   document.body.classList.toggle("unseated", mode === "duo"); // 👥 最初の人が席につくまで、手札を隠す
   $("playerStatus").innerHTML = ""; // 名前が変わることがあるので、HPの枠を作り直す
   $("cpuStatus").innerHTML = "";
@@ -3303,6 +3359,7 @@ async function startGame(autoPlay = false, setup = null, mode = "solo", carry = 
   crowdEvents = [];
   clearStage();
   if (mode === "duo") addLog("👥 2人対戦開始！ プレイヤー1 vs プレイヤー2");
+  else if (mode === "online") addLog(`🌐 オンライン対戦開始！ あなたは${state.player.icon}${state.player.name}（${state.player.slot === "A" ? "ホスト・先攻" : "ゲスト・後攻"}）`);
   else if (mode === "survival") addLog(`👑 連勝サバイバル 第${survival.streak + 1}戦！ 相手は${levelLabel(state.cpu.level)}CPU（HP${state.cpu.hp}）`);
   else addLog(`${setup ? "🧪 シミュレーション" : "バトル"}開始！ 相手は${levelLabel(state.cpu.level)}CPU`);
   if (carry) addLog(`🎁 勝利ボーナス！ HP＋${SURVIVAL.healBonus}、${Object.keys(MATERIALS).map(materialLabel).join("・")}が＋${SURVIVAL.materialBonus}ずつ（手札・MP・素材・仲間は引き継ぎ）`, "heal");
@@ -3321,7 +3378,7 @@ async function startGame(autoPlay = false, setup = null, mode = "solo", carry = 
   if (state.result === "player" || (isDuo && state.result === "cpu")) playSound("win");
   else if (state.result === "cpu") playSound("lose");
   if (state.result === "draw") playSound("tie");
-  addLog(isDuo && state.result !== "draw" ? `🎉 ${state[state.result].name}の勝ち！` : { player: "🎉 あなたの勝ち！", cpu: "💀 CPUの勝ち…", draw: "🤝 引き分け！" }[state.result]);
+  addLog(isDuo && state.result !== "draw" ? `🎉 ${state[state.result].name}の勝ち！` : { player: "🎉 あなたの勝ち！", cpu: `💀 ${state.cpu.name}の勝ち…`, draw: "🤝 引き分け！" }[state.result]);
   recordResult(); // 🏆 勝ったときの実績
   recordSurvival(); // 👑 連勝の記録
   crowdEvents = [isDuo && state.result !== "draw" ? { kind: "win", name: state[state.result].name } : { kind: { player: "win", cpu: "lose", draw: "draw" }[state.result], name: "あなた" }];
@@ -3451,7 +3508,8 @@ function crowdTalk() {
 
 // 先攻を半々の確率で決める。コインを回して、止まった面の人が先攻になる
 async function decideFirst() {
-  const first = chance(0.5) ? "player" : "cpu";
+  // 🌐 オンライン対戦は、ホスト（A）が必ず先攻
+  const first = state.mode === "online" ? (state.player.slot === "A" ? "player" : "cpu") : chance(0.5) ? "player" : "cpu";
   const toss = $("toss");
   const text = toss.querySelector("p");
   toss.className = first; // 止まる面は、CSSがこのクラス名を見て決める
@@ -4016,6 +4074,10 @@ async function runSmith(me, card) {
   playSound("craft");
   render();
   if (me.isCpu) await cpuSmithWork(me);
+  else if (isRemote(me)) await playRemoteOps(me, `👾 ${me.name}が鍛冶屋を使っています…`, (op) => {
+    if (op.op === "forge") forgeCard(me, op.card);
+    else smithCraft(me, smithOptions(me)[op.index]);
+  });
   else await new Promise((resolve) => {
     smithState = { tab: "forge", note: "", resolve };
     renderSmith();
@@ -4074,7 +4136,7 @@ function writeSave() {
 
 // 🏆 実績を解除する。fighter が「あなた」で、ふつうのバトルのときだけ
 function earn(key, fighter = state.player) {
-  if (fighter !== state.player || fighter.isCpu || state.isLab || state.mode === "duo" || save.trophies[key]) return;
+  if (fighter !== state.player || fighter.isCpu || state.isLab || state.mode === "duo" || state.mode === "online" || save.trophies[key]) return;
   const trophy = TROPHIES.find((t) => t.key === key);
   save.trophies[key] = new Date().toLocaleDateString("ja-JP");
   writeSave();
@@ -4120,7 +4182,7 @@ function countTrophy(fighter, key, goals) {
 // バトルが終わったときの実績（勝ったときだけ）
 function recordResult() {
   const me = state.player;
-  if (state.isLab || me.isCpu || state.mode === "duo" || state.result !== "player") return;
+  if (state.isLab || me.isCpu || state.mode === "duo" || state.mode === "online" || state.result !== "player") return;
   save.wins++;
   writeSave();
   earn("firstWin");
@@ -4213,7 +4275,7 @@ function renderMats() {
 }
 
 // 手札に入ったカードを、ログでは隠すか（CPUと、👥 2人対戦のとき。相手に見られないように）
-const hidesDraw = (fighter) => fighter.isCpu || state.mode === "duo";
+const hidesDraw = (fighter) => fighter.isCpu || state.mode === "duo" || (state.mode === "online" && fighter !== state.player);
 
 // ⚖️ 配り直せるものの名前と、今の数
 const exchangeLabel = (key) => ({ hp: "❤️ HP", mp: "💜 MP" }[key] ?? materialLabel(key));
@@ -4238,7 +4300,8 @@ function applyExchange(me, card, values) {
 
 // ⚖️ プレイヤーの両替ウィンドウ。閉じるまで待つ。やめたときは、カードはなくならない
 async function runExchange(me, card) {
-  await new Promise((resolve) => {
+  if (isRemote(me)) await playRemoteOps(me, `⚖️ ${me.name}が両替を考えています…`, (op) => applyExchange(me, card, op.values));
+  else await new Promise((resolve) => {
     const values = Object.fromEntries(EXCHANGE.keys.map((key) => [key, exchangeValue(me, key)]));
     exchangeState = { card, start: { ...values }, values, resolve };
     renderExchange();
@@ -4294,6 +4357,7 @@ async function runShop(me, card) {
   showPlay(me, [card], "🏪 闇商人", "");
   render();
   if (me.isCpu) await cpuBuy(me, items);
+  else if (isRemote(me)) await playRemoteOps(me, `🏪 ${me.name}が露店を見ています…`, (op) => buyCard(me, items[op.index]));
   else await new Promise((resolve) => {
     shopState = { items, resolve };
     $("shopInfo").textContent = "「1枚だけですぜ。ヒッヒッ」";
@@ -4363,7 +4427,7 @@ async function cpuDeck(me) {
 // CPUがジョーカーで攻撃するときの属性。大雨で強い属性と、相手が防げなさそうな属性を選ぶ
 function cpuPickElement(me, foe) {
   const elements = TRUMP.elements;
-  const score = (element) => rainPower(element) * 3 - expectedGuards(foe, { element, total: 8, magic: false }).count * 4 + Math.random();
+  const score = (element) => rainPower(element) * 3 - expectedGuards(foe, { element, total: 8, magic: false }).count * 4 + random();
   return elements.reduce((best, key) => (score(key) > score(best) ? key : best));
 }
 
@@ -4588,7 +4652,7 @@ function countDownBuffs(me, targets) {
 // 配列をランダムに並べかえる
 function shuffle(list) {
   for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [list[i], list[j]] = [list[j], list[i]];
   }
 }
@@ -4621,7 +4685,7 @@ function tryInflict(target, card, damageAmount, caster = null) {
   let turns = null;
   if (status.turns) {
     const [min, max] = period ? [period, period] : status.turns;
-    turns = min + Math.floor(Math.random() * (max - min + 1));
+    turns = min + Math.floor(random() * (max - min + 1));
     // すでにかかっていたら、残りが長いほうにする（ダメージは重ならない）
     turns = Math.max(turns, target.status[key] || 0);
   }
@@ -5375,7 +5439,7 @@ function healHp(fighter, card, text = "") {
 function destroyCards(fighter, count) {
   let destroyed = 0;
   while (destroyed < count && fighter.hand.length > 0) {
-    const index = Math.floor(Math.random() * fighter.hand.length);
+    const index = Math.floor(random() * fighter.hand.length);
     fighter.hand.splice(index, 1);
     destroyed++;
   }
@@ -5387,7 +5451,7 @@ function destroyCards(fighter, count) {
 // HPが0になった人の手札から、自動で発動するカードを処理する
 // 順番は、復活 → 不発弾。不発弾で相手も倒れたら、相手のカードも同じように調べる
 async function triggerDeathCards() {
-  const fighters = [state.player, state.cpu];
+  const fighters = bothFighters(); // 🌐 オンラインでも2台で同じ順に調べる
   const foeOf = (fighter) => (fighter === state.player ? state.cpu : state.player);
   // 倒れている人のうち、その種類のカードを持っている人と、そのカードを探す
   const findHolder = (type, condition = () => true) => {
@@ -5681,8 +5745,8 @@ const CPU = {
   dopeHp: 18,        // HPがこれより多いときだけ、怪しい注射器を使う（副作用で合計12ダメージ受けるため）
   cureRate: 0.5,     // 毒以外の状態異常のときに万能薬を使う確率（毒ならすぐ使う）
 };
-const chance = (rate) => Math.random() < rate;
-const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
+const chance = (rate) => random() < rate;
+const pickRandom = (list) => list[Math.floor(random() * list.length)];
 const worth = (card) => card.power * (card.hits || 1) * (card.hitRate ?? 1); // 命中率と連続攻撃も考えた強さ
 const strongest = (cards) => cards.reduce((best, c) => (!best || worth(c) > worth(best) ? c : best), null);
 const weakest = (cards) => cards.reduce((best, c) => (!best || c.power < best.power ? c : best), null);
@@ -6260,10 +6324,12 @@ function bestGuardSet(me, attack, guards) {
    ========================================================= */
 // プレイヤーが決定するまで待つ。fighter は決める人（👥 2人対戦では、その人を手前の席に座らせてから聞く）
 async function askPlayer(phase, fighter = state.player) {
+  if (state.mode === "online" && fighter !== state.player) return askRemote(phase, fighter); // 🌐 相手の端末の人
   await takeSeat(fighter, phase === "guard" ? `⚔️ ${fighter.name}が攻撃を受けます！ 防御するカードを選んでください` : `${fighter.name}のターンです`);
   state.phase = phase;
   state.notice = "";
   state.selected = [];
+  if (state.mode === "online") state.askCheck = syncCheck(); // 🌐 答えといっしょに送る、今の状態の確認番号
   render();
   scrollPhone("hand"); // 手札とボタンが見える所へ
   return new Promise((resolve) => { state.answer = resolve; });
@@ -6272,6 +6338,7 @@ async function askPlayer(phase, fighter = state.player) {
 // 決定ボタンが押されたら、待っている進行側に答えを返す
 function answerPlayer(value) {
   if (!state.answer) return;
+  if (state.mode === "online") sendInput(value, state.askCheck); // 🌐 相手の端末にも、同じ答えを送る
   const answer = state.answer;
   state.answer = null;
   state.phase = "busy";
@@ -6468,11 +6535,11 @@ function renderSmith() {
   const items = [];
   if (smithState.tab === "forge") {
     const targets = player.hand.filter(canForge);
-    items.push(...targets.map((card) => button(`${artHtml(card)}<span>${cardLabel(card)}</span> <small>${powerText(card)} → ${card.type === "guard" ? "防御" : "攻撃"}${card.power + 1}</small>`, () => forgeCard(player, card), !canPayIron)));
+    items.push(...targets.map((card) => button(`${artHtml(card)}<span>${cardLabel(card)}</span> <small>${powerText(card)} → ${card.type === "guard" ? "防御" : "攻撃"}${card.power + 1}</small>`, () => { sendOp({ op: "forge", card }); return forgeCard(player, card); }, !canPayIron)));
     if (targets.length === 0) items.push("手札に、鍛えられる物理武器・防具がない");
   } else {
     const options = smithOptions(player);
-    items.push(...options.map((option) => button(`${artHtml(recipeCard(chosenRecipe(option)))}<span>${recipeText({ ...option.recipe, with: option.partner && [option.partner.name], withGuard: null, cost: null })} ＋ ${materialLabel("iron")}${SMITH.cost}</span> <b>→ ${recipeGoal(chosenRecipe(option))}</b>`, () => smithCraft(player, option), false)));
+    items.push(...options.map((option, index) => button(`${artHtml(recipeCard(chosenRecipe(option)))}<span>${recipeText({ ...option.recipe, with: option.partner && [option.partner.name], withGuard: null, cost: null })} ＋ ${materialLabel("iron")}${SMITH.cost}</span> <b>→ ${recipeGoal(chosenRecipe(option))}</b>`, () => { sendOp({ op: "craft", index }); return smithCraft(player, option); }, false)));
     if (options.length === 0) items.push(canPayIron ? "今の手札で作れるものはない（レシピは「📖 カード図鑑」の合成レシピ一覧で見られます）" : `${materialLabel("iron")}がないので作れない`);
   }
   $("smithBody").replaceChildren(...items.map((item) => (typeof item === "string" ? Object.assign(document.createElement("p"), { textContent: item }) : item)));
@@ -6516,7 +6583,7 @@ function renderExchange() {
 function renderShop() {
   const gold = state.player.materials.gold;
   $("shopStock").textContent = `${materialLabel("gold")} ${gold}個 ／ ★3は${materialLabel("gold")}${SHOP.prices[3]}・★4は${materialLabel("gold")}${SHOP.prices[4]}`;
-  $("shopBody").replaceChildren(...shopState.items.map((item) => {
+  $("shopBody").replaceChildren(...shopState.items.map((item, index) => {
     const row = document.createElement("div");
     row.className = "ware";
     const price = shopPrice(item);
@@ -6526,6 +6593,7 @@ function renderShop() {
     button.textContent = `${materialLabel("gold")}${price}で買う`;
     button.disabled = gold < price;
     button.onclick = () => {
+      sendOp({ op: "buy", index });
       buyCard(state.player, item);
       $("shopInfo").textContent = `「まいど…ヒッヒッ」 ${cardLabel(item)}を手に入れた！`;
       $("shopDialog").close();
@@ -6551,7 +6619,7 @@ function chooseMaterial(material) {
 
 async function askPlayerGuards(attack, foe) {
   state.incoming = attack;
-  playSound("alert");
+  if (!(state.mode === "online" && foe !== state.player)) playSound("alert"); // 🌐 相手が守るときは、こちらでは鳴らさない
   const guards = await askPlayer("guard", foe);
   state.incoming = null;
   return guards;
@@ -7497,13 +7565,17 @@ function renderPanel() {
   const blind = isBlind();
 
   if (phase === "busy") {
-    message = state.turn && hasStatusEffect(state[state.turn], "skipsTurn") ? `${statusLabel(skipReason(state[state.turn]))}中… ${state[state.turn].name}は動けない！` : state.turn === "cpu" ? `${state.cpu.name}のターン…` : state.turn ? "……" : "先攻・後攻を決めています…";
+    message = state.waitText || (state.turn && hasStatusEffect(state[state.turn], "skipsTurn") ? `${statusLabel(skipReason(state[state.turn]))}中… ${state[state.turn].name}は動けない！` : state.turn === "cpu" ? `${state.cpu.name}のターン…` : state.turn ? "……" : "先攻・後攻を決めています…");
   } else if (phase === "over") {
     message = { player: "🎉 あなたの勝ち！", cpu: "💀 あなたの負け…", draw: "🤝 引き分け！" }[state.result];
     buttons = state.isLab ? [["🔄 同じ設定でやり直す", retryLab, true], ["⚙️ 設定画面に戻る", openLab], ["タイトルへ戻る", backToTitle]] : [["もう一度遊ぶ", () => startGame(), true], ["タイトルへ戻る", backToTitle]];
     if (state.mode === "duo") { // 👥 2人対戦
       message = state.result === "draw" ? "🤝 引き分け！" : `🎉 ${state[state.result].name}の勝ち！`;
       buttons = [["👥 もう一度対戦", () => startGame(false, null, "duo"), true], ["タイトルへ戻る", backToTitle]];
+    } else if (state.mode === "online") { // 🌐 もう一度対戦できるのは、ホストだけ（ゲストは待つ）
+      const isHost = state.player.slot === "A";
+      if (!isHost) message += "（ホストが「もう一度対戦」を押すと、次の対戦が始まります）";
+      buttons = isHost ? [["🌐 もう一度対戦", rematchOnline, true], ["タイトルへ戻る", quitOnline]] : [["タイトルへ戻る", quitOnline]];
     } else if (state.mode === "survival" && state.result === "player") { // 👑 勝ったら、次のCPUへ
       message = `👑 ${survival.streak}連勝！${survival.streak >= save.bestStreak ? "（自己ベスト！）" : ""}`;
       buttons = [[`⚔️ 次のCPUへ（HP＋${SURVIVAL.healBonus}・素材＋${SURVIVAL.materialBonus}）`, nextSurvival, true], ["ここでやめる", backToTitle]];
@@ -9031,6 +9103,381 @@ $("labRetry").onclick = retryLab;
 $("labEdit").onclick = openLab;
 
 /* =========================================================
+   🌐 オンライン2人対戦（PeerJS で、2台をインターネットでつなぐ）
+   しくみ：2台が同じ「乱数の種（seed）」でバトルを始め、使ったカードなどの「操作」だけを送り合う。
+   同じ操作を同じ順番で行うので、2台の中身（HP・手札・天候・ログ…）は、いつも同じになる。
+   演出・効果音・観客のコメントも、それぞれの端末がふつうに動かして出す
+   ========================================================= */
+const ONLINE = {
+  prefix: "seireifuda-",  // 部屋の番号の前につける、このゲームだけの名前（ほかのゲームの部屋と混ざらないように）
+  joinTimeout: 10000,     // 部屋が見つからないと判断するまでの時間（ミリ秒）
+  pingInterval: 3000,     // 「つながっているよ」の合図を送る間隔（ミリ秒）
+  lostAfter: 20000,       // この時間、相手から何も届かなければ、切れたと判断する（ミリ秒）
+};
+// 通信の状態。peer：自分の窓口 conn：相手との線 slot：A（ホスト）か B（ゲスト） round：何試合目か
+// queue：届いたけれど、まだ使っていない相手の操作 waiter：相手の操作を待っている関数
+let net = null;
+
+// 文字から番号を作る（同じ文字なら、どの端末でも同じ番号になる）
+function hashText(text) {
+  let hash = 0;
+  for (const char of text) hash = (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0;
+  return hash;
+}
+// このゲームの版。2台のゲームのファイルがちがうと、同じ動きにならないので、つなぐ前に確かめる
+const GAME_VERSION = hashText(document.currentScript?.textContent ?? "");
+
+const isRemote = (fighter) => state.mode === "online" && fighter !== state.player; // 相手の端末で操作する人か
+// 2人を、どちらの端末でも同じ順番（A → B）で並べる
+const bothFighters = () => (state.player.slot === "B" ? [state.cpu, state.player] : [state.player, state.cpu]);
+
+// オンライン対戦の2人を用意する。2台とも同じ乱数なので、同じ手札が配られる
+function setUpOnline() {
+  random = seededRandom(net.seed);
+  randomCount = 0;
+  nextUid = 1; // カードの番号も、2台でそろえる
+  state.player = Object.assign(createFighter("プレイヤー1", false, "normal"), { icon: "🧙", slot: "A" });
+  state.cpu = Object.assign(createFighter("プレイヤー2", false, "normal"), { icon: "🧝", slot: "B" });
+  tidyHand(state.player);
+  tidyHand(state.cpu);
+  if (net.slot === "B") [state.player, state.cpu] = [state.cpu, state.player]; // ゲストは、自分を手前に置く
+}
+
+// 今の状態の確認番号。2台で番号がちがったら、中身がずれている
+function syncCheck() {
+  const text = bothFighters().map((f) => [f.hp, f.mp, Object.values(f.materials).join("."),
+    f.hand.map((c) => `${c.uid}:${c.power ?? ""}`).join(","), Object.keys(f.status).join(","), Object.keys(f.buffs).join(","),
+    f.ally ? `${f.ally.key}${f.ally.hp}` : ""].join("|")).join("/");
+  return hashText(`${text}#${state.turnCount}#${randomCount}`);
+}
+
+// 答え（カードなど）を、送れる形にする。手札のカードは「だれの何枚目か」にする
+function packInput(value) {
+  const fighters = bothFighters();
+  const pack = (item) => {
+    if (Array.isArray(item)) return item.map(pack);
+    if (!item || typeof item !== "object") return item;
+    for (const fighter of fighters) {
+      const i = fighter.hand.indexOf(item);
+      if (i >= 0) return { $hand: fighter.slot, i, fuel: item.fuel ?? null };
+    }
+    const recipe = RECIPES.indexOf(item);
+    if (recipe >= 0) return { $recipe: recipe };
+    if (item.base && fighters.some((f) => f.hand.includes(item.base))) { // ジョーカーなど、手札のカードを少し変えたもの
+      const changes = Object.fromEntries(Object.entries(item).filter(([key, x]) => key !== "base" && x !== item.base[key]));
+      return { $copyOf: pack(item.base), changes: pack(changes) };
+    }
+    return Object.fromEntries(Object.entries(item).map(([key, x]) => [key, pack(x)]));
+  };
+  return pack(value);
+}
+// 送られてきた形を、こちらの端末のカードに戻す
+function unpackInput(data) {
+  const unpack = (item) => {
+    if (Array.isArray(item)) return item.map(unpack);
+    if (!item || typeof item !== "object") return item;
+    if ("$hand" in item) {
+      const card = bothFighters().find((f) => f.slot === item.$hand).hand[item.i];
+      if (item.fuel) setFuel(card, item.fuel.mp, item.fuel.powder); // 蒸気に足したMPと爆薬
+      return card;
+    }
+    if ("$recipe" in item) return RECIPES[item.$recipe];
+    if ("$copyOf" in item) {
+      const base = unpack(item.$copyOf);
+      return { ...base, ...unpack(item.changes), base };
+    }
+    return Object.fromEntries(Object.entries(item).map(([key, x]) => [key, unpack(x)]));
+  };
+  return unpack(data);
+}
+
+// 自分の答えを、相手の端末に送る。check は、聞かれたときの状態の確認番号
+function sendInput(value, check) {
+  if (state.mode !== "online" || !net) return;
+  sendNet({ t: "in", round: net.round, check, data: packInput(value) });
+}
+// 鍛冶屋・露店・両替の中での操作を送る（その操作をする前に呼ぶ）
+function sendOp(op) {
+  if (state?.mode === "online") sendInput(op, syncCheck());
+}
+
+// 相手の操作を、届いた順に1つ受け取る。中身がずれていたら、そこで止める
+async function takeRemoteInput() {
+  if (!net) return new Promise(() => {}); // もう通信していない
+  const message = net.queue.length > 0 ? net.queue.shift() : await new Promise((resolve) => { net.waiter = resolve; });
+  if (message.check !== syncCheck()) {
+    netLost("2台の画面の内容がずれてしまいました", "この対戦は続けられません。タイトルから、もう一度つないでください");
+    return new Promise(() => {});
+  }
+  return unpackInput(message.data);
+}
+
+// 相手が決めるのを待つ（askPlayer の、相手の端末の人の版）
+async function askRemote(phase, fighter) {
+  state.phase = "busy";
+  state.selected = [];
+  state.waitText = phase === "guard" ? `🛡️ ${fighter.icon}${fighter.name}が防御を選んでいます…` : `⏳ ${fighter.icon}${fighter.name}が考えています…`;
+  render();
+  const answer = await takeRemoteInput();
+  state.waitText = "";
+  return answer;
+}
+
+// 相手が鍛冶屋などを使っている間、届いた操作をそのまま行う。「close」が届いたら終わり
+async function playRemoteOps(me, text, apply) {
+  state.waitText = text;
+  render();
+  while (true) {
+    const op = await takeRemoteInput();
+    if (op.op === "close") break;
+    apply(op);
+    render();
+  }
+  state.waitText = "";
+}
+
+// --- 通信（PeerJS） ---
+function sendNet(message) {
+  if (net?.conn?.open) net.conn.send(JSON.stringify(message));
+}
+
+function newNet(peer, slot) {
+  return { peer, slot, conn: null, round: 0, seed: 0, queue: [], waiter: null, inGame: false, lost: false, lastHeard: Date.now(), pinger: 0, timer: 0 };
+}
+
+// 相手との線に、届いたときと切れたときの処理をつける
+function watchConn(conn) {
+  conn.on("data", (raw) => receiveNet(conn, raw));
+  conn.on("close", () => { if (net?.conn === conn) netLost(); });
+  conn.on("error", () => { if (net?.conn === conn) netLost(); });
+}
+
+// 相手から届いたものを処理する
+function receiveNet(conn, raw) {
+  if (net?.conn !== conn) return;
+  net.lastHeard = Date.now();
+  let message;
+  try {
+    message = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (message.t === "hello" && net.slot === "A") { // ゲストがつないできた
+    if (message.version !== GAME_VERSION) {
+      sendNet({ t: "version" });
+      leaveOnline();
+      renderLobby("error", "相手とゲームのバージョンがちがいます。両方の端末でページを読み込み直してください");
+      return;
+    }
+    const seed = Math.floor(Math.random() * 2 ** 32);
+    sendNet({ t: "start", seed, round: 1 });
+    beginOnline(seed, 1);
+  } else if (message.t === "version") {
+    leaveOnline();
+    renderLobby("error", "相手とゲームのバージョンがちがいます。両方の端末でページを読み込み直してください");
+  } else if (message.t === "start" && net.slot === "B") {
+    beginOnline(message.seed, message.round);
+  } else if (message.t === "in" && message.round === net.round) {
+    if (net.waiter) {
+      const resolve = net.waiter;
+      net.waiter = null;
+      resolve(message);
+    } else net.queue.push(message);
+  } else if (message.t === "bye") netLost();
+  // ping は、届いたことだけ記録する（上の lastHeard）
+}
+
+// 🏠 部屋を作る。ランダムな4桁の番号で窓口を開き、ゲストを待つ
+function hostRoom(tries = 0) {
+  leaveOnline(); // 前の部屋が残っていたら片付ける
+  const code = String(1000 + Math.floor(Math.random() * 9000)); // 1000〜9999
+  renderLobby("making");
+  const peer = new Peer(ONLINE.prefix + code, { debug: 0 });
+  const mine = newNet(peer, "A");
+  net = mine;
+  peer.on("open", () => { if (net === mine) renderLobby("host", code); });
+  peer.on("connection", (conn) => {
+    if (net !== mine) return;
+    if (mine.conn) { // 3人目は入れない
+      conn.on("open", () => conn.close());
+      return;
+    }
+    mine.conn = conn;
+    watchConn(conn);
+  });
+  peer.on("error", (error) => {
+    if (net !== mine) return;
+    if (error.type === "unavailable-id" && tries < 5) hostRoom(tries + 1); // その番号が使われていたら、別の番号にする
+    else netError(error);
+  });
+}
+
+// 🚪 部屋に入る。相手から聞いた4桁の番号の窓口につなぐ
+function joinRoom(text) {
+  const code = text.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim(); // 全角の数字でもよい
+  if (!/^\d{4}$/.test(code)) {
+    renderLobby("join", "4桁の数字を入れてください", code);
+    return;
+  }
+  leaveOnline();
+  renderLobby("connecting");
+  const peer = new Peer({ debug: 0 });
+  const mine = newNet(peer, "B");
+  net = mine;
+  const notFound = () => {
+    if (net !== mine || mine.inGame) return;
+    leaveOnline();
+    renderLobby("join", "部屋が見つかりませんでした。番号を確認してください", code);
+  };
+  peer.on("open", () => {
+    if (net !== mine) return;
+    const conn = peer.connect(ONLINE.prefix + code, { reliable: true });
+    mine.conn = conn;
+    watchConn(conn);
+    conn.on("open", () => sendNet({ t: "hello", version: GAME_VERSION }));
+    mine.timer = setTimeout(notFound, ONLINE.joinTimeout);
+  });
+  peer.on("error", (error) => {
+    if (net !== mine) return;
+    if (error.type === "peer-unavailable") notFound();
+    else netError(error);
+  });
+}
+
+// つながった！ バトルを始める（もう一度対戦するときも、ここから）
+function beginOnline(seed, round) {
+  clearTimeout(net.timer);
+  Object.assign(net, { seed, round, queue: [], waiter: null, inGame: true });
+  if (!net.pinger) {
+    net.lastHeard = Date.now();
+    net.pinger = setInterval(pingNet, ONLINE.pingInterval);
+  }
+  if ($("onlineDialog").open) $("onlineDialog").close();
+  startGame(false, null, "online");
+}
+
+// 🌐 もう一度対戦（ホストだけが押せる）。新しい乱数の種を送って、2台で始める
+function rematchOnline() {
+  if (!net?.conn?.open) {
+    netLost();
+    return;
+  }
+  const seed = Math.floor(Math.random() * 2 ** 32);
+  sendNet({ t: "start", seed, round: net.round + 1 });
+  beginOnline(seed, net.round + 1);
+}
+
+// 「つながっているよ」の合図を送る。相手からしばらく何も届かなければ、切れたことにする
+function pingNet() {
+  if (!net) return;
+  sendNet({ t: "ping" });
+  if (Date.now() - net.lastHeard > ONLINE.lostAfter) netLost();
+}
+
+// 通信が切れたとき。対戦中なら、画面全体に知らせて「タイトルへ戻る」を出す（固まらないように）
+function netLost(title = "相手との通信が切断されました", text = "") {
+  if (!net || net.lost) return;
+  net.lost = true;
+  clearInterval(net.pinger);
+  if (!net.inGame) { // まだ受付の画面
+    leaveOnline();
+    renderLobby("error", title);
+    return;
+  }
+  document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+  $("netCoverTitle").textContent = title;
+  $("netCoverText").textContent = text || (state?.result ? "対戦は終わっています。" : "この対戦は、ここで終わりです。");
+  $("netCover").hidden = false;
+  playSound("alert");
+  $("netCoverButton").focus();
+}
+
+// PeerJS のエラーを、わかりやすい言葉にする
+function netError(error) {
+  if (net?.inGame) {
+    netLost();
+    return;
+  }
+  leaveOnline();
+  const messages = {
+    "browser-incompatible": "このブラウザは、通信対戦に対応していません",
+    network: "通信サーバーにつながりませんでした。インターネット接続を確認してください",
+    "server-error": "通信サーバーにつながりませんでした。少し待ってから、もう一度ためしてください",
+    "socket-error": "通信サーバーにつながりませんでした。インターネット接続を確認してください",
+    "unavailable-id": "部屋を作れませんでした。もう一度ためしてください",
+  };
+  renderLobby("error", messages[error.type] ?? `通信でエラーが起きました（${error.type}）`);
+}
+
+// 通信をやめる。相手には「抜けます」と伝えてから、窓口を閉じる
+function leaveOnline() {
+  if (!net) return;
+  const old = net;
+  net = null;
+  clearInterval(old.pinger);
+  clearTimeout(old.timer);
+  try {
+    if (old.conn?.open) old.conn.send(JSON.stringify({ t: "bye" }));
+  } catch {
+    // もう切れていても、そのまま片付ける
+  }
+  setTimeout(() => old.peer.destroy(), 300); // 「抜けます」が届くように、少し待ってから閉じる
+}
+
+// 対戦をやめて、タイトルへ戻る
+function quitOnline() {
+  leaveOnline();
+  $("netCover").hidden = true;
+  backToTitle();
+}
+
+// 🌐 受付の画面を開く
+function openOnline() {
+  renderLobby(typeof Peer === "undefined" ? "nolib" : "menu");
+  $("onlineDialog").showModal();
+}
+
+// 受付の画面の中身を作る。step で場面を変える。info はエラーなどのお知らせ（host のときは部屋の番号）、code は入力欄に残す番号
+function renderLobby(step, info = "", code = "") {
+  const element = (tag, text, className = "") => Object.assign(document.createElement(tag), { textContent: text, className });
+  const button = (text, onClick, className = "") => {
+    const b = element("button", text, className);
+    b.type = "button";
+    b.onclick = () => { playSound("select"); onClick(); };
+    return b;
+  };
+  const back = button("← もどる", () => { leaveOnline(); renderLobby("menu"); });
+  const items = [];
+  if (step === "menu") {
+    items.push(element("p", "離れた相手と、インターネットで対戦します。どちらか1人が部屋を作り、もう1人が その4桁の番号を入れて部屋に入ります。"),
+      button("🏠 部屋を作る（ホスト）", () => hostRoom(), "primary"),
+      button("🚪 部屋に入る（ゲスト）", () => renderLobby("join")),
+      element("small", "ホストが先攻（プレイヤー1）、ゲストが後攻（プレイヤー2）です。実績は解除されません"));
+  } else if (step === "making") {
+    items.push(element("p", "部屋を作っています…", "waiting"), back);
+  } else if (step === "host") {
+    items.push(element("p", "相手に、この番号を伝えてください"), element("p", info, "room-code"),
+      element("p", "相手の参加を待っています…", "waiting"), back);
+  } else if (step === "join") {
+    const input = Object.assign(document.createElement("input"), { inputMode: "numeric", autocomplete: "off", maxLength: 4, value: code, placeholder: "0000" });
+    input.setAttribute("aria-label", "4桁の番号");
+    const connect = button("接続する", () => joinRoom(input.value), "primary");
+    input.onkeydown = (event) => { if (event.key === "Enter") connect.click(); };
+    items.push(element("p", "相手から聞いた4桁の番号を入れてください"), input);
+    if (info) items.push(element("p", info, "error"));
+    items.push(connect, back);
+    setTimeout(() => input.focus());
+  } else if (step === "connecting") {
+    items.push(element("p", "接続しています…", "waiting"), back);
+  } else if (step === "nolib") {
+    items.push(element("p", "通信の部品（PeerJS）を読み込めませんでした。インターネットにつながっているか確認して、ページを読み込み直してください", "error"));
+  } else { // error
+    items.push(element("p", info, "error"), button("← もどる", () => renderLobby("menu")));
+  }
+  $("onlineBody").replaceChildren(...items);
+}
+
+/* =========================================================
    12. 画面の切り替えと、最初の準備
    ========================================================= */
 // id が "title" ならタイトル画面、"app" ならバトル画面、"lab" ならシミュレーションの設定画面を出す
@@ -9044,6 +9491,10 @@ function showScreen(id) {
 
 $("startButton").onclick = () => startGame();
 $("duoButton").onclick = () => startGame(false, null, "duo");
+$("onlineButton").onclick = openOnline;
+$("netCoverButton").onclick = quitOnline;
+$("onlineDialog").addEventListener("close", () => { if (!net?.inGame) leaveOnline(); }); // 受付を閉じたら、部屋もなくす
+addEventListener("pagehide", leaveOnline); // ページを閉じたときも、相手に「抜けます」と伝える（相手がすぐ気づけるように）
 $("survivalButton").onclick = startSurvival;
 $("labButton").onclick = openLab;
 // 使う相手を選ぶときは、HPの欄を直接押してもよい
@@ -9074,12 +9525,13 @@ applyMat(); // 🎨 保存してあるプレイマットにする
 $("exchangeButton").onclick = () => {
   if (!exchangeState) return;
   const { card, values } = exchangeState;
+  sendOp({ op: "exchange", values });
   applyExchange(state.player, card, values);
   $("exchangeDialog").close();
 };
-$("exchangeDialog").addEventListener("close", () => { const done = exchangeState?.resolve; exchangeState = null; done?.(); });
+$("exchangeDialog").addEventListener("close", () => { if (exchangeState) sendOp({ op: "close" }); const done = exchangeState?.resolve; exchangeState = null; done?.(); });
 $("shopLeave").onclick = () => $("shopDialog").close();
-$("shopDialog").addEventListener("close", () => { const done = shopState?.resolve; shopState = null; done?.(); });
+$("shopDialog").addEventListener("close", () => { if (shopState) sendOp({ op: "close" }); const done = shopState?.resolve; shopState = null; done?.(); });
 
 // 👾 鍛冶屋の画面のタブと「閉じる」ボタン
 $("smithTabs").onclick = (event) => {
@@ -9090,7 +9542,7 @@ $("smithTabs").onclick = (event) => {
   renderSmith();
 };
 $("smithClose").onclick = () => $("smithDialog").close();
-$("smithDialog").addEventListener("close", () => { const done = smithState?.resolve; smithState = null; done?.(); });
+$("smithDialog").addEventListener("close", () => { if (smithState) sendOp({ op: "close" }); const done = smithState?.resolve; smithState = null; done?.(); });
 
 // 難易度の選択ボタンを DIFFICULTIES から作る
 function renderLevels() {
