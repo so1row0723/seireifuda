@@ -60,6 +60,9 @@
   /* ===== HP・MPの表示 ===== */
   /* 2人のHPとMPを、真ん中に並べる（左があなた、右がCPU） */
   #vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* 今のターン数（HPの上の帯） */
+  #turnInfo { padding: 2px 10px; border: 1px solid var(--line); border-radius: 8px; background: #10131d; color: var(--text); font-size: 14px; font-weight: bold; text-align: center; white-space: nowrap; }
+  #turnInfo b { color: #fff; font-size: 19px; line-height: 1.2; }
   .fighter, .hand-box {
     background: var(--panel);
     border: 1px solid var(--line);
@@ -1188,6 +1191,9 @@
     <div id="log" role="log" aria-label="対戦ログ"></div>
     <div id="stage" aria-hidden="true"></div>
   </div>
+
+  <!-- 今のターン数 -->
+  <div id="turnInfo"></div>
 
   <!-- 2人のHPとMP -->
   <div id="vitals">
@@ -6877,6 +6883,8 @@ function render() {
   $("cpuHand").innerHTML = `<span class="owner">${state.cpu.isCpu ? `🤖CPU ${levelLabel(state.cpu.level)}` : state.cpu.icon + state.cpu.name}</span>` +
     '<div class="back"></div>'.repeat(state.cpu.hand.length) +
     `<span id="cpuCount">手札：${state.cpu.hand.length}枚</span>`;
+  // 今のターン数（お互いの番を合わせて数える。コイントスの間は「開始前」）
+  $("turnInfo").innerHTML = state.turnCount ? `<b>${state.turnCount}</b>ターン目` : "開始前";
   renderHand();
   renderDetail();
   renderPanel();
