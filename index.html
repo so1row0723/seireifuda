@@ -63,6 +63,9 @@
   /* 今のターン数（HPの上の帯） */
   #turnInfo { padding: 2px 10px; border: 1px solid var(--line); border-radius: 8px; background: #10131d; color: var(--text); font-size: 14px; font-weight: bold; text-align: center; white-space: nowrap; }
   #turnInfo b { color: #fff; font-size: 19px; line-height: 1.2; }
+  /* 🃏 イカサマの間だけ出る帯 */
+  #rigInfo { padding: 4px 6px; border: 1px solid #c79bff; border-radius: 8px; background: linear-gradient(90deg, #2a1147, #4b1a6b, #2a1147); color: #f3e6ff; font-size: clamp(11px, 3vw, 14px); font-weight: bold; text-align: center; text-wrap: balance; box-shadow: 0 0 10px #a96ff288; }
+  #rigInfo b { color: var(--gold); }
   .fighter, .hand-box {
     background: var(--panel);
     border: 1px solid var(--line);
@@ -1194,6 +1197,8 @@
 
   <!-- 今のターン数 -->
   <div id="turnInfo"></div>
+  <!-- 🃏 イカサマが効いている間だけ出る -->
+  <div id="rigInfo" role="status" hidden></div>
 
   <!-- 2人のHPとMP -->
   <div id="vitals">
@@ -1763,6 +1768,19 @@ const SHOP = { items: 3, minRarity: 3, prices: { 3: 2, 4: 3 } };
 const SMITH = { cost: 1, rate: 0.75, rainRate: 0.5 };
 // 🃏 トランプ山札。suits … マーク jokerRate … ジョーカーが出る確率 perTurn … 1ターンに引ける回数
 const TRUMP = { suits: ["♠", "♥", "♦", "♣"], jokerRate: 0.08, perTurn: 2, elements: ["none", "fire", "water", "wood", "light", "dark"] }; // elements … ジョーカーで選べる属性
+// 🃏 イカサマ。rate … 選んだジャンルが出る確率 turns … 続くターン数（お互いの番を合わせて数える） zawaRate … 発動したとき「ざわ・・・」が出る確率
+// genres … 選べるジャンル。button：ボタンの文字 name：表示する名前 types：そのジャンルに入るカードの種類（書いていない種類は、全部「雑貨・召喚・特殊」になる）
+const RIG = {
+  rate: 0.75, turns: 7, zawaRate: 0.35,
+  genres: {
+    weapon:  { button: "⚔️ 物理攻撃（武器）", name: "物理攻撃（武器）", types: ["attack", "plus"] },
+    guard:   { button: "🛡️ 防具", name: "防具", types: ["guard"] },
+    miracle: { button: "✨ 奇跡（魔法）", name: "奇跡（魔法）", types: ["miracle"] },
+    heal:    { button: "🧪 回復・MP回復", name: "回復・MP回復", types: ["heal", "mp", "cure"] },
+    misc:    { button: "🎲 雑貨・召喚・特殊", name: "雑貨・召喚・特殊", types: [] },
+  },
+};
+const rigGenreOf = (card) => Object.keys(RIG.genres).find((key) => RIG.genres[key].types.includes(card.type)) ?? "misc"; // そのカードのジャンル
 // 🍵 一緒に食べると、別の料理になる2枚。power は回復するHP
 const RICE_SET = { cards: ["不思議な白米", "あったかい緑茶"], name: "不思議であったかいお茶漬け", power: 15 };
 
@@ -1779,6 +1797,7 @@ const RICE_SET = { cards: ["不思議な白米", "あったかい緑茶"], name:
             status:ダメージなしで状態異常だけを与える
             weather:天候を変える（sky に BUFFS の名前を書く） closeEyes:BUFFS の shut をつけて、あとで閃光を治す
             mine:素材（MATERIALS）を1種類選んで、power の数だけ増やす
+            rig:山札のイカサマ（RIG）。選んだジャンルのカードが、しばらく出やすくなる
             hourglass:turns ターン前の自分のHPと、今のHPの差がダメージになる（防御できない）。差が0なら相手のHPが zeroHeal 回復
    inflict … 相手に与える状態異常（attack と、奇跡の attack・pierce・status につけられる）
             status:種類 chance:確率（1で必ず） turns:続くターン数（書かなければ STATUSES のとおり） needsDamage:trueなら1以上のダメージが必要 worsen:熱のとき、最初から熱病になる確率
@@ -2074,6 +2093,7 @@ const CARDS = [
   { type: "miracle", name: "熱風",           effect: "status", element: "fire", power: 0, mpCost: 4, rarity: 3, weight: 0.65, inflict: { status: "heat", chance: 1, needsDamage: false, worsen: 0.2 } },
   { type: "tool", name: "目を瞑る",       effect: "closeEyes", element: "none", power: 0, rarity: 2, weight: 0.6 }, // 雑貨（道具）。MPはいらないが、使うとなくなる
   { type: "tool", name: "雨乞い",         effect: "weather", element: "water", power: 0, sky: "rain", rarity: 2, weight: 0.8 }, // 雑貨（道具）。MPはいらないが、使うとなくなる
+  { type: "tool", name: "イカサマ",       effect: "rig", element: "none", power: 0, rarity: 3, flavor: "タネもシカケも、ありますよ" }, // 雑貨（道具）。引くカードを、しばらく偏らせる
   { type: "miracle", name: "採掘",           effect: "mine", element: "none", power: 1, mpCost: 3, rarity: 2, weight: 0.8 },
   // --- おまけ（図鑑の一番最後に載せたいので、ここに書く） ---
   { type: "guard", name: "浴衣", element: "none", power: 1, rarity: 1, weight: 0.5, flavor: "夏祭りとかできるやつ、防御には全く使えない、中古" },
@@ -2119,6 +2139,9 @@ const CROWD_LINES = {
   shoe:      ["あーした天気になーれ！", "表だ！ {n}、あしたは晴れるぞ！", "靴、片っぽどこ行った！？"],
   sunny:     ["いい天気〜！ 洗たく物ほさなきゃ！", "まぶしっ！ {n}、サングラス貸して！", "ピクニック日和だね！ 戦ってるけど！"],
   rain:      ["うわっ、どしゃ降り！ 傘、傘！", "{n}、洗たく物とりこんだ！？", "火のカード、しけっちゃうよ！"],
+  rig:       ["おい、山札仕込んでるぞ！", "イカサマだーー！審判呼べ！！", "{n}、そのソデから何か見えてるよ！？"], // 発動したときに、3人が続けてさけぶ
+  zawa:      ["ざわ・・・ざわ・・・"],
+  rigged:    ["ざわ・・・ざわ・・・", "また似たようなカードじゃない！？", "この山札、なんかおかしいぞ…", "審判まだー！？"], // イカサマの間の、何も起きなかったターン
   suit:      ["訴えられちゃうの！？", "{n}、わざとくらう気か…！？", "書類がそろったみたいだよ！"],
   rejected:  ["棄却されてるｗ", "{n}、元気すぎて負け！", "裁判長、きびしい〜！"],
   proof:     ["待った！ その証拠、見せて！", "{n}、ちゃんと調べてきたね！"],
@@ -2516,6 +2539,7 @@ function canUseAsMain(fighter, card) {
   if (isHealCard(card) && isHealBanned(fighter)) return false; // 副作用の間は、回復のカードを使えない
   if (card.effect === "hourglass" && hpGap(fighter, card) === null) return false; // 砂時計は、10ターンたつまで使えない
   if (card.sky && fighter.isCpu && hasRain()) return false; // CPUは、大雨の間はもう雨乞いをしない
+  if (card.effect === "rig" && fighter.isCpu && activeRig()) return false; // CPUは、イカサマの間はもう使わない（人は上書きできる）
   if (card.effect === "closeEyes" && (!("flash" in fighter.status) || "shut" in fighter.buffs)) return false; // 閃光のときだけ。もう瞑っていたら使えない
   if (card.aura && card.aura in fighter.buffs) return false; // ダブルオーラは、攻撃して消えるまで重ねられない
   if (card.type === "miracle") return fighter.mp >= card.mpCost;
@@ -2571,11 +2595,11 @@ const hourglassText = (fighter, card) => hpGap(fighter, card) === null
   : `${card.turns}ターン前のHP：${pastHp(fighter, card.turns)} ／ 今の差：${hpGap(fighter, card)}`;
 
 // 使う相手を選べるカードか？（大噴火は全員に効き、採掘は自分にだけ、砂時計と裁判は相手にだけ効くので、選ばない）
-const needsTarget = (card) => card.type !== "summon" && !["catastrophe", "mine", "hourglass", "trial", "weather", "closeEyes", "aura"].includes(card.effect) && !BUFFS[card.buff]?.suit;
+const needsTarget = (card) => card.type !== "summon" && !["catastrophe", "mine", "hourglass", "trial", "weather", "closeEyes", "aura", "rig"].includes(card.effect) && !BUFFS[card.buff]?.suit;
 
 // ふつうに使うときの相手。回復などは自分（self）、攻撃などは相手（foe）
 const usualTarget = (card) =>
-  ["heal", "cure", "mp", "buff", "summon"].includes(card.type) || ["heal", "mine", "weather", "closeEyes", "aura"].includes(card.effect) ? "self" : "foe";
+  ["heal", "cure", "mp", "buff", "summon"].includes(card.type) || ["heal", "mine", "weather", "closeEyes", "aura", "rig"].includes(card.effect) ? "self" : "foe";
 
 // 治せる状態異常にかかっているか？
 const isSick = (fighter, card) => curableKeys(fighter, card).length > 0;
@@ -2634,14 +2658,29 @@ function pickWeighted(list, weightOf) {
   return list.find((item) => (r -= weightOf(item)) < 0) ?? list[0];
 }
 
+// 🃏 イカサマの残りターン。使ったターンは数えず、次のターンから RIG.turns ターンの間効く（0なら効いていない）
+const rigLeft = () => (state?.rig ? Math.max(0, Math.min(RIG.turns, state.rig.from + RIG.turns + 1 - state.turnCount)) : 0);
+const activeRig = () => (rigLeft() > 0 ? state.rig : null);
+
+// 🃏 イカサマの間は、引けるカードの一覧（pool）をしぼる。RIG.rate の確率で選んだジャンルだけ、外れたらそれ以外だけになる
+function rigPool(pool) {
+  const rig = activeRig();
+  if (!rig) return pool;
+  const isHit = chance(RIG.rate);
+  const rigged = pool.filter((card) => cardWeight(card) > 0 && (rigGenreOf(card) === rig.genre) === isHit);
+  return rigged.length > 0 ? rigged : pool;
+}
+
 // カードを1枚引く。先にレア度を決めてから、その中の1枚を選ぶ。すでに手札（hand）にある奇跡は、もう引かない
 let nextUid = 1;
 // isStart は、試合の最初に配るときだけ true。healUses は、引く人がこれまでに回復系を使った回数
 // rareBoost … ★3・★4を引きやすくする割合（連勝サバイバルのCPU用。0.5 なら1.5倍）
 function drawRandomCard(hand = [], { isStart = false, healUses = 0, rareBoost = 0 } = {}) {
-  const rarity = Number(pickWeighted(Object.keys(RARITIES), (key) => RARITIES[key].rate * (Number(key) >= 3 ? 1 + rareBoost : 1)));
-  const pool = CARDS.filter((c) => c.rarity === rarity
-    && ((c.type !== "miracle" && !isGuardMagic(c)) || !hand.some((h) => h.name === c.name)));
+  const all = CARDS.filter((c) => (c.type !== "miracle" && !isGuardMagic(c)) || !hand.some((h) => h.name === c.name));
+  const cards = isStart ? all : rigPool(all); // 🃏 イカサマの間は、ジャンルが偏る
+  const rarities = Object.keys(RARITIES).filter((key) => cards.some((c) => c.rarity === Number(key)));
+  const rarity = Number(pickWeighted(rarities, (key) => RARITIES[key].rate * (Number(key) >= 3 ? 1 + rareBoost : 1)));
+  const pool = cards.filter((c) => c.rarity === rarity);
   const weightOf = (card) => cardWeight(card) * (isStart ? startBoost[card.type] ?? 1 : 1)
     * (isHealCard(card) ? CONFIG.healDecay ** healUses : 1)
     * (card.rainDraw && hasRain() ? card.rainDraw : 1); // 傘は、大雨の間は引きやすい
@@ -3205,6 +3244,12 @@ const ART = {
       line("M3 -13L-2 -7M9 -8L4 -2M15 -3L10 3", "#ffffff", 3.4), cord("M2 -17C-2 -30 10 -32 8 -22C14 -32 20 -22 8 -18", "#ffffff", 2)) + sparkle(84, 40, .9),
   大雨: rect(0, 0, 100, 100, "#3d5a78", 0, FLAT) + line("M14 58L8 78M30 60L22 88M48 60L41 82M64 60L56 90M82 58L75 80M92 66L87 84", "#9fd8ff", 4) + cloud(34, 34, 1.15, "#8fa3ba") + cloud(66, 38, 1.2, "#c3d0df") + drop(34, 86, .5) + drop(70, 82, .55),
   // 雲に向かって、御幣（白い紙のついた棒）をふる
+  イカサマ: rect(0, 0, 100, 100, "#1b0d2e", 0, FLAT) + around(12, (deg) => `<g transform="rotate(${deg} 56 38)">${path("M52 38L56 -34L60 38Z", "#c79bff33", FLAT)}</g>`) + ball(56, 38, 36, "#a96ff255", FLAT) + ball(56, 38, 27, "#e6a8ff66", FLAT) +
+    at(62, 34, 1, 20, rect(-20, -29, 40, 58, "#ffe95c", 6, FLAT), rect(-17.5, -26.5, 35, 53, "#fffdf0", 4, `stroke="#ff5ad1" stroke-width="2.4"`), SUIT_SHAPES["♠"](0, 1, 1.1), sparkle(-10, -18, .5, "#ff5ad1"), sparkle(10, 19, .5, "#ff5ad1")) +
+    at(37, 43, 1, -13, rect(-21, -30, 42, 60, "#5526ab", 6, `stroke-width="3"`), rect(-16.5, -25.5, 33, 51, "none", 3, `stroke="#ffd34d" stroke-width="1.8"`), line("M-16 -12L-3 -25M-16 4L13 -25M-16 20L16 -12M-9 25L16 4M6 25L16 16M16 -12L3 -25M16 4L-13 -25M16 20L-16 -12M9 25L-16 4M-6 25L-16 16", "#c79bff66", 1.3), path("M-14 0C-7 -10 7 -10 14 0C7 10 -7 10 -14 0Z", "#ffd34d", `stroke-width="2"`), ball(0, 0, 5.5, "#d8342e", FLAT), path("M0 -5L2 0L0 5L-2 0Z", "#1a1522", FLAT)) +
+    at(70, 79, 1, 14, rect(-14, -14, 28, 28, "#fffdf6", 6, `stroke-width="2.8"`), ball(0, 0, 4.4, "#d8342e", FLAT)) +
+    at(38, 86, .8, -18, rect(-14, -14, 28, 28, "red", 6, `stroke-width="3"`), ...[[-7, -7], [7, -7], [-7, 0], [7, 0], [-7, 7], [7, 7]].map(([x, y]) => ball(x, y, 2.7, "#fff", FLAT))) +
+    sparkle(90, 16, 1, "#ffb8f0") + sparkle(12, 16, .8, "#c79bff") + sparkle(90, 60, .7, "#ffe95c"),
   雨乞い: rect(0, 0, 100, 100, "#35506e", 0, FLAT) + line("M10 42L5 60M26 46L20 66M78 46L72 64M92 42L87 60M88 74L84 88M14 76L10 90", "#9fd8ff", 3.4) + cloud(28, 22, 1, "#8fa3ba") + cloud(68, 22, 1.15, "#c3d0df") +
     cord("M50 94V42", "#b98348", 4) + path("M48 46L30 50L36 58L24 64L32 72L20 80L32 82L44 70L38 64L48 58Z", "#ffffff") + path("M52 46L70 50L64 58L76 64L68 72L80 80L68 82L56 70L62 64L52 58Z", "#ffffff") + ball(50, 42, 5.5, "gold") + drop(50, 22, .6),
   // 湯気が立つ、赤く焼けた剣。つばには毛糸のマフラー
@@ -3325,7 +3370,8 @@ async function startGame(autoPlay = false, setup = null, mode = "solo", carry = 
     turn: null,      // 今の番。player か cpu（先攻が決まるまでは null）
     turnCount: 0,    // バトルの経過ターン（お互いの番を合わせて数える）
     hpLog: [],       // HPの履歴。hpLog[3].cpu は、3ターン目が終わったときのCPUのHP（hpLog[0] はバトル開始時）
-    phase: "busy",   // busy:待ち action:カード選び target:相手選び gamble:賭け方選び mine:素材選び guard:防御 discard:1枚捨ててパス trash:好きなカードを捨てる over:終了
+    rig: null,       // 🃏 イカサマ。例：{ genre: "weapon", from: 5 }（5ターン目に使った）
+    phase: "busy",   // busy:待ち action:カード選び target:相手選び gamble:賭け方選び mine:素材選び rig:イカサマのジャンル選び guard:防御 discard:1枚捨ててパス trash:好きなカードを捨てる over:終了
     selected: [],    // 選んでいるカード（攻撃のときは先頭がメイン）
     inspected: null, // 説明を表示しているカード
     gambleTarget: null, // 運試しを使う相手（self か foe）
@@ -3504,7 +3550,7 @@ function crowdTalk() {
     const isSecret = fighter === state.cpu && hasStatusEffect(state.player, "hidesFoeHp");
     if (!state.result && fighter.hp <= CONFIG.pinchHp && !isSecret) noteCrowd("pinch", fighter);
   }
-  const event = pickRandom(crowdEvents) || { kind: "idle", name: "" };
+  const event = pickRandom(crowdEvents) || { kind: activeRig() ? "rigged" : "idle", name: "" };
   crowdEvents = [];
   if (!chance(CONFIG.crowdRate)) return;
   const line = pickRandom(CROWD_LINES[event.kind].filter((text) => text !== lastCrowdLine)); // 同じセリフは続けない
@@ -3540,6 +3586,7 @@ async function takeTurn(side) {
   await takeSeat(me, `${me.name}のターンです`); // 👥 2人対戦のときだけ
 
   state.turnCount++;
+  endRig();
   giveMaterials();
   me.deckUses = 0; // トランプ山札は、ターンごとに2回まで
   if (state.turnCount === DELIVERY.raiseAfter + 1) addLog(`🦫「${DELIVERY.raiseAfter}ターンたったので、値上げしま〜す！ ごめんねぇ」（ビーバーイーツの注文が、どれも${materialLabel("gold")}＋${DELIVERY.raise}）`, "crowd");
@@ -3761,6 +3808,27 @@ async function startWeather(me, weather) {
   }
   render();
   await sleep(CONFIG.grandCutInDelay);
+}
+
+// 🃏 イカサマを始める。もう効いているときは、新しいジャンルと長さに上書きする
+async function startRig(me, card, genre) {
+  const { name } = RIG.genres[genre];
+  const isOver = Boolean(activeRig());
+  state.rig = { genre, from: state.turnCount };
+  addLog(`🃏 ${me.name}の${cardLabel(card)}！ ${isOver ? "山札がさらに仕込み直された！ " : ""}${RIG.turns}ターンの間、2人とも【${name}】のカードを引きやすくなる（約${roundPercent(RIG.rate)}）`, "miracle");
+  playCutIn(`${me.name}が山札を仕込んだ…`, `${artHtml(card)}🃏イカサマ！`, "grand");
+  playSound("rig");
+  crowdRoar("rig", me);
+  if (chance(RIG.zawaRate)) addLog(`👥 観客席「${CROWD_LINES.zawa[0]}」`, "crowd");
+  render();
+  await sleep(CONFIG.grandCutInDelay);
+}
+
+// 🃏 ターンの最初に、イカサマの終わりを調べる
+function endRig() {
+  if (!state.rig || activeRig()) return;
+  state.rig = null;
+  addLog("🃏 イカサマの効果が切れて、山札が元に戻った");
 }
 
 // 大雨で、熱と熱病が冷める。熱病は turns ターンの風邪に戻る（熱の爆発は起きない）
@@ -4334,7 +4402,7 @@ function shopItems() {
   const pool = CARDS.filter((card) => card.rarity >= SHOP.minRarity && card.drawRate > 0 && card.type !== "shop");
   const items = [];
   while (items.length < SHOP.items && pool.length > 0) {
-    const card = pickWeighted(pool, (c) => c.drawRate);
+    const card = pickWeighted(rigPool(pool), (c) => c.drawRate); // 🃏 イカサマの間は、商品も偏る
     pool.splice(pool.indexOf(card), 1);
     items.push(card);
   }
@@ -4428,6 +4496,15 @@ async function cpuDeck(me) {
     if (!card || (me.level === "easy" && (me.deckUses > 0 || chance(0.5)))) return;
     await performDeck(me, card);
   }
+}
+
+// CPUがイカサマで選ぶジャンル。HPが少なければ回復、それ以外は、手札に足りないものを選ぶ
+function cpuPickRig(me) {
+  const count = (genre) => me.hand.filter((card) => rigGenreOf(card) === genre).length;
+  if (me.hp <= CPU.healHp && count("heal") < 2) return "heal";
+  if (count("guard") < 2) return "guard";
+  if (count("weapon") >= 4 && me.mp >= CONFIG.startMp) return "miracle";
+  return "weapon";
 }
 
 // CPUがジョーカーで攻撃するときの属性。大雨で強い属性と、相手が防げなさそうな属性を選ぶ
@@ -4915,7 +4992,7 @@ async function performAction(me, foe, action) {
       showPopup(target, "不発…", "miss");
     }
   } else if (card.type === "miracle" || card.type === "tool") { // 道具（目を瞑る・雨乞い）も、奇跡と同じ流れで効果を出す
-    await performMiracle(me, foe, card, target, action.material);
+    await performMiracle(me, foe, card, target, action.material, action.genre);
   }
   // 裁判や、ガベル＋証拠を使ったら、自分に弁護がつく
   const ownBuff = card.selfBuff ?? comboBuffOf(action.cards);
@@ -5055,8 +5132,8 @@ function gambleText(effect, isSelf) {
   return texts.join("・");
 }
 
-// target は使う相手（me か foe）。大噴火だけは、target に関係なく全員に効く。material は、採掘で選んだ素材
-async function performMiracle(me, foe, card, target, material) {
+// target は使う相手（me か foe）。大噴火だけは、target に関係なく全員に効く。material は、採掘で選んだ素材。genre は、イカサマで選んだジャンル
+async function performMiracle(me, foe, card, target, material, genre) {
   if (card.name === "ブラックホール") earn("blackhole", me);
   if (card.type === "miracle") {
     me.mp -= card.mpCost;
@@ -5098,6 +5175,8 @@ async function performMiracle(me, foe, card, target, material) {
   } else if (card.effect === "weather") {
     addLog(`${me.name}の${cardLabel(card)}！`, "miracle");
     await startWeather(me, card.sky);
+  } else if (card.effect === "rig") {
+    await startRig(me, card, genre);
   } else if (card.effect === "catastrophe") {
     addLog(`${me.name}の${cardLabel(card)}！ お互いに${card.power}ダメージ`, "damage");
     await sleep(playWait("playDelay"));
@@ -5540,6 +5619,9 @@ function cpuChooseAction(me, foe) {
     const lowest = Math.min(...Object.values(me.materials));
     return { ...action, material: pickRandom(Object.keys(MATERIALS).filter((key) => me.materials[key] === lowest)) };
   }
+  if (action.kind === "use" && action.cards[0].effect === "rig") { // イカサマは、ジャンルを選ぶ。よわいCPUと暗闇のときは、当てずっぽう
+    return { ...action, genre: isBlind || me.level === "easy" ? pickRandom(Object.keys(RIG.genres)) : cpuPickRig(me) };
+  }
   if (action.kind === "use" && action.cards[0].pickElement) { // ジョーカーは、攻撃する属性を選ぶ
     action.cards = [{ ...action.cards[0], element: isBlind ? pickRandom(TRUMP.elements) : cpuPickElement(me, foe) }, ...action.cards.slice(1)];
   }
@@ -5608,6 +5690,7 @@ function cardValue(card) {
   if (card.type === "smith") return 10;
   if (card.type === "exchange") return 6;
   if (card.type === "shop") return 9;
+  if (card.effect === "rig") return 7;
   if (card.type === "deck") return 4 * card.uses; // 1回でトランプ1枚（平均で攻撃7）
   if (card.counter === "nullify") return 15 * (card.uses || 1);
   if (card.type === "buff") return buffScore({ buffs: {} }, card.buff);
@@ -5732,6 +5815,7 @@ const CPU = {
   shoeRate: 0.5,     // 天候の予約がないとき、靴飛ばしを使う確率
   dazzleRate: 0.4,   // ライトを相手に使って、閃光にする確率
   eyesRate: 0.4,     // 閃光のとき、目を瞑る確率
+  rigRate: 0.4,      // イカサマを使う確率
   rainMin: 4,        // 雨乞いは、得の点数（rainScore）がこれ以上のときに使う
   rainRate: 0.6,     // そのときに、雨乞いを使う確率
   suitRate: 0.6,     // HPに余裕があるとき、証拠2で提訴の準備をする確率
@@ -5928,6 +6012,8 @@ function normalAction(me, foe) {
   if (closeEyes && me.status.flash > 2 && chance(CPU.eyesRate)) return use(closeEyes); // すぐ治るときは使わない
   const rainDance = usableMiracles.find((c) => c.sky);
   if (rainDance && rainScore(me, foe) >= CPU.rainMin && chance(CPU.rainRate)) return use(rainDance);
+  const rig = usableMiracles.find((c) => c.effect === "rig");
+  if (rig && chance(CPU.rigRate)) return use(rig);
   const shoe = ofType("attack").find((c) => c.weather && canUseAsMain(me, c));
   if (shoe && !hasWeather() && chance(CPU.shoeRate)) return use(shoe);
   const suit = ofType("buff").find((c) => c.buff === "suit" && canUseAsMain(me, c));
@@ -6038,6 +6124,7 @@ const HARD = {
   vaccine: 4,       // 予防ワクチンで、これからの風邪と毒を防ぐ点数（治す分は別に足す）
   dope: 16,         // 怪しい注射器で強くなる点数
   suit: 8,          // 証拠2で、提訴の準備をする点数
+  rig: 7,           // イカサマで、ほしいカードを引きやすくする点数（相手にも効くので控えめ）
   weather: 8,       // 快晴を予約できる点数（表向きになる確率をかける）
   suitHp: 22,       // HPがこれ以上のときだけ、提訴の準備をする（15減っても倒れないように）
   defense: 0.7,     // 弁護の、基礎防御力1・1ターンあたりの点数
@@ -6195,6 +6282,8 @@ function scoreAction(me, foe, cards) {
     score += Math.max(0, ...me.hand.filter((c) => c.type === "attack").map(worth)) * 0.7;
   } else if (card.effect === "closeEyes") {
     score += me.status.flash > 2 ? HARD.status.flash / 2 : 0;
+  } else if (card.effect === "rig") {
+    score += HARD.rig;
   } else if (card.effect === "weather") {
     score += rainScore(me, foe);
   } else if (card.effect === "catastrophe") {
@@ -6405,7 +6494,7 @@ function throwAway(fighter, cards) {
 function canTrash() {
   if (state.player.hand.length === 0) return false;
   if (["action", "target", "discard", "trash"].includes(state.phase)) return true;
-  return ["gamble", "mine", "fuel", "element"].includes(state.phase) && !isBlind(); // 暗闇では、選んだカードが分かったあとに戻れない
+  return ["gamble", "mine", "rig", "fuel", "element"].includes(state.phase) && !isBlind(); // 暗闇では、選んだカードが分かったあとに戻れない
 }
 
 // 「捨てる」ボタン。もう一度押すと、元の場面に戻る
@@ -6431,8 +6520,8 @@ function confirmCards() {
     openCraft();
     return;
   }
-  if (state.selected[0].effect === "mine") { // 採掘は、次に素材を選ぶ
-    state.phase = "mine";
+  if (["mine", "rig"].includes(state.selected[0].effect)) { // 採掘は次に素材を、イカサマは次にジャンルを選ぶ
+    state.phase = state.selected[0].effect;
     targetOpenedAt = performance.now();
     render();
     return;
@@ -6623,6 +6712,12 @@ function chooseMaterial(material) {
   answerPlayer({ cards: state.selected, material });
 }
 
+// 🃏 イカサマで偏らせるジャンル（RIG.genres の名前）を決める
+function chooseRig(genre) {
+  if (performance.now() - targetOpenedAt < 300) return;
+  answerPlayer({ cards: state.selected, genre });
+}
+
 async function askPlayerGuards(attack, foe) {
   state.incoming = attack;
   if (!(state.mode === "online" && foe !== state.player)) playSound("alert"); // 🌐 相手が守るときは、こちらでは鳴らさない
@@ -6677,7 +6772,7 @@ function fitsPhase(card, phase = state.phase) {
 const isBlind = () => hasStatusEffect(state.player, "hidesHand") && !state.result;
 
 function onCardClick(card) {
-  if (["target", "element"].includes(state.phase) || (["gamble", "mine", "fuel"].includes(state.phase) && !isBlind())) backToAction(); // 相手を選ぶ前なら、カードを選びなおせる
+  if (["target", "element"].includes(state.phase) || (["gamble", "mine", "rig", "fuel"].includes(state.phase) && !isBlind())) backToAction(); // 相手を選ぶ前なら、カードを選びなおせる
   if (!isSelectable(card)) {
     // 暗闇では見た目で区別できないので、押してみて初めて使えないと分かる
     if (isBlind() && (state.phase === "action" || state.phase === "guard")) {
@@ -6885,10 +6980,18 @@ function render() {
     `<span id="cpuCount">手札：${state.cpu.hand.length}枚</span>`;
   // 今のターン数（お互いの番を合わせて数える。コイントスの間は「開始前」）
   $("turnInfo").innerHTML = state.turnCount ? `<b>${state.turnCount}</b>ターン目` : "開始前";
+  renderRig();
   renderHand();
   renderDetail();
   renderPanel();
   updateStage();
+}
+
+// 🃏 イカサマの帯。効いている間だけ出す
+function renderRig() {
+  const rig = activeRig();
+  $("rigInfo").hidden = !rig;
+  if (rig) $("rigInfo").innerHTML = `🃏 イカサマ発動中：【${RIG.genres[rig.genre].name}】偏重（残り<b>${rigLeft()}</b>ターン）`;
 }
 
 // 🐾 仲間の枠。中身が変わったときだけ書きかえる（ゆれる動きを途中で止めないため）
@@ -7154,6 +7257,7 @@ function powerText(card) {
     return gap === null ? "HPの差" : gap === 0 ? `相手のHP＋${card.zeroHeal}` : `攻撃 ${gap}`;
   }
   if (card.effect === "status") return "状態異常";
+  if (card.effect === "rig") return `山札を操作 ${RIG.turns}ターン`;
   if (card.effect === "weather") return `${BUFFS[card.sky].name} ${BUFFS[card.sky].turns}ターン`;
   if (card.perWeapon && card.power === undefined) return `相手の武器×${card.perWeapon}`;
   if (card.counter === "nullify") return "完全無効";
@@ -7209,7 +7313,7 @@ function createCardElement(card) {
 
   // CPUの行動中は暗くしない（MP不足と、副作用で使えない回復は常に暗く）
   const isWaiting = ["busy", "over"].includes(state.phase);
-  const isChoosing = ["target", "gamble", "mine", "fuel", "element"].includes(state.phase); // 相手などを選ぶ間も、選んだカードが目立つままにする
+  const isChoosing = ["target", "gamble", "mine", "rig", "fuel", "element"].includes(state.phase); // 相手などを選ぶ間も、選んだカードが目立つままにする
   const isBanned = isHealCard(card) && isHealBanned(state.player); // 副作用で、回復のカードが使えない
   const dim = isWaiting ? missingMp(card) > 0 || isBanned : !selected && !isSelectable(card, isChoosing ? "action" : state.phase); // 選んだカードは暗くしない
   const inspected = state.inspected === card && !selected;
@@ -7271,6 +7375,7 @@ function baseShortPower(card) {
   }
   if (card.perWeapon) return `攻${settleCard(state.player, card).power}`;
   if (card.effect === "status") return STATUSES[card.inflict.status].name;
+  if (card.effect === "rig") return "仕込み";
   if (card.effect === "weather") return BUFFS[card.sky].name;
   if (card.counter === "nullify") return `無効${card.uses > 1 ? `×${card.uses}` : ""}`;
   if (card.type === "guard") return `守${card.power}${card.uses > 1 ? `×${card.uses}` : ""}`;
@@ -7299,7 +7404,7 @@ function addDrawnAnimation(button, card) {
 
 // 今そのカードを使えない理由。使えるときは空の文字
 function whyUnusable(card) {
-  if (["busy", "over", "target", "gamble", "mine", "fuel", "element"].includes(state.phase) || isSelectable(card)) return "";
+  if (["busy", "over", "target", "gamble", "mine", "rig", "fuel", "element"].includes(state.phase) || isSelectable(card)) return "";
   if (!fitsSelection(card) && fitsPhase(card)) return "選んだカードとは一緒に使えない";
   if (state.phase === "guard") return card.mpCost && canDefendWith(card, state.incoming) ? "MP不足" : "この攻撃には使えない";
   const banned = card.bannedBy?.filter((key) => key in state.player.status) ?? [];
@@ -7341,6 +7446,7 @@ function keyPoints(card) {
     points.push(`${rate < 1 ? `${percentText(rate)}で` : needsDamage ? "当たると" : "必ず"}${statusLabel(status)}${status === "heat" && !card.mealHeal ? `（重なると${STATUSES.fever.icon}）` : ""}`);
     if (card.inflict.worsen) points.push(`${luckyText(state.player, card.inflict.worsen)}で最初から${statusLabel("fever")}`);
   }
+  if (card.effect === "rig") points.push("5つのジャンルから1つ選ぶ", `${RIG.turns}ターンの間、約${roundPercent(RIG.rate)}がそのジャンルになる`, "相手にも効く");
   if (card.effect === "weather") points.push(`お互い${elementsText(BUFFS[card.sky].elements).replaceAll("の攻撃", "")}`, "熱・熱病が冷める");
   if (card.blastPowder) {
     points.push(`武器に重ねると＋${card.power}`, `🔥火のカードと使うと${BLAST.power}ダメージ＋${STATUSES[BLAST.inflict.status].icon}`);
@@ -7519,6 +7625,7 @@ function forecastAction(cards) {
   if (sky) list.push(["heal", `使うと${BUFFS[sky].icon}${BUFFS[sky].name}`, `${BUFFS[sky].turns}ターン`]);
   if (main.weather && !hasWeather()) list.push(["heal", "👟表なら快晴を予約", luckyText(state.player, main.weather.chance)]);
   if (main.effect === "closeEyes") list.push(["heal", `${BUFFS.shut.turns}ターン後に治る`, statusLabel("flash")]);
+  if (main.effect === "rig") list.push(["heal", "🃏引くカードが偏る", `${RIG.turns}ターン`]);
   if (main.effect === "weather") list.push(["heal", `${BUFFS[main.sky].icon}天候`, powerText(main)]);
   if (main.effect === "status") {
     const next = nextStatus(state.cpu, main.inflict.status);
@@ -7665,6 +7772,10 @@ function renderPanel() {
     forecast = forecastAction(selected);
     buttons = TRUMP.elements.map((key) => [elementLabel(key), () => chooseElement(key), true]);
     buttons.push(["戻る", backToAction]);
+  } else if (phase === "rig") {
+    message = `🃏 どのカードに偏らせる？（${RIG.turns}ターンの間・相手にも効く）`;
+    buttons = Object.keys(RIG.genres).map((key) => [RIG.genres[key].button, () => chooseRig(key), true]);
+    if (!blind) buttons.push(["戻る", backToAction]);
   } else if (phase === "mine") {
     message = "⛏️ どの素材を掘る？";
     buttons = Object.keys(MATERIALS).map((key) => [`${materialLabel(key)}＋${selected[0].power}`, () => chooseMaterial(key), true]);
@@ -8111,6 +8222,7 @@ function bookEffect(card) {
   }
   if (card.effect === "mine") texts.push(`${Object.keys(MATERIALS).map(materialLabel).join("・")}のどれか1つを選んで、自分の素材ストックを${card.power}増やす。`);
   if (card.effect === "status") texts.push("ダメージは与えない。防具では防げない。");
+  if (card.effect === "rig") texts.push(rigText());
   if (card.effect === "weather") texts.push(rainText(), SKY_NOTE());
   if (card.aura) texts.push(`自分を「${BUFFS[card.aura].icon}${BUFFS[card.aura].name}」にする。次に自分で出す攻撃（武器か奇跡）の、防具で減らしたあとの最終ダメージが${BUFFS[card.aura].double}倍になる。1回攻撃すると、外れても防がれてもなくなる。連続攻撃なら、その全部の発に効く。攻撃するまで消えない（重ねて使うことはできない）。${BUFFS.grace.icon}${BUFFS.grace.name}と両方あると、${BUFFS.grace.double * BUFFS[card.aura].double}倍になる。`);
   if (card.everyHit) texts.push(`<br><b>【どの発にも】</b>もともと連続攻撃の武器では、1発ごとに＋${card.power}される。左ジャブなどで強制連続攻撃にしたときも、2撃目に＋${card.power}される。`);
@@ -8175,11 +8287,13 @@ const deliveryText = () => `${materialLabel("gold")}を払って、${Object.entr
 const partyText = () => `<br><b>【🎉お祝い割引】</b>${DELIVERY.party.card}とビーバーイーツを一緒に使うと、攻撃の代わりに、${DELIVERY.party.name}を${materialLabel("gold")}${DELIVERY.party.discount}個引き（ふつうは${DELIVERY.menu[DELIVERY.party.name]}個 → ${DELIVERY.menu[DELIVERY.party.name] - DELIVERY.party.discount}個）で注文できて、すぐに${BUFFS[DELIVERY.party.sky].icon}${BUFFS[DELIVERY.party.sky].name}になる。番は終わらない。${DELIVERY.party.card}は1枚につき1回でなくなり、ビーバーイーツは1回分だけ使う。`;
 // 等価交換と闇商人の説明（図鑑とルール説明で使う）
 const exchangeText = () => `使うと両替ウィンドウが開き、自分のHP・MP・${materialLabel("iron")}・${materialLabel("gold")}・${materialLabel("powder")}を、合計（どれも1つ＝1ポイント）を変えずに自由に配り直せる（例：HPを10減らしてMPを10増やす、${materialLabel("iron")}3と${materialLabel("gold")}3を減らしてHPを6増やす）。HPは${EXCHANGE.minHp}より少なくできない。💀副作用でHPが回復しない間は、HPを増やせない。HPを減らしてもダメージにはならない（応援団は逃げない）。番は終わらない。交換するとカードはなくなるが、やめればなくならない。暗闇の間は使えない。`;
-const shopText = () => `使うと「怪しい闇商人の露店」が開き、★${SHOP.minRarity}〜★4のカード（ふつうに引けるもの）から、ランダムに${SHOP.items}枚が並ぶ（出やすさは、ふつうに引くときと同じ）。${materialLabel("gold")}を払うと、好きなカードを1枚だけ買って手札に加えられる（★3は${materialLabel("gold")}${SHOP.prices[3]}、★4は${materialLabel("gold")}${SHOP.prices[4]}。手札の上限を超えても持てる）。何も買わずに帰ってもよい。開いた時点でカードはなくなる。番は終わらない。暗闇の間は使えない。`;
+const shopText = () => `使うと「怪しい闇商人の露店」が開き、★${SHOP.minRarity}〜★4のカード（ふつうに引けるもの）から、ランダムに${SHOP.items}枚が並ぶ（出やすさは、ふつうに引くときと同じ。イカサマの間は商品も偏る）。${materialLabel("gold")}を払うと、好きなカードを1枚だけ買って手札に加えられる（★3は${materialLabel("gold")}${SHOP.prices[3]}、★4は${materialLabel("gold")}${SHOP.prices[4]}。手札の上限を超えても持てる）。何も買わずに帰ってもよい。開いた時点でカードはなくなる。番は終わらない。暗闇の間は使えない。`;
 // ドット鍛冶屋の説明（図鑑とルール説明で使う）
 const smithText = () => `使うと、ドット鍛冶屋の画面が開く。番は終わらず、「鍛冶屋を閉じる」を押すまで、${materialLabel("iron")}がある限り何回でも作業できる。鍛冶屋のカードは、使うとなくなる。${materialLabel("iron")}が0のときは使えない。暗闇の間も使えない。<br><b>【① 装備を鍛える】</b>${materialLabel("iron")}${SMITH.cost}つで、手札の物理武器（攻撃力＋1）か防具（防御力＋1）を1枚選んで、ずっと強くする（カードに「攻6(+1)」のように出る）。成功率は${roundPercent(SMITH.rate)}、${BUFFS.rain.icon}${BUFFS.rain.name}のときは${roundPercent(SMITH.rainRate)}。失敗しても${materialLabel("iron")}はなくなる。<br><b>【② 合成・進化】</b>合成カードと同じレシピ（例：短剣＋短剣→ツインダガー、木の棒→鉄バット、鉄の鎧→黄金の鎧）を、本来の素材（金や爆薬も）の代わりに${materialLabel("iron")}${SMITH.cost}つだけで作れる。必ず成功する。大爆発するレシピは、鍛冶屋は作らない。`;
 // トランプ山札の説明（図鑑とルール説明で使う）
 const deckText = () => `使うと、トランプを1枚引いて手札に加える（手札の上限を超えても持てる）。番は終わらず、引いたトランプですぐに攻撃もできる。1ターンに${TRUMP.perTurn}回まで。全部で${findCard("トランプ山札").uses}回使え、${findCard("トランプ山札").uses}回目でなくなる。約${roundPercent(1 - TRUMP.jokerRate)}は数字のトランプ（攻撃1〜13）、約${roundPercent(TRUMP.jokerRate)}で🤡ジョーカー。暗闇の間は使えない。`;
+// イカサマの説明（図鑑とルール説明で使う）
+const rigText = () => `使うと、${Object.values(RIG.genres).map((genre) => genre.button).join("・")}の5つから、偏らせるジャンルを1つ選ぶ。次のターンから${RIG.turns}ターンの間（お互いの番を合わせて数える）、自分も相手も、引くカードの約${roundPercent(RIG.rate)}がそのジャンルになる（闇商人の商品も同じ。トランプ山札とビーバーイーツは変わらない）。＋カードは武器、万能薬などの薬は回復に入る。効いている間にもう1枚使うと、新しいジャンルと${RIG.turns}ターンに上書きされる。`;
 // 天候の決まり（図鑑とルール説明で使う）
 const SKY_NOTE = () => `天候は${BUFFS.sunny.icon}${BUFFS.sunny.name}と${BUFFS.rain.icon}${BUFFS.rain.name}のどちらか1つだけ。新しい天候になると、前の天候は終わる（${BUFFS.shoe.icon}${BUFFS.shoe.name}は消えない）。`;
 // 好調とチャージの説明（図鑑とルール説明で使う）
@@ -8441,6 +8555,8 @@ function renderRules() {
       SKY_NOTE(),
       "快晴の間や、もう予約されているときは、どちらの人も新しく予約できない",
     ])}
+    <h3>🃏 イカサマ</h3>
+    ${list([rigText()])}
     <h3>何ターンも続く雑貨</h3>
     ${list([
       ...CARDS.filter((card) => card.type === "buff").map((card) => `<b>${cardLabel(card)}</b>：${buffEffectText(card.buff)}`),
@@ -8725,6 +8841,12 @@ const SOUNDS = {
     playNoise(ctx, output, { at, length: 0.9, cutoff: 220, to: 70, volume: 1 });
     playNoise(ctx, output, { at: at + 0.35, length: 1.7, cutoff: 5200, to: 3200, band: true, volume: 0.7 });
     [0.6, 0.8, 1.05, 1.2, 1.5].forEach((wait, i) => playTone(ctx, output, { from: 1500 + i * 130, to: 800, at: at + wait, length: 0.06, volume: 0.16 }));
+  },
+  // イカサマ：「シャララッ… カラコロ… ニヤリ」
+  rig(ctx, output, at) {
+    for (let i = 0; i < 9; i++) playNoise(ctx, output, { at: at + i * 0.045, length: 0.04, cutoff: 5200, band: true, volume: 0.5 });
+    [0.5, 0.6, 0.74, 0.95].forEach((wait, i) => playTone(ctx, output, { type: "square", from: 900 - i * 90, to: 420, at: at + wait, length: 0.05, volume: 0.2 }));
+    [220, 208, 196, 147].forEach((from, i) => playTone(ctx, output, { type: "sawtooth", from, at: at + 1.1 + i * 0.16, length: i === 3 ? 0.7 : 0.15, volume: 0.22 }));
   },
   // 白刃取り：「パシィッ！ …キラーン！」
   catch(ctx, output, at) {
@@ -9156,7 +9278,7 @@ function syncCheck() {
   const text = bothFighters().map((f) => [f.hp, f.mp, Object.values(f.materials).join("."),
     f.hand.map((c) => `${c.uid}:${c.power ?? ""}`).join(","), Object.keys(f.status).join(","), Object.keys(f.buffs).join(","),
     f.ally ? `${f.ally.key}${f.ally.hp}` : ""].join("|")).join("/");
-  return hashText(`${text}#${state.turnCount}#${randomCount}`);
+  return hashText(`${text}#${state.turnCount}#${randomCount}#${state.rig ? state.rig.genre + state.rig.from : ""}`);
 }
 
 // 答え（カードなど）を、送れる形にする。手札のカードは「だれの何枚目か」にする
